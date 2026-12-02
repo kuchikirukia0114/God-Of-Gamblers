@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHOWDOWN · 摊牌结算</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root{
+    --gold: #d8b36a;
+    --gold-dim: rgba(216,179,106,.55);
+    --ink: #f4f1e8;
+  }
+  html, body { height: 100%; }
+  body{
+    font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color: var(--ink);
+    background: #0d1313;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* ---------- 背景 ---------- */
+  .felt{
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(1200px 500px at 50% -8%, rgba(90,140,130,.22), transparent 60%),
+      radial-gradient(900px 600px at 50% 45%, rgba(46,74,72,.35), transparent 65%),
+      radial-gradient(ellipse at 50% 120%, rgba(216,179,106,.08), transparent 55%),
+      linear-gradient(180deg, #1c2727 0%, #141c1c 45%, #0b1010 100%);
+  }
+  .felt::after{
+    content:""; position:absolute; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: radial-gradient(ellipse at 50% 40%, black 30%, transparent 80%);
+  }
+  .vignette{
+    position: fixed; inset:0; z-index:0; pointer-events:none;
+    box-shadow: inset 0 0 220px rgba(0,0,0,.75);
+  }
+
+  /* ---------- 主舞台 ---------- */
+  .stage{ position: relative; z-index: 1; width: min(940px, 94vw); margin: 0 auto; padding: 34px 0 130px; }
+
+  /* ---------- 公共牌 ---------- */
+  .board-wrap{ display:flex; justify-content:center; margin-bottom: 6px; }
+  .board{
+    position: relative;
+    border: 2px solid var(--gold);
+    background: rgba(0,0,0,.5);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 10px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(0,0,0,.6);
+    padding: 16px 30px;
+    display:flex; gap: 8px;
+    opacity: 0; transform: translateY(-14px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .board.show{ opacity:1; transform:none; }
+  .board .gem{
+    position:absolute; left:50%; width:12px; height:12px; transform: translateX(-50%) rotate(45deg);
+    background: linear-gradient(135deg,#f4dc9a,#c49a4e);
+    box-shadow: 0 0 8px rgba(216,179,106,.8);
+  }
+  .board .gem.top{ top:-8px; } .board .gem.bottom{ bottom:-8px; }
+
+  /* ---------- 扑克牌 ---------- */
+  .card{
+    width: 38px; height: 54px;
+    background: linear-gradient(160deg,#ffffff 0%,#f2efe6 70%,#e4ddcd 100%);
+    border-radius: 5px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.15);
+    position: relative; flex: 0 0 auto;
+    color:#191919;
+    font-family: Georgia,"Times New Roman",serif;
+    opacity: 0;
+  }
+  .card.dealt{ opacity: 1; animation: flipIn .55s cubic-bezier(.2,.8,.3,1.15) backwards; }
+  .card.dealt.d2{ animation-delay:.14s; }
+  .card.lg{ width: 46px; height: 66px; }
+  @keyframes flipIn{
+    0%{ opacity:0; transform: perspective(300px) rotateY(90deg) scale(.85); }
+    60%{ opacity:1; transform: perspective(300px) rotateY(-12deg) scale(1.04); }
+    100%{ opacity:1; transform: perspective(300px) rotateY(0) scale(1); }
+  }
+  .card.red{ color:#c81e2b; }
+  .card .corner{ position:absolute; display:flex; flex-direction:column; align-items:center; line-height:1; }
+  .card .corner b{ font-size:13px; font-weight:700; }
+  .card .corner span{ font-size:11px; }
+  .card.lg .corner b{ font-size:15px; } .card.lg .corner span{ font-size:13px; }
+  .card .corner.tl{ top:3px; left:4px; }
+  .card .corner.br{ bottom:3px; right:4px; transform: rotate(180deg); }
+  .card .center{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; line-height:1; z-index:0;
+  }
+  .card .pip{ font-size:22px; }
+  .card.lg .pip{ font-size:26px; }
+  .card .face-rank{ font-size:19px; font-weight:700; }
+  .card.lg .face-rank{ font-size:23px; }
+  .card .face-suit{ font-size:12px; margin-top:2px; }
+  .card.face.K .center::before, .card.face.Q .center::before{
+    content:""; position:absolute; width:26px; height:26px; border-radius:50%;
+    background: radial-gradient(circle, rgba(216,179,106,.5), transparent 70%);
+    z-index:-1;
+  }
+
+  /* ---------- 角色行 ---------- */
+  #rows{ margin-top: 4px; }
+  .entry{
+    position: relative;
+    display:grid;
+    grid-template-columns: minmax(80px,210px) auto minmax(170px,330px);
+    align-items:center; justify-content:center; column-gap: 22px;
+    padding: 15px 10px 17px;
+    opacity: 0; transform: translateY(26px) scale(.985);
+    filter: blur(5px);
+    transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1), filter .7s ease;
+  }
+  .entry.show{ opacity:1; transform:none; filter:none; }
+  .entry::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
+    background: linear-gradient(90deg, transparent 2%, var(--gold-dim) 22%, var(--gold) 50%, var(--gold-dim) 78%, transparent 98%);
+    transform: scaleX(0); transform-origin: center;
+    transition: transform 1s ease .15s;
+    box-shadow: 0 1px 6px rgba(216,179,106,.35);
+  }
+  .entry.show::after{ transform: scaleX(1); }
+  .entry.spotlight::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(420px 70px at 50% 50%, rgba(216,179,106,.16), transparent 70%);
+    animation: glowPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes glowPulse{ 0%,100%{opacity:.4} 50%{opacity:1} }
+
+  .name{
+    text-align:right; font-size:21px; font-weight:600; letter-spacing:.35em; text-indent:.35em;
+    color:#fff; text-shadow: 0 2px 4px rgba(0,0,0,.9), 0 0 18px rgba(255,255,255,.12);
+    white-space: nowrap; outline:none; border-radius:6px; padding:2px 4px; cursor:text;
+    transition: background .2s;
+  }
+  .name:hover{ background: rgba(216,179,106,.12); }
+  .name:focus{ background: rgba(216,179,106,.18); box-shadow: 0 0 0 1px var(--gold); }
+  .hole{ display:flex; gap:6px; }
+  .hand{
+    font-family: "Arial Black","Helvetica Neue",Impact,Haettenschweiler,sans-serif;
+    font-weight:900; font-size: clamp(15px, 3.1vw, 25px);
+    letter-spacing: .06em; white-space: nowrap;
+    background-clip: text; -webkit-background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.7));
+  }
+  .hand.four   { background-image: linear-gradient(92deg,#ffe1a1,#ffb35c 45%,#ff7d6b); }
+  .hand.full   { background-image: linear-gradient(92deg,#ffb3c8,#ff6f9f 50%,#f4508a); }
+  .hand.flush  { background-image: linear-gradient(92deg,#d6a4ff,#a855f7 45%,#ec4899); }
+  .hand.straight{background-image:linear-gradient(92deg,#6fd3ff,#5b8def 50%,#8b7bff); }
+  .hand.trips  { background-image: linear-gradient(92deg,#ffc46b,#ff7a45 50%,#f4503f); }
+  .hand.twopair{ background-image: linear-gradient(92deg,#dcf784,#6ee86e 50%,#2dd4a7); }
+  .hand.onepair{ background-image: linear-gradient(92deg,#7df0d0,#38bdf8 55%,#818cf8); }
+
+  .entry.winner .name{ color:#ffe9b3; }
+  .entry.winner{ background: radial-gradient(500px 90px at 50% 50%, rgba(255,200,90,.10), transparent 70%); }
+  .win-badge{
+    display:inline-block; vertical-align: middle;
+    margin-left:10px; font-size:11px; letter-spacing:.2em; text-indent:.2em;
+    font-weight:700; color:#1a1206;
+    background: linear-gradient(180deg,#ffe9ad,#d8a94f);
+    padding:3px 10px 3px 12px; border-radius:20px;
+    box-shadow:0 0 14px rgba(255,205,100,.55);
+    -webkit-text-fill-color:#1a1206;
+    animation: badgePop .6s cubic-bezier(.2,1.6,.4,1) backwards .3s;
+    white-space: nowrap;
+  }
+  @keyframes badgePop{ from{ transform:scale(0); } to{ transform:scale(1);} }
+
+  /* ---------- 结算横幅 ---------- */
+  .banner{
+    text-align:center; margin-top:26px;
+    opacity:0; transform: translateY(14px) scale(.96);
+    transition: all .8s cubic-bezier(.2,.8,.25,1);
+    pointer-events:none;
+  }
+  .banner.show{ opacity:1; transform:none; }
+  .banner .pill{
+    display:inline-block; padding:12px 30px;
+    border:1px solid var(--gold); border-radius:999px;
+    background: rgba(0,0,0,.55);
+    box-shadow: 0 0 30px rgba(216,179,106,.25), inset 0 0 20px rgba(216,179,106,.08);
+    font-size:17px; letter-spacing:.12em; color:#ffe9b3;
+    text-shadow:0 0 12px rgba(255,200,100,.4);
+  }
+  .banner .pill b{
+    font-family:"Arial Black",sans-serif; letter-spacing:.06em;
+    background: linear-gradient(92deg,#ffe1a1,#ff9d5c,#ff7d6b);
+    background-clip:text; -webkit-background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+  }
+
+  /* ---------- 进度 ---------- */
+  .progress{ text-align:center; margin-top:18px; min-height:24px; font-size:14px; letter-spacing:.25em; color:rgba(244,241,232,.55); }
+  .progress .dot{ color:var(--gold); animation: blink 1s infinite; }
+  @keyframes blink{ 50%{opacity:.25} }
+
+  /* ---------- 底部控制条 ---------- */
+  .controls{
+    position: fixed; left:0; right:0; bottom:0; z-index:5;
+    display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+    padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, rgba(5,8,8,.88) 40%);
+  }
+  .controls button, .controls select{
+    font-family:inherit; font-size:14px; letter-spacing:.08em;
+    color:#f0e6cf; background: rgba(20,28,28,.85);
+    border:1px solid rgba(216,179,106,.5); border-radius:8px;
+    padding:9px 14px; cursor:pointer; backdrop-filter: blur(6px);
+    transition: all .25s;
+  }
+  .controls button:hover:not(:disabled), .controls select:hover{
+    border-color: var(--gold); box-shadow:0 0 12px rgba(216,179,106,.35); color:#fff;
+  }
+  .controls button:disabled{ opacity:.35; cursor:default; }
+  .controls select option{ background:#141c1c; }
+  .hint{ width:100%; text-align:center; font-size:12px; letter-spacing:.2em; color:rgba(240,230,207,.4); }
+
+  /* ---------- 开场遮罩 ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(6,10,10,.72); backdrop-filter: blur(10px);
+    transition: opacity .6s ease; padding: 20px; overflow-y:auto;
+  }
+  .overlay.hide{ opacity:0; pointer-events:none; }
+  .panel{
+    text-align:center; max-width:480px; width:100%; margin:auto;
+    background: linear-gradient(180deg, rgba(28,38,38,.96), rgba(12,17,17,.96));
+    border:1px solid rgba(216,179,106,.55); border-radius:16px;
+    padding:34px 30px 30px; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(216,179,106,.12);
+  }
+  .panel .suits{ font-size:24px; letter-spacing:.4em; text-indent:.4em; color:var(--gold); margin-bottom:10px; }
+  .panel h1{ font-size:28px; letter-spacing:.2em; text-indent:.2em; margin-bottom:4px; color:#fff; }
+  .panel h2{ font-family:"Arial Black",sans-serif; font-size:13px; letter-spacing:.35em; text-indent:.35em; color:var(--gold); margin-bottom:16px; }
+  .opt-title{ font-size:13px; letter-spacing:.3em; text-indent:.3em; color:rgba(244,241,232,.55); margin:16px 0 8px; }
+  .count-row{ display:flex; gap:8px; justify-content:center; }
+  .count-btn{
+    width:44px; height:40px; border-radius:10px; cursor:pointer;
+    font-size:16px; font-weight:700; font-family:inherit;
+    color:#cfc6ae; background:rgba(255,255,255,.04);
+    border:1px solid rgba(216,179,106,.3); transition:all .2s;
+  }
+  .count-btn:hover{ border-color:var(--gold); color:#fff; }
+  .count-btn.on{
+    color:#1a1206; background:linear-gradient(180deg,#ffe9ad,#d8a94f);
+    border-color:var(--gold); box-shadow:0 0 14px rgba(216,169,79,.5);
+  }
+  .tpl-list{ display:flex; flex-direction:column; gap:8px; text-align:left; }
+  .tpl{
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+    padding:9px 14px; border-radius:10px;
+    border:1px solid rgba(216,179,106,.25); background:rgba(255,255,255,.03);
+    transition:all .2s;
+  }
+  .tpl:hover{ border-color:var(--gold); }
+  .tpl.on{ border-color:var(--gold); background:rgba(216,179,106,.12); box-shadow:0 0 14px rgba(216,179,106,.2); }
+  .tpl .emoji{ font-size:22px; }
+  .tpl b{ display:block; font-size:14px; letter-spacing:.1em; color:#fff; }
+  .tpl small{ display:block; font-size:12px; color:rgba(244,241,232,.55); margin-top:2px; line-height:1.5; }
+  .tpl .check{ margin-left:auto; color:var(--gold); font-size:18px; opacity:0; }
+  .tpl.on .check{ opacity:1; }
+  .panel .tip{ font-size:12px; line-height:1.9; color:rgba(244,241,232,.5); margin-top:14px; }
+  .panel .tip .hl{ color:#ffd98a; }
+  .big-btn{
+    margin-top:20px; font-size:18px; letter-spacing:.2em; text-indent:.2em;
+    color:#1a1206; font-weight:700; border:none; border-radius:12px; cursor:pointer;
+    padding:15px 44px; background: linear-gradient(180deg,#ffe9ad,#d8a94f);
+    box-shadow:0 8px 30px rgba(216,169,79,.4);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .big-btn:hover{ transform: translateY(-2px) scale(1.02); box-shadow:0 12px 36px rgba(216,169,79,.55); }
+  .ghost-btn{
+    margin-top:14px; display:block; width:100%; background:none; border:none; cursor:pointer;
+    color:rgba(244,241,232,.45); font-size:13px; letter-spacing:.15em;
+  }
+  .ghost-btn:hover{ color:rgba(244,241,232,.8); }
+
+  @media (max-width:640px){
+    .entry{ grid-template-columns: 66px auto 1fr; column-gap:12px; padding:12px 2px 14px; }
+    .name{ font-size:16px; letter-spacing:.12em; text-indent:0; }
+    .card{ width:32px; height:46px; } .card .pip{ font-size:18px; }
+    .card .corner b{ font-size:11px; } .card .corner span{ font-size:9px; }
+    .card.lg{ width:38px; height:55px; } .card.lg .pip{ font-size:21px; }
+    .board{ padding:12px 14px; gap:6px; }
+    .win-badge{ margin-left:6px; font-size:10px; padding:2px 8px; }
+    .count-btn{ width:38px; }
+  }
+</style>
+</head>
+<body>
+<div class="felt"></div>
+<div class="vignette"></div>
+
+<main class="stage">
+  <div class="board-wrap">
+    <div class="board" id="board">
+      <i class="gem top"></i>
+      <div id="boardCards" style="display:flex;gap:8px;"></div>
+      <i class="gem bottom"></i>
+    </div>
+  </div>
+
+  <div id="rows"></div>
+
+  <div class="banner" id="banner">
+    <span class="pill">🏆 <span id="winnerName">赫敏</span> 以 <b id="winnerHand">FOUR OF A KIND</b> 获胜</span>
+  </div>
+
+  <div class="progress" id="progress"></div>
+</main>
+
+<div class="controls">
+  <button id="btnReplay">🔁 重播</button>
+  <button id="btnSkip" disabled>⏩ 跳过</button>
+  <button id="btnSound">🎸 音效：开</button>
+  <select id="selCount" title="人数">
+    <option value="2">👥 2 人</option>
+    <option value="3">👥 3 人</option>
+    <option value="4">👥 4 人</option>
+    <option value="5">👥 5 人</option>
+    <option value="6">👥 6 人</option>
+    <option value="7" selected>👥 7 人</option>
+  </select>
+  <button id="btnPreview" title="试听当前人数的专属西部配乐">🔊 试听当前人数配乐</button>
+  <select id="selOrder" title="揭晓顺序">
+    <option value="weak">顺序：由弱到强 👑压轴</option>
+    <option value="strong">顺序：由强到弱</option>
+  </select>
+  <div class="hint" id="profileHint">🤠 2~7 人各有独立设计的专属西部原声乐器，音量柔和无电音</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="suits">♠ ♥ ♣ ♦</div>
+    <h1>摊牌结算</h1>
+    <h2>WESTERN SHOWDOWN</h2>
+
+    <div class="opt-title">— 选 择 人 数（每种人数拥有独立西部器乐编曲）—</div>
+    <div class="count-row" id="countRow"></div>
+    <div class="tpl-list" id="tplList"></div>
+
+    <p class="tip">角色将<span class="hl">依次揭晓</span>，每局人数对应<span class="hl">专属西部原声乐器</span><br>温和克制、层层递进，直推最后一位王牌亮牌</p>
+    <button class="big-btn" id="btnStart">🤠 开始揭晓</button>
+    <button class="ghost-btn" id="btnStatic">直接查看完整画面 →</button>
+  </div>
+</div>
+
+<script>
+/* ================= 数据（还原原图，按牌力从强到弱） ================= */
+const BOARD = [['9','♠'],['9','♥'],['6','♠'],['4','♠'],['3','♣']];
+const PLAYERS = [
+  { name:'赫敏',   cards:[['9','♦'],['9','♣']], hand:'FOUR OF A KIND',  cls:'four'     },
+  { name:'罗恩',   cards:[['4','♥'],['4','♦']], hand:'FULL HOUSE',      cls:'full'     },
+  { name:'德拉科', cards:[['A','♠'],['K','♠']], hand:'FLUSH',           cls:'flush'    },
+  { name:'卢娜',   cards:[['7','♥'],['5','♥']], hand:'STRAIGHT',        cls:'straight' },
+  { name:'你',     cards:[['Q','♥'],['Q','♦']], hand:'THREE OF A KIND', cls:'trips'    },
+  { name:'金妮',   cards:[['6','♥'],['Q','♣']], hand:'TWO PAIR',        cls:'twopair'  },
+  { name:'亚瑟',   cards:[['K','♥'],['4','♣']], hand:'ONE PAIR',        cls:'onepair'  },
+];
+
+/* ================= 2~7 人独立定制的纯原声西部配乐（柔和、无电音、每种人数专属乐器） =================
+   彻底移除任何会带来“电音感”的变调滑音(playbackRate ramp)与LFO调制，
+   全部采用温暖的原声木质低通滤波，总音量克制柔和：
+   - 2人局 : 🤠 孤客单挑 · 西部指拨低音木贝斯 + 尼龙弦古典吉他（深沉内敛的双人对决）
+   - 3人局 : 🌵 荒野三角 · 西部温暖指弹木吉他（指腹轻拨原声吉他，三步小调叙事）
+   - 4人局 : 🥃 夕阳酒馆 · 西部毛毡弱音古钢琴（老酒馆温暖柔和的毛毡木槌钢琴，四步推进）
+   - 5人局 : 🏜️ 峡谷五人桌 · 西部玫瑰木马林巴琴 + 闷音吉他（温润干燥木琴与低音弦共鸣）
+   - 6人局 : 🐎 暮色六连发 · 西部原声钢弦叙事吉他（沉稳掌心闷音开场 + 6级温暖琶音攀升）
+   - 7人局 : 🏆 满桌大决战 · 西部十二弦复音原声木吉他（宽广温润的八度复弦共鸣，7级登顶） */
+const COUNT_PROFILES = {
+  2: {
+    count: 2,
+    engine: 'nylon_duo',
+    emoji: '🤠',
+    label: '2人局 · 孤客单挑（木贝斯 + 尼龙弦吉他）',
+    desc: '固定西部掌心闷音发公共牌 · 揭晓时深沉木贝斯托底 + 温暖尼龙弦古典吉他两步定胜负',
+    gap: 1040, boardGap: 255, level: 0.80, verb: 0.26,
+    damping: 0.9965, bodyMix: 0.68, pickHardness: 0.56, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 40, notes: [47, 52, 55],     arpGap: 0.060, vel: 0.66 },
+      { bass: 45, notes: [52, 57, 61, 64], arpGap: 0.050, vel: 0.78 }
+    ]
+  },
+  3: {
+    count: 3,
+    engine: 'guitar',
+    emoji: '🌵',
+    label: '3人局 · 荒野三角（西部温暖指弹吉他）',
+    desc: '掌心闷音低音弦发公共牌 · 揭晓时纯正指腹轻拨原声木吉他，三步西部小调三部曲',
+    gap: 1040, boardGap: 255, level: 0.80, verb: 0.28,
+    damping: 0.9965, bodyMix: 0.68, pickHardness: 0.58, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 50, notes: [53, 57, 62],     arpGap: 0.058, vel: 0.62 },
+      { bass: 40, notes: [52, 56, 59],     arpGap: 0.052, vel: 0.70 },
+      { bass: 45, notes: [52, 57, 60, 64], arpGap: 0.046, vel: 0.78 }
+    ]
+  },
+  4: {
+    count: 4,
+    engine: 'guitar',
+    emoji: '🥃',
+    label: '4人局 · 夕阳酒馆（西部叙事四重奏木吉他）',
+    desc: '固定西部掌心闷音发公共牌 · 揭晓时纯正木吉他四步和声推进（Am -> C -> Dm -> A大调）',
+    gap: 1020, boardGap: 250, level: 0.80, verb: 0.28,
+    damping: 0.9965, bodyMix: 0.68, pickHardness: 0.58, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 45, notes: [52, 57, 60],     arpGap: 0.058, vel: 0.58 },
+      { bass: 48, notes: [55, 60, 64],     arpGap: 0.054, vel: 0.65 },
+      { bass: 50, notes: [57, 62, 65],     arpGap: 0.050, vel: 0.72 },
+      { bass: 45, notes: [52, 57, 61, 64], arpGap: 0.045, vel: 0.80 }
+    ]
+  },
+  5: {
+    count: 5,
+    engine: 'guitar',
+    emoji: '🏜️',
+    label: '5人局 · 峡谷五人桌（西部指弹 + 大三和弦定音）',
+    desc: '固定西部掌心闷音发公共牌 · 五步纯正木吉他攀升，最后一位王牌闷音双拍+温暖A大调定音',
+    gap: 1000, boardGap: 250, level: 0.80, verb: 0.28,
+    damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 45, notes: [52, 57],         arpGap: 0.060, vel: 0.56 },
+      { bass: 48, notes: [55, 60],         arpGap: 0.056, vel: 0.62 },
+      { bass: 50, notes: [57, 62, 65],     arpGap: 0.052, vel: 0.68 },
+      { bass: 40, notes: [52, 56, 59, 64], arpGap: 0.048, vel: 0.74 },
+      { muteIntro: [40, 45], bass: 45, notes: [52, 57, 61, 64], arpGap: 0.042, vel: 0.80 }
+    ]
+  },
+  6: {
+    count: 6,
+    engine: 'guitar',
+    emoji: '🐎',
+    label: '6人局 · 暮色六连发（西部原声钢弦指弹）',
+    desc: '经典西部掌心闷音发公共牌 · 揭晓时原声钢弦六步推进，最后一位王牌闷音双拍+E大调定音',
+    gap: 1000, boardGap: 250, level: 0.80, verb: 0.28,
+    damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 40, notes: [47, 52],         arpGap: 0.060, vel: 0.54 },
+      { bass: 43, notes: [50, 55, 59],     arpGap: 0.056, vel: 0.60 },
+      { bass: 45, notes: [52, 57, 60],     arpGap: 0.054, vel: 0.65 },
+      { bass: 48, notes: [55, 60, 64],     arpGap: 0.050, vel: 0.70 },
+      { bass: 47, notes: [54, 59, 63],     arpGap: 0.048, vel: 0.75 },
+      { muteIntro: [40, 47], bass: 40, notes: [52, 56, 59, 64], arpGap: 0.042, vel: 0.80 }
+    ]
+  },
+  7: {
+    count: 7,
+    engine: 'guitar',
+    emoji: '🏆',
+    label: '7人局 · 满桌大决战（西部中低音甜区叙事吉他）',
+    desc: '固定西部掌心闷音发公共牌 · 七步纯正木吉他递进，最后一位王牌闷音双拍+温暖A大三和弦定音',
+    gap: 1000, boardGap: 255, level: 0.80, verb: 0.28,
+    damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, twelveString: false,
+    boardNotes: [45, 52, 57, 59, 60],
+    stages: [
+      { bass: 45, notes: [52, 57],         arpGap: 0.062, vel: 0.52 },
+      { bass: 48, notes: [55, 60],         arpGap: 0.058, vel: 0.57 },
+      { bass: 50, notes: [57, 62],         arpGap: 0.055, vel: 0.62 },
+      { bass: 41, notes: [53, 57, 60],     arpGap: 0.052, vel: 0.67 },
+      { bass: 48, notes: [55, 60, 64],     arpGap: 0.048, vel: 0.71 },
+      { bass: 40, notes: [52, 56, 59, 64], arpGap: 0.045, vel: 0.76 },
+      { muteIntro: [45, 52], bass: 45, notes: [52, 57, 61, 64, 69], arpGap: 0.042, vel: 0.80 }
+    ]
+  }
+};
+
+let playerCount = 7;
+let started = false, runToken = 0, soundOn = true;
+const activePlayers = () => PLAYERS.slice(0, playerCount);
+const tpl = () => COUNT_PROFILES[playerCount] || COUNT_PROFILES[7];
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* MIDI 音高转标准频率 (A4 = 69 = 440Hz) */
+function midiToFreq(m){
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+/* 根据参加人数 N 中的第 k 步 (0..N-1)，直接取该人数专属编曲的第 k 步 */
+function getStage(t, k, N){
+  const stages = t.stages;
+  if (stages.length === N) return stages[Math.min(N - 1, Math.max(0, k))];
+  if (N <= 1) return stages[stages.length - 1];
+  const idx = Math.round((k / (N - 1)) * (stages.length - 1));
+  return stages[Math.min(stages.length - 1, Math.max(0, idx))];
+}
+
+/* ================= 建 DOM ================= */
+function cardEl(rank, suit, large){
+  const red = (suit === '♥' || suit === '♦');
+  const el = document.createElement('div');
+  el.className = 'card' + (red ? ' red' : '') + (large ? ' lg' : '');
+  let center;
+  if (rank === 'A') center = `<div class="center"><span class="pip" style="font-size:${large?34:28}px">${suit}</span></div>`;
+  else if (rank === 'K' || rank === 'Q' || rank === 'J'){
+    el.classList.add('face', rank);
+    center = `<div class="center"><span class="face-rank">${rank}</span><span class="face-suit">${suit}</span></div>`;
+  } else center = `<div class="center"><span class="pip">${suit}</span></div>`;
+  el.innerHTML = `<div class="corner tl"><b>${rank}</b><span>${suit}</span></div>${center}<div class="corner br"><b>${rank}</b><span>${suit}</span></div>`;
+  return el;
+}
+function buildTable(){
+  const bc = $('boardCards'); bc.innerHTML = '';
+  BOARD.forEach(([r,s]) => bc.appendChild(cardEl(r,s,true)));
+  const rows = $('rows'); rows.innerHTML = '';
+  activePlayers().forEach((p,i) => {
+    const sec = document.createElement('section');
+    sec.className = 'entry'; sec.dataset.idx = i;
+    sec.innerHTML = `<div class="name" contenteditable="true" spellcheck="false" title="点击改名">${p.name}</div><div class="hole"></div><div class="hand ${p.cls}">${p.hand}</div>`;
+    const hole = sec.querySelector('.hole');
+    p.cards.forEach(([r,s]) => hole.appendChild(cardEl(r,s,false)));
+    rows.appendChild(sec);
+  });
+}
+function resetTable(){
+  document.querySelectorAll('.entry').forEach(e => {
+    e.classList.remove('show','spotlight','winner');
+    e.querySelectorAll('.card').forEach(c => c.classList.remove('dealt','d2'));
+    const b = e.querySelector('.win-badge'); if (b) b.remove();
+  });
+  $('board').classList.remove('show');
+  document.querySelectorAll('#boardCards .card').forEach(c => c.classList.remove('dealt'));
+  $('banner').classList.remove('show');
+  $('progress').innerHTML = '';
+}
+$('rows').addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('name')){
+    const i = +e.target.closest('.entry').dataset.idx;
+    PLAYERS[i].name = e.target.textContent.trim() || PLAYERS[i].name;
+  }
+});
+
+/* ================= 温暖原声西部合成引擎（无滑音电音、无LFO调制、柔和克制） ================= */
+let actx=null, master=null, comp=null, warmFilter=null, dryBus=null, bodyBus=null, verb=null, wetGain=null;
+
+function initAudio(){
+  if (actx) { actx.resume(); return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+
+  comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -16;
+  comp.knee.value = 14;
+  comp.ratio.value = 4.5;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.18;
+
+  const limiter = actx.createWaveShaper();
+  const curve = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) {
+    const x = (i * 2) / 2047 - 1;
+    curve[i] = Math.tanh(x * 1.2) / Math.tanh(1.2);
+  }
+  limiter.curve = curve;
+  limiter.oversample = '2x';
+
+  master = actx.createGain();
+  master.gain.value = soundOn ? 0.85 : 0;
+  comp.connect(limiter);
+  limiter.connect(master);
+  master.connect(actx.destination);
+
+  dryBus = actx.createGain();
+  dryBus.gain.value = 0.78;
+  dryBus.connect(comp);
+
+  // 原声木吉他/木贝斯琴体共振滤波器组
+  bodyBus = actx.createGain();
+  bodyBus.gain.value = 0.58;
+  const resonances = [
+    { freq: 98,   Q: 3.8, gain: 4.8 },
+    { freq: 205,  Q: 3.2, gain: 4.0 },
+    { freq: 435,  Q: 2.8, gain: 3.0 },
+    { freq: 1120, Q: 2.2, gain: 1.8 }
+  ];
+  let chain = bodyBus;
+  resonances.forEach(r => {
+    const eq = actx.createBiquadFilter();
+    eq.type = 'peaking';
+    eq.frequency.value = r.freq;
+    eq.Q.value = r.Q;
+    eq.gain.value = r.gain;
+    chain.connect(eq);
+    chain = eq;
+  });
+  chain.connect(comp);
+
+  // 温暖木屋早期反射混响
+  verb = actx.createConvolver();
+  verb.buffer = makeImpulse(1.4, 3.4);
+  wetGain = actx.createGain();
+  wetGain.gain.value = tpl().verb;
+  verb.connect(wetGain);
+  wetGain.connect(comp);
+}
+
+function makeImpulse(dur, decay){
+  const rate = actx.sampleRate, len = Math.floor(rate * dur);
+  const buf = actx.createBuffer(2, len, rate);
+  const earlyTaps = [0.012, 0.021, 0.033, 0.048, 0.068];
+  for (let ch=0; ch<2; ch++){
+    const d = buf.getChannelData(ch);
+    earlyTaps.forEach((tap, idx) => {
+      const s = Math.floor((tap + ch * 0.002) * rate);
+      if (s < len) d[s] += (idx % 2 === 0 ? 0.30 : -0.24) * Math.pow(0.80, idx);
+    });
+    let lp = 0;
+    for (let i=0; i<len; i++){
+      const t = i / len;
+      const n = (Math.random()*2 - 1) * Math.pow(1 - t, decay) * 0.34;
+      lp = lp * 0.78 + n * 0.22;
+      d[i] += lp;
+    }
+  }
+  return buf;
+}
+
+/* ---------------- 乐器 1：🎸 原声木吉他 / 尼龙弦吉他 / 指拨木贝斯 (纯正物理琴弦，无变调滑音) ---------------- */
+function pluckString(freq, when=0, opts={}){
+  if (!actx || !soundOn) return;
+  const t = tpl();
+  const ti = actx.currentTime + when;
+  const vel = opts.velocity ?? 0.65;
+  const isMute = !!opts.palmMute;
+  const isNylon = !!opts.nylon;
+  // 拨弦位置保持在指板/音孔附近的温暖区(0.24~0.32)，绝不靠近琴桥产生尖锐电音感
+  const pickPos = opts.pickPos ?? (isNylon ? 0.30 : 0.25);
+  const sr = actx.sampleRate;
+  const dur = opts.dur ?? (isMute ? 0.78 : (1.35 + Math.min(0.30, vel * 0.28)));
+  const len = Math.floor(sr * dur);
+  const buf = actx.createBuffer(2, len, sr);
+  const detunes = [1.0 - 0.00035, 1.0 + 0.00035];
+
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    const f = freq * detunes[ch];
+    const exactPeriod = sr / f;
+    const N = Math.max(2, Math.floor(exactPeriod - 0.5));
+    const frac = exactPeriod - N;
+    const alpha = (1 - frac) / (1 + frac);
+
+    const exc = new Float32Array(N);
+    let pink = 0;
+    const hardness = isNylon ? 0.35 : Math.min(0.72, (t.pickHardness || 0.52) * (0.65 + vel * 0.30));
+    for (let i = 0; i < N; i++) {
+      const phase = i / N;
+      const pluckShape = phase < pickPos ? (phase / pickPos) : ((1 - phase) / (1 - pickPos));
+      const white = Math.random() * 2 - 1;
+      pink = pink * (1 - hardness * 0.55) + white * (hardness * 0.55);
+      exc[i] = pluckShape * 0.62 + pink * 0.48;
+    }
+    const combDelay = Math.max(1, Math.floor(N * pickPos));
+    let mean = 0;
+    for (let i = 0; i < N; i++) {
+      const prev = exc[(i - combDelay + N) % N];
+      d[i] = exc[i] - prev * 0.45;
+      mean += d[i];
+    }
+    mean /= N;
+    for (let i = 0; i < N; i++) d[i] = (d[i] - mean) * Math.min(1.0, vel);
+
+    // 轻柔指腹触弦瞬态
+    const clickLen = Math.min(len, Math.floor(sr * 0.0025));
+    for (let i = 0; i < clickLen; i++) {
+      const env = Math.pow(1 - i / clickLen, 2.6);
+      d[i] += (Math.random() * 2 - 1) * env * 0.18 * vel * hardness;
+    }
+
+    const pitchFactor = Math.min(1, Math.max(0, (freq - 80) / 500));
+    const baseRho = isMute ? 0.980 : ((t.damping || 0.9964) + (1 - pitchFactor) * 0.0012);
+    const rho = Math.min(0.9980, baseRho);
+    // 增大琴弦阻尼柔化度(stretch)，让高频泛音自然衰减成温暖木质音色
+    const stretch = isMute ? 0.50 : (isNylon ? 0.42 : Math.max(0.22, 0.40 - vel * 0.14));
+
+    let apPrevX = 0, apPrevY = 0;
+    for (let i = N; i < len; i++) {
+      const x0 = d[i - N];
+      const x1 = d[i - N + 1] ?? x0;
+      const lp = (1 - stretch) * x0 + stretch * x1;
+      const y = alpha * lp + apPrevX - alpha * apPrevY;
+      apPrevX = lp; apPrevY = y;
+      d[i] = rho * y;
+    }
+
+    // 尾段平滑自然淡出
+    const fade = Math.floor(sr * 0.25);
+    for (let i = 0; i < fade; i++) {
+      const k = i / fade;
+      d[len - 1 - i] *= k * k;
+    }
+  }
+
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+
+  const panner = actx.createStereoPanner ? actx.createStereoPanner() : null;
+  if (panner) panner.pan.setValueAtTime(opts.pan ?? 0, ti);
+
+  const g = actx.createGain();
+  g.gain.setValueAtTime(t.level * 0.42 * vel, ti);
+
+  if (panner) { src.connect(panner); panner.connect(g); } else { src.connect(g); }
+  g.connect(dryBus); g.connect(bodyBus); g.connect(verb);
+  src.start(ti); src.stop(ti + dur + 0.04);
+
+  if ((t.twelveString || opts.twelve) && !opts.isOctavePair && freq < 440 && !isMute) {
+    pluckString(freq * 2, when + 0.012, {
+      ...opts,
+      velocity: vel * 0.38,
+      pickPos: 0.30,
+      isOctavePair: true
+    });
+  }
+}
+
+/* ================= 公共牌发牌音效（固定使用最喜欢的 5 声西部掌心闷音） ================= */
+function playBoardStep(i){
+  if (!actx || !soundOn) return;
+  const bMidi = [45, 52, 57, 59, 60][i % 5];
+  pluckString(midiToFreq(bMidi), 0, {
+    velocity: 0.56 + i * 0.07,
+    palmMute: i < 4,
+    pickPos: 0.26 - i * 0.02,
+    pan: -0.24 + i * 0.12
+  });
+}
+
+/* ================= 玩家揭晓递进阶段（k = 0..N-1，100% 纯物理木吉他弦，0电子音） ================= */
+function playRevealStage(k, N){
+  if (!actx || !soundOn) return;
+  const t = tpl();
+  bodyBus.gain.setTargetAtTime(t.bodyMix || 0.66, actx.currentTime, 0.06);
+  wetGain.gain.setTargetAtTime(t.verb || 0.26, actx.currentTime, 0.06);
+  const st = getStage(t, k, N);
+  const progress = N <= 1 ? 1 : k / (N - 1);
+  const isNylon = (t.engine === 'nylon_duo');
+  const totalStrings = 1 + st.notes.length;
+  const chordNorm = Math.min(1.0, 1.85 / Math.pow(totalStrings, 0.48));
+  let baseOffset = 0;
+
+  if (st.muteIntro) {
+    st.muteIntro.forEach((mMidi, idx) => {
+      pluckString(midiToFreq(mMidi), idx * 0.068, {
+        velocity: st.vel * 0.78,
+        palmMute: true,
+        pickPos: 0.26,
+        pan: -0.20 + idx * 0.08
+      });
+    });
+    baseOffset = st.muteIntro.length * 0.068 + 0.025;
+  }
+  if (st.bass) {
+    pluckString(midiToFreq(st.bass), baseOffset, {
+      velocity: st.vel * 0.85 * chordNorm,
+      nylon: isNylon,
+      pickPos: 0.25,
+      pan: -0.16
+    });
+  }
+  st.notes.forEach((midi, idx) => {
+    const delay = baseOffset + (idx + 1) * (st.arpGap || 0.046);
+    const pan = ((idx % 2 === 0 ? 1 : -1) * (0.10 + idx * 0.04));
+    pluckString(midiToFreq(midi), delay, {
+      velocity: st.vel * 0.82 * chordNorm,
+      nylon: isNylon,
+      pickPos: isNylon ? 0.28 : (0.25 - progress * 0.03),
+      pan: Math.max(-0.4, Math.min(0.4, pan))
+    });
+  });
+}
+
+// 试听当前人数的专属西部配乐：先播2声公共牌铺垫，再按当前人数完整试听揭晓递进
+function previewTemplate(){
+  initAudio();
+  if (!soundOn) return;
+  const my = ++runToken;
+  const N = playerCount;
+  playBoardStep(0);
+  setTimeout(() => { if (my === runToken) playBoardStep(2); }, 210);
+  for (let k = 0; k < N; k++) {
+    setTimeout(() => {
+      if (my !== runToken) return;
+      playRevealStage(k, N);
+    }, 480 + k * 420);
+  }
+}
+
+/* ================= 揭晓流程 ================= */
+async function runSequence(){
+  const my = ++runToken;
+  initAudio();
+  buildTable(); resetTable();
+  $('btnSkip').disabled = false;
+  $('btnReplay').disabled = true;
+  const orderMode = $('selOrder').value;
+  const t = tpl(), N = playerCount;
+  const alive = () => my === runToken;
+
+  $('progress').innerHTML = `发出公共牌 · ${t.emoji} ${t.label} <span class="dot">●</span>`;
+  $('board').classList.add('show');
+  const bcards = [...document.querySelectorAll('#boardCards .card')];
+  for (let i=0;i<bcards.length;i++){
+    if(!alive()) return;
+    bcards[i].classList.add('dealt');
+    playBoardStep(i);
+    await sleep(t.boardGap);
+  }
+  await sleep(450);
+
+  const idxs = activePlayers().map((_,i)=>i);
+  if (orderMode === 'weak') idxs.reverse();
+  const entries = [...document.querySelectorAll('.entry')];
+  for (let k=0;k<idxs.length;k++){
+    if(!alive()) return;
+    const i = idxs[k];
+    const entry = entries[i], p = activePlayers()[i];
+    document.querySelectorAll('.entry.spotlight').forEach(e=>e.classList.remove('spotlight'));
+    entry.classList.add('show','spotlight');
+    const hole = entry.querySelectorAll('.card');
+    hole[0].classList.add('dealt');
+    hole[1].classList.add('dealt','d2');
+    const stageStep = orderMode === 'weak' ? k : (N - 1 - k);
+    playRevealStage(stageStep, N);
+    $('progress').innerHTML = `揭晓 ${p.name} · ${p.hand} &nbsp;${k+1}/${N}`;
+    await sleep(t.gap);
+  }
+
+  if(!alive()) return;
+  document.querySelectorAll('.entry.spotlight').forEach(e=>e.classList.remove('spotlight'));
+  const win = entries[0], wp = activePlayers()[0];
+  win.classList.add('winner');
+  const badge = document.createElement('span');
+  badge.className = 'win-badge'; badge.textContent = '👑 WINNER';
+  win.querySelector('.hand').appendChild(badge);
+  $('winnerName').textContent = wp.name;
+  $('winnerHand').textContent = wp.hand;
+  $('banner').classList.add('show');
+  // 不触发额外 WINNER 结尾音效，最后一位王牌揭晓即为收束终点
+  $('progress').innerHTML = `🏆 ${wp.name} · ${wp.hand} 获胜`;
+  $('btnSkip').disabled = true;
+  $('btnReplay').disabled = false;
+}
+
+function showAllStatic(){
+  runToken++;
+  buildTable(); resetTable();
+  $('board').classList.add('show');
+  document.querySelectorAll('#boardCards .card').forEach(c=>{ c.style.animation='none'; c.classList.add('dealt'); });
+  document.querySelectorAll('.entry').forEach(e=>{
+    e.style.transition='none';
+    e.classList.add('show');
+    e.querySelectorAll('.card').forEach(c=>{ c.style.animation='none'; c.classList.add('dealt'); });
+    requestAnimationFrame(()=>{ e.style.transition=''; });
+  });
+  const entries = document.querySelectorAll('.entry');
+  const wp = activePlayers()[0];
+  entries[0].classList.add('winner');
+  const b=document.createElement('span'); b.className='win-badge'; b.textContent='👑 WINNER';
+  entries[0].querySelector('.hand').appendChild(b);
+  $('winnerName').textContent = wp.name;
+  $('winnerHand').textContent = wp.hand;
+  $('banner').classList.add('show');
+  $('progress').innerHTML = `完整结算画面 · ${playerCount} 人`;
+  $('btnSkip').disabled = true;
+  $('btnReplay').disabled = false;
+}
+
+/* ================= 选项 UI（人数与专属西部配器联动） ================= */
+function setCount(n){
+  playerCount = n;
+  document.querySelectorAll('#countRow .count-btn').forEach(b =>
+    b.classList.toggle('on', +b.dataset.n === n));
+  document.querySelectorAll('#tplList .tpl').forEach(el =>
+    el.classList.toggle('on', +el.dataset.n === n));
+  $('selCount').value = String(n);
+  const p = tpl();
+  if ($('profileHint')) {
+    $('profileHint').textContent = `${p.emoji} ${p.label} · 音量柔和无电音`;
+  }
+}
+
+(function initOptions(){
+  const cr = $('countRow');
+  const tl = $('tplList');
+  for (let n=2;n<=7;n++){
+    const b = document.createElement('button');
+    b.className = 'count-btn' + (n===7?' on':'');
+    b.dataset.n = n; b.textContent = n;
+    b.onclick = () => { setCount(n); previewTemplate(); };
+    cr.appendChild(b);
+
+    const p = COUNT_PROFILES[n];
+    const el = document.createElement('div');
+    el.className = 'tpl' + (n===7?' on':'');
+    el.dataset.n = n;
+    el.innerHTML = `<span class="emoji">${p.emoji}</span><span><b>${p.label}</b><small>${p.desc}</small></span><span class="check">●</span>`;
+    el.onclick = () => { setCount(n); previewTemplate(); };
+    tl.appendChild(el);
+  }
+  setCount(7);
+})();
+
+/* ================= 事件 ================= */
+buildTable();
+$('btnStart').onclick = () => { started = true; $('overlay').classList.add('hide'); runSequence(); };
+$('btnStatic').onclick = () => { started = true; $('overlay').classList.add('hide'); showAllStatic(); };
+$('btnReplay').onclick = () => runSequence();
+$('btnSkip').onclick = () => showAllStatic();
+$('btnPreview').onclick = () => previewTemplate();
+$('btnSound').onclick = e => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? '🎸 音效：开' : '🔇 音效：关';
+  if (master) master.gain.setTargetAtTime(soundOn ? 0.90 : 0, actx.currentTime, 0.1);
+};
+$('selCount').onchange = e => {
+  setCount(+e.target.value);
+  if (started) runSequence(); else { buildTable(); previewTemplate(); }
+};
+</script>
+</html>

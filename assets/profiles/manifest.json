@@ -1,0 +1,50 @@
+{
+  "arthur": {
+    "file": "arthur.webp",
+    "source": "arthur-weasley-half-blood-prince-portrait.png",
+    "width": 320,
+    "height": 440
+  },
+  "cedric": {
+    "file": "cedric.webp",
+    "source": "cedric-diggory-goblet-of-fire-third-task-portrait.png",
+    "width": 320,
+    "height": 440
+  },
+  "draco": {
+    "file": "draco.webp",
+    "source": "draco-malfoy-prisoner-of-azkaban-portrait-2.png",
+    "width": 320,
+    "height": 440
+  },
+  "ginny": {
+    "file": "ginny.webp",
+    "source": "ginny-weasley-order-of-the-phoenix-portrait-8.png",
+    "width": 320,
+    "height": 440
+  },
+  "harry": {
+    "file": "harry.webp",
+    "source": "harry-potter-goblet-of-fire-portrait.png",
+    "width": 320,
+    "height": 440
+  },
+  "hermione": {
+    "file": "hermione.webp",
+    "source": "hermione-granger-prisoner-of-azkaban-portrait-6.png",
+    "width": 320,
+    "height": 440
+  },
+  "luna": {
+    "file": "luna.webp",
+    "source": "luna-lovegood-order-of-the-phoenix-portrait-4.png",
+    "width": 320,
+    "height": 440
+  },
+  "ron": {
+    "file": "ron.webp",
+    "source": "ron-weasley-order-of-the-phoenix-portrait-3.png",
+    "width": 320,
+    "height": 440
+  }
+}

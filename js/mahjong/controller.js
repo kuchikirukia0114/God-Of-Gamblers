@@ -1,0 +1,389 @@
+/** 只连接规则、AI、场景、HUD和音频。不写麻将判定或CSS。 */
+import { MahjongEngine } from './core/engine.js';
+import { chooseAction } from './ai.js';
+import { AI_DELAY, PARTICIPANTS, SETTLE_DELAY } from './config.js';
+import { createHud } from './hud/index.js';
+import { createAudio } from './audio.js';
+import { winCalloutDelay } from './effects/runtime.js';
+import {
+  addBalance, DEFAULT_CHIPS, getBalance, mahjongPointsToChips, setBalance,
+} from '../core/wallet.js';
+
+export function createController({ host, stage, effects = null, returnGame = 'holdem', returnUrl = '', seed }) {
+  const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  let engine = new MahjongEngine({ seed: seed ?? freshSeed() }),
+    disposed = false,
+    timer = null,
+    generation = 0;
+  let lastRevision = -1,
+    seenEvent = 0,
+    settlementReadyRevision = -1,
+    jiejuSettledRevision = -1;
+  /**
+   * 麻将桌内固定 25,000 点棒开局，按现实标准汇率「100 点棒 = 1 筹码」
+   * 将每局点棒涨跌与立直扣点实时折算到通用钱包（js/core/wallet.js）。
+   */
+  let lastSyncedScores = [25000, 25000, 25000, 25000];
+  const walletKeyForSeat = (seat) => (
+    seat === 0 ? 'self' : (PARTICIPANTS[seat]?.character || `mahjong-seat-${seat}`)
+  );
+  function ensureMatchBuyIn() {
+    if (getBalance('self') < 200) setBalance('self', 200);
+    for (let seat = 1; seat < 4; seat += 1) {
+      const key = walletKeyForSeat(seat);
+      if (getBalance(key) < 200) setBalance(key, DEFAULT_CHIPS);
+    }
+  }
+  function syncScoresToWallet(state) {
+    if (!state || state.phase === 'ready' || !Array.isArray(state.players)) return;
+    for (let seat = 0; seat < 4; seat += 1) {
+      const currentScore = Number(state.players[seat]?.score ?? 25000);
+      const deltaPoints = currentScore - lastSyncedScores[seat];
+      if (deltaPoints !== 0) {
+        lastSyncedScores[seat] = currentScore;
+        addBalance(walletKeyForSeat(seat), mahjongPointsToChips(deltaPoints));
+      }
+    }
+    if (state.phase === 'jieju' && jiejuSettledRevision !== state.revision && Array.isArray(state.result?.points)) {
+      jiejuSettledRevision = state.revision;
+      for (let seat = 0; seat < 4; seat += 1) {
+        const totalMatchChips = Math.round(Number(state.result.points[seat]) * 10 * 100) / 100;
+        const alreadySettledChips = mahjongPointsToChips((state.players[seat]?.score ?? 25000) - 25000);
+        const bonusChips = Math.round((totalMatchChips - alreadySettledChips) * 100) / 100;
+        if (bonusChips !== 0) addBalance(walletKeyForSeat(seat), bonusChips);
+      }
+      if (getBalance('self') < 200) setBalance('self', 200);
+    }
+  }
+  const delayedVoiceTimers = new Set();
+  const ui = { riichi: false };
+  const audio = createAudio();
+  window.__mahjongAudio = audio;
+  // 启动时读取通用设置中的音效与语音音量
+  try {
+    const g = window.Casino2dSettings?.store?.get?.()?.generalSettings;
+    if (g) {
+      if (Number.isFinite(Number(g.sfxVolume))) audio.setVolume('sfx', Math.max(0, Math.min(1, Number(g.sfxVolume) / 100)));
+      if (Number.isFinite(Number(g.voiceVolume))) audio.setVolume('voice', Math.max(0, Math.min(1, Number(g.voiceVolume) / 100)));
+    }
+  } catch {}
+  const hud = createHud(host, {
+    start,
+    restart,
+    next,
+    act,
+    setRiichi(value) {
+      ui.riichi = value;
+      render();
+    },
+    playSettlementFan: (name, pack, han) => {
+      audio.unlock();
+      return audio.playSettlementFan(name, pack, han);
+    },
+    animateScoreDeltas: (state) => stage.board.animateScoreDeltas?.(state, {
+      scoresAreFinal: true,
+    }),
+    playSfx: (key, salt = 0) => {
+      audio.unlock();
+      return audio.playSfx(key, salt);
+    },
+    exit,
+  });
+  /** 离开麻将桌：清干净当前局再回到扑克玩法 */
+  function exit() {
+    dispose();
+    location.href = returnUrl || `?game=${returnGame}`;
+  }
+  function cancel() {
+    if (timer !== null) clearTimeout(timer);
+    for (const id of delayedVoiceTimers) clearTimeout(id);
+    delayedVoiceTimers.clear();
+    timer = null;
+    generation++;
+  }
+  function consumeAudioWithWinDelay(events) {
+    const immediate = [];
+    for (const event of events) {
+      if (event.type !== 'tsumo' && event.type !== 'ron') {
+        immediate.push(event);
+        continue;
+      }
+      const token = generation;
+      const delay = winCalloutDelay(event.type === 'tsumo');
+      const id = setTimeout(() => {
+        delayedVoiceTimers.delete(id);
+        if (disposed || token !== generation) return;
+        audio.unlock();
+        audio.playActionVoice(event.type, event.player);
+      }, delay);
+      delayedVoiceTimers.add(id);
+    }
+    if (immediate.length) audio.consume(immediate);
+  }
+  function waitForEffects() {
+    if (!effects?.busy) return false;
+    const token = generation;
+    effects.whenIdle().then(() => {
+      if (disposed || token !== generation) return;
+      settlementReadyRevision = engine.revision;
+      render();
+      schedule();
+    });
+    return true;
+  }
+  function render() {
+    if (disposed) return;
+    const state = engine.snapshot(0, { revealHands: true });
+    // 立直后自动摸切：只剩 discard 行动时自动提交，玩家不能选牌
+    if (state.players[0].riichi && !ui.riichi) {
+      const actions = state.legalActions;
+      const onlyDiscards = actions.length > 0 && actions.every((a) => a.type === 'discard');
+      if (onlyDiscards) {
+        engine.submit(0, actions[0].id);
+        if (!engine.pendingSeats.length) engine.advance();
+        schedule();
+        return render();
+      }
+    }
+    const freshEvents = [];
+    for (const event of state.events) {
+      if (event.id <= seenEvent) continue;
+      seenEvent = event.id;
+      freshEvents.push(event);
+    }
+    const hasFreshWinEvent = freshEvents.some(event => event.type === 'tsumo' || event.type === 'ron');
+    const isWinResult = state.result?.kind === 'win';
+    if (state.revision !== lastRevision) {
+      ui.riichi = false;
+      lastRevision = state.revision;
+      syncScoresToWallet(state);
+      stage.board.update(state);
+    }
+    // 立直选牌、吃/碰后的强制出牌阶段，以及已经副露后的后续每一巡，
+    // 都可预览“打出这张后听什么”。否则吃/碰那一次能看到待张，下一巡
+    // 回到 zimo/dapai 普通弃牌阶段后提示会消失。
+    const ownPlayer = state.players[0];
+    const hasOpenMeld = Boolean(ownPlayer?.melds?.length);
+    const previewWaits = ui.riichi || state.phase === 'fulou' || hasOpenMeld;
+    const discardType = ui.riichi ? 'riichi' : 'discard';
+    stage.board.setInput({
+      legalTileIds: state.legalActions.filter(a => a.type === discardType).map(a => a.tileId),
+      discard: commit,
+      dimOthers: ui.riichi,
+      // 有吃/碰/大明杠选项时，标记牌河里被叫的那张弃牌
+      callTileId:
+        state.legalActions.some((a) => ['chi', 'pon'].includes(a.type))
+        || (state.legalActions.some((a) => a.type === 'kan')
+          && state.legalActions.some((a) => a.type === 'pass'))
+          ? state.lastDiscardId
+          : null,
+      // 悬停合法出牌时，按该物理牌对应的规则代码计算打出后的待张。
+      hover: previewWaits
+        ? (tileId) => {
+            if (tileId == null) return hud.wait.hide();
+            const action = state.legalActions.find(
+              a => a.type === discardType && a.tileId === tileId,
+            );
+            const waits = action ? engine.waitsAfterDiscard(0, action.code) : [];
+            if (waits.length) hud.wait.show(waits);
+            else hud.wait.hide();
+          }
+        : null,
+      sfx: (key, salt) => audio.playSfx(key, salt),
+    });
+    if (!previewWaits) hud.wait.hide();
+    hud.update(state, {
+      ...ui,
+      settlementReady: !isWinResult || (settlementReadyRevision === state.revision && !effects?.busy && !hasFreshWinEvent),
+    });
+    const startedEffects = effects?.consume(state, freshEvents);
+    if (hasFreshWinEvent || startedEffects) settlementReadyRevision = -1;
+    consumeAudioWithWinDelay(freshEvents);
+    stage.requestRender();
+    stage.container.dataset.phase = state.phase;
+  }
+  function safely(callback) {
+    if (disposed) return;
+    try {
+      callback();
+    } catch (error) {
+      cancel();
+      console.error(error);
+    }
+  }
+  function schedule() {
+    if (disposed || timer !== null) return;
+    /*
+     * 流局没有结算面板，演出结束后自动进入下一局。
+     * 和牌会弹结算演出，由面板按钮调用 next()。
+     *
+     * 兜底说明：和牌前置演出由 effects.consume() 异步驱动；正常情况下
+     * waitForEffects() 会在演出结束后把 settlementReadyRevision 标为当前 revision。
+     * 但如果浏览器计时器、页面切换、资源加载或动作演出 Promise 没有按预期回调，
+     * phase 会停在 hule，而旧逻辑直接 return，结算面板永远不会显示。
+     * 所以 hule 阶段加一个只显示结算、不自动下一局的兜底计时器。
+     * 整场结束（jieju）暂不做面板也不自动重开，出路是菜单栏。
+     */
+    if (engine.phase === 'hule') {
+      if (effects?.busy) waitForEffects();
+      if (settlementReadyRevision === engine.revision) return;
+      const settleToken = generation,
+        settleRevision = engine.revision;
+      timer = setTimeout(() => {
+        timer = null;
+        if (disposed || settleToken !== generation || settleRevision !== engine.revision) return;
+        settlementReadyRevision = engine.revision;
+        render();
+      }, 4200);
+      return;
+    }
+    if (waitForEffects()) return;
+    if (engine.phase === 'pingju') {
+      if (settlementReadyRevision === engine.revision) {
+        next();
+        return;
+      }
+      const settleToken = generation,
+        settleRevision = engine.revision;
+      timer = setTimeout(() => {
+        timer = null;
+        if (disposed || settleToken !== generation || settleRevision !== engine.revision) return;
+        next();
+      }, SETTLE_DELAY);
+      return;
+    }
+    if (['ready', 'jieju'].includes(engine.phase)) return;
+    const ai = engine.pendingSeats.find((id) => id !== 0);
+    if (ai === undefined && engine.pendingSeats.includes(0)) return;
+    const token = generation,
+      revision = engine.revision;
+    timer = setTimeout(
+      () => {
+        timer = null;
+        if (disposed || token !== generation || revision !== engine.revision) return;
+        safely(() => {
+          if (ai !== undefined) {
+            const action = chooseAction(engine.snapshot(ai), ai);
+            if (!engine.submit(ai, action)) throw new Error('AI行动已失效');
+          } else engine.advance();
+          render();
+          schedule();
+        });
+      },
+      ['kaiju', 'qipai'].includes(engine.phase) ? 250 : AI_DELAY,
+    );
+  }
+  function start() {
+    audio.unlock();
+    safely(() => {
+      ensureMatchBuyIn();
+      lastSyncedScores = [25000, 25000, 25000, 25000];
+      jiejuSettledRevision = -1;
+      if (engine.start()) {
+        render();
+        schedule();
+      }
+    });
+  }
+  function act(actionId) {
+    audio.unlock();
+    safely(() => {
+      if (engine.submit(0, actionId)) {
+        ui.riichi = false;
+        if (!engine.pendingSeats.length) engine.advance();
+        render();
+        schedule();
+      }
+    });
+  }
+  function commit(tileId) {
+    const action = engine
+      .snapshot(0)
+      .legalActions.find(
+        (a) => a.type === (ui.riichi ? 'riichi' : 'discard') && a.tileId === tileId,
+      );
+    if (action) act(action.id);
+  }
+  function next() {
+    if (!['hule', 'pingju'].includes(engine.phase)) return;
+    effects?.stop();
+    cancel();
+    safely(() => {
+      engine.advance();
+      render();
+      schedule();
+    });
+  }
+  function restart() {
+    effects?.stop();
+    cancel();
+    audio.reset();
+    engine = new MahjongEngine({ seed: freshSeed() });
+    // 新引擎的 handId 从头计数，显式重置照片牌，避免首局编号重复跳过动画。
+    stage.board.resetSeatPlates?.();
+    seenEvent = 0;
+    settlementReadyRevision = -1;
+    jiejuSettledRevision = -1;
+    lastSyncedScores = [25000, 25000, 25000, 25000];
+    lastRevision = -1;
+    ui.riichi = false;
+    start();
+  }
+  const resize = new ResizeObserver(() => {
+    requestAnimationFrame(() => {
+      if (!disposed) render();
+    });
+  });
+  resize.observe(stage.container);
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    effects?.stop();
+    cancel();
+    resize.disconnect();
+    hud.dispose();
+    audio.dispose();
+  }
+
+  render();
+  return {
+    start,
+    restart,
+    next,
+    act,
+    exit,
+    /**
+     * 顶栏音效按钮的适配器（js/ui/game-nav.js 定义的那四个方法）。
+     * 麻将的音频是 WebAudio + 增益节点，没有 muted 字段，所以在这里包一层，
+     * 让切换栏不需要知道是扑克还是麻将。
+     */
+    sound: {
+      isMuted: () => audio.isMuted(),
+      setMuted: (value) => {
+        audio.unlock();
+        audio.setMuted(value);
+      },
+      play: () => {
+        audio.unlock();
+        audio.playSfx('ui-appear');
+      },
+      unlock: () => audio.unlock(),
+    },
+    playSettlementFan: (name, pack, han) => {
+      audio.unlock();
+      return audio.playSettlementFan(name, pack, han);
+    },
+    playActionVoice: (type, player = 0) => {
+      audio.unlock();
+      return audio.playActionVoice(type, player);
+    },
+    playSfx: (key, salt = 0) => {
+      audio.unlock();
+      return audio.playSfx(key, salt);
+    },
+    getSnapshot: () => engine.snapshot(0, { revealHands: true }),
+    pauseAutomation: cancel,
+    getAudioDiagnostics: audio.getDiagnostics,
+    dispose,
+  };
+}

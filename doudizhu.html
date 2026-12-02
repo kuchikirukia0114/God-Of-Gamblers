@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>斗地主 · 旧包间</title>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="./css/fonts.css">
+<link rel="stylesheet" href="./js/uno/uno.css">
+<link rel="stylesheet" href="./css/hud/amount-chip-3d/amount-chip-3d.css">
+<link rel="stylesheet" href="./css/doudizhu.css">
+<link rel="stylesheet" href="./css/settings/settings-modal.css"></head><body>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <!-- 与 UNO 共用的果冻凹陷滤镜：白字按钮、标题、结算彩虹字 -->
+    <filter id="uno-deboss" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#ffffff" flood-opacity="1" result="whiteFlood"/>
+      <feComposite in="whiteFlood" in2="SourceAlpha" operator="in" result="jellyWhite"/>
+      <feFlood flood-color="#000000" flood-opacity="0.52" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-1.1" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="0.7" result="aoShift"/>
+      <feGaussianBlur in="aoShift" stdDeviation="0.65" result="aoBlur"/>
+      <feComposite in="SourceAlpha" in2="aoBlur" operator="out" result="aoMask"/>
+      <feFlood flood-color="#001020" flood-opacity="0.36" result="aoDark"/>
+      <feComposite in="aoDark" in2="aoMask" operator="in" result="aoShadow"/>
+      <feOffset in="SourceAlpha" dx="0" dy="2.1" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="1.0" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.62" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="jellyWhite"/>
+        <feMergeNode in="aoShadow"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+    <filter id="uno-deboss-color" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#000000" flood-opacity="0.52" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-1.2" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="0.8" result="aoShift"/>
+      <feGaussianBlur in="aoShift" stdDeviation="0.7" result="aoBlur"/>
+      <feComposite in="SourceAlpha" in2="aoBlur" operator="out" result="aoMask"/>
+      <feFlood flood-color="#001020" flood-opacity="0.38" result="aoDark"/>
+      <feComposite in="aoDark" in2="aoMask" operator="in" result="aoShadow"/>
+      <feOffset in="SourceAlpha" dx="0" dy="2.3" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="1.05" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.64" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="aoShadow"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+    <filter id="uno-deboss-cjk" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#ffffff" flood-opacity="1" result="whiteFlood"/>
+      <feComposite in="whiteFlood" in2="SourceAlpha" operator="in" result="jellyWhite"/>
+      <feFlood flood-color="#000000" flood-opacity="0.46" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-0.85" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="1.15" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="0.65" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.52" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="jellyWhite"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+    <!-- 记牌板大小王小丑帽 SVG：三尖角 + 铃铛圆球 + 底部帽箍 -->
+    <symbol id="jester-hat-icon" viewBox="0 0 24 22">
+      <path fill="currentColor" d="M4.2 15.5C3.5 11.4 1.8 8.3 2.2 6.2c1.9.3 4.3 2.1 5.6 5.2.9-3.9 2.3-7.1 4.2-8.4 1.9 1.3 3.3 4.5 4.2 8.4 1.3-3.1 3.7-4.9 5.6-5.2.4 2.1-1.3 5.2-2 9.3H4.2z"/>
+      <circle cx="2.1" cy="5.3" r="1.75" fill="currentColor"/>
+      <circle cx="12" cy="2.3" r="1.85" fill="currentColor"/>
+      <circle cx="21.9" cy="5.3" r="1.75" fill="currentColor"/>
+      <rect x="3.6" y="16.6" width="16.8" height="3.2" rx="1.5" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header id="toolbar" class="jelly-game-nav" aria-label="玩法切换">
+  <div class="jelly-tray">
+    <div class="jelly-tray__shell">
+      <div class="jelly-tray__wallet" title="当前人民币余额（按 1 美元 = 7.2 人民币四舍五入折算）" aria-label="当前人民币余额">
+        <span class="jelly-nav-label jelly-wallet-text">
+          <span class="jelly-wallet-sign">¥</span>
+          <span id="wallet-val" class="jelly-wallet-val">14400</span>
+        </span>
+      </div>
+      <a class="jelly-tray__item" href="./?game=blackjack">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">21点</span>
+          <span class="jelly-nav-label__en">BLACKJACK</span>
+        </span>
+      </a>
+      <a class="jelly-tray__item" href="./?game=holdem">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">德州</span>
+          <span class="jelly-nav-label__en">HOLD'EM</span>
+        </span>
+      </a>
+      <a class="jelly-tray__item" href="./?game=mahjong&amp;return=doudizhu">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">麻将</span>
+          <span class="jelly-nav-label__en">RIICHI</span>
+        </span>
+      </a>
+      <a class="jelly-tray__item" href="./uno.html">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh keep-en">UNO</span>
+        </span>
+      </a>
+      <span class="jelly-tray__item is-on" aria-current="page">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">斗地主</span>
+        </span>
+      </span>
+    </div>
+  </div>
+  <button id="restart" type="button" class="jelly-btn jelly-btn--icon jelly-orange jelly-no-gloss" title="新一局" aria-label="新一局">
+    <span class="jelly-cap">
+      <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4l-2.35 2.35z"/></svg></span>
+    </span>
+  </button>
+  <button id="sound-toggle" type="button" class="jelly-btn jelly-btn--icon jelly-green jelly-no-gloss" title="关闭音效" aria-label="关闭音效" aria-pressed="false">
+    <span class="jelly-cap">
+      <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path id="sound-icon-path" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7l1.4 1.4a7 7 0 000-9.8l-1.4 1.4zm2.8-2.8a9 9 0 010 12.6l1.4 1.4a11 11 0 000-15.4l-1.4 1.4z"/></svg></span>
+    </span>
+  </button>
+  <div class="uno-settings-wrap">
+    <button id="settings-toggle" type="button" class="jelly-btn jelly-btn--icon jelly-blue jelly-no-gloss" title="设置" aria-label="设置" aria-expanded="false">
+      <span class="jelly-cap">
+        <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.14 7.14 0 00-1.63-.94l-.36-2.54A.49.49 0 0013.9 2h-3.8a.49.49 0 00-.49.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.48a.5.5 0 00.12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"/></svg></span>
+    </span>
+  </button>
+  </div>
+</header>
+
+<section id="dz-counter" class="dz-counter" aria-label="记牌板">
+  <div id="dz-counter-drawer" class="dz-counter__drawer" role="button" tabindex="0" aria-expanded="true" title="点击收起/展开记牌板">
+    <div class="dz-counter__shape">
+      <div id="dz-counter-well" class="dz-counter__shell"></div>
+      <div class="dz-counter__handle" aria-hidden="true">
+        <svg class="dz-counter__chevron" viewBox="0 0 12 8">
+          <path d="M1.5 6.2L6 1.8l4.5 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<aside id="dz-summary" class="dz-summary" aria-label="地主底牌与倍数">
+  <div id="dz-bottom-cards" class="dz-summary__cards" aria-label="三张地主底牌"></div>
+  <div id="dz-mult" class="dz-summary__mult" aria-label="当前倍数">
+    <span class="dz-summary__mult-label">Mult</span>
+    <span id="dz-mult-val" class="dz-summary__mult-value">×1</span>
+  </div>
+</aside>
+
+<div id="dz-callouts" class="dz-callouts" aria-live="polite">
+  <span id="dz-callout-0" class="dz-callout dz-callout--self" data-seat="0" hidden></span>
+  <span id="dz-callout-1" class="dz-callout dz-callout--opp1" data-seat="1" hidden></span>
+  <span id="dz-callout-2" class="dz-callout dz-callout--opp2" data-seat="2" hidden></span>
+</div>
+
+<div id="dz-start" class="dz-start" hidden>
+  <button id="start-game" type="button" class="dz-btn dz-btn--amber" aria-expanded="false">
+    <span class="dz-btn__cap"><span class="dz-btn__label">开始对局</span></span>
+  </button>
+  <div id="dz-pot-panel" class="dz-pot-panel" role="dialog" aria-label="选择底池金额" aria-hidden="true">
+    <div class="dz-pot-panel__title">底池 <span id="dz-pot-amount" class="dz-pot-panel__amount">¥100</span></div>
+    <div class="amount-slider-3d">
+      <input id="dz-pot-range" class="dz-pot-panel__range amount-slider-3d__range" type="range" min="50" max="14400" step="10" value="100" aria-label="底池金额">
+    </div>
+    <div class="dz-pot-panel__quick" aria-label="快捷底池金额">
+      <button type="button" data-pot-preset="min">最小</button>
+      <button type="button" data-pot-preset="quarter">1/4</button>
+      <button type="button" data-pot-preset="half">1/2</button>
+      <button type="button" data-pot-preset="max">全下</button>
+    </div>
+    <div class="dz-pot-panel__actions">
+      <button id="dz-pot-confirm" class="dz-pot-panel__confirm" type="button">确认底池</button>
+      <button id="dz-pot-cancel" class="dz-pot-panel__cancel" type="button">取消</button>
+    </div>
+  </div>
+</div>
+
+<main id="dz-actions" class="dz-actions" data-mode="bid" aria-label="对局操作" hidden>
+  <button id="bid-call" type="button" class="dz-btn dz-btn--amber">
+    <span class="dz-btn__cap"><span class="dz-btn__label">叫地主</span></span>
+  </button>
+  <button id="bid-pass" type="button" class="dz-btn dz-btn--blue">
+    <span class="dz-btn__cap"><span class="dz-btn__label">不叫</span></span>
+  </button>
+  <button id="play-submit" type="button" class="dz-btn dz-btn--amber" hidden>
+    <span class="dz-btn__cap"><span class="dz-btn__label">出牌</span></span>
+  </button>
+  <button id="play-hint" type="button" class="dz-btn dz-btn--green" hidden>
+    <span class="dz-btn__cap"><span class="dz-btn__label">提示</span></span>
+  </button>
+  <button id="play-pass" type="button" class="dz-btn dz-btn--blue" hidden>
+    <span class="dz-btn__cap"><span class="dz-btn__label">不出</span></span>
+  </button>
+</main>
+
+<div id="dz-settle-backdrop" class="dz-settle-backdrop" data-outcome="win" hidden>
+  <section id="dz-settle" class="dz-settle" data-outcome="win" aria-label="对局结算">
+    <header class="dz-settle__head">
+      <h2 id="settle-title" class="dz-settle__title">地主胜</h2>
+      <span id="settle-spring" class="dz-settle__spring" hidden>春天</span>
+    </header>
+
+    <div id="settle-card" class="dz-settle__card">
+      <div id="settle-rows" class="dz-settle__rows"></div>
+    </div>
+
+    <footer id="settle-actions" class="dz-settle__actions">
+      <button id="settle-again" type="button" class="dz-btn dz-btn--amber">
+        <span class="dz-btn__cap"><span class="dz-btn__label">再来一局</span></span>
+      </button>
+    </footer>
+  </section>
+</div>
+
+<section id="hand-panel" aria-label="我的手牌" hidden><div id="hand"></div></section>
+<select id="quality" hidden><option value="low">流畅</option><option value="balanced" selected>均衡</option><option value="high">清晰</option></select>
+<input id="exposure" type="range" min="0.25" max="1" step="0.01" value="0.48" hidden>
+<script type="module" src="./js/doudizhu/app.js"></script></body></html>

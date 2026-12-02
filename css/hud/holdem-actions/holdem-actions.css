@@ -1,0 +1,123 @@
+/* 德州底部行动 HUD · 来自正式原型的西部赌场筹码按钮。 */
+.poker-actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  z-index: 20;
+  transform: translateX(-50%);
+  font-family: "FZFW Zhu", sans-serif;
+  pointer-events: none;
+}
+
+.poker-actions.is-hidden { display: none; }
+
+/* 结算暗幕层级为 35；仅“下一手”操作集提升到暗幕上方，保持清晰且可点击。 */
+.poker-actions.has-next-hand {
+  z-index: 36;
+}
+
+.poker-actions__row {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.poker-action {
+  --chip-edge: #2b2926;
+  --chip-core: #3d3a35;
+  position: relative;
+  width: 130px;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  border: 2px solid var(--chip-edge);
+  border-radius: 10px;
+  color: #f2ecd9;
+  background: var(--chip-core);
+  cursor: pointer;
+  box-shadow: inset 0 -5px 7px rgba(0, 0, 0, .25);
+  transition: filter .15s ease, transform .08s ease, border-color .15s ease, box-shadow .08s ease;
+}
+
+.poker-action:hover:not(:disabled) { filter: brightness(1.14) saturate(1.04); }
+.poker-action:active:not(:disabled) {
+  transform: translateY(3px);
+  filter: brightness(.96);
+  box-shadow: inset 0 4px 7px rgba(0, 0, 0, .34);
+}
+.poker-action:focus-visible {
+  outline: 2px solid rgba(245, 230, 190, .86);
+  outline-offset: 3px;
+}
+.poker-action:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+  filter: grayscale(.65);
+}
+
+/* 保留原按钮槽位，避免隐藏可选动作后其余按钮重新居中位移。 */
+.poker-action.is-slot-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.poker-action__label {
+  font: 400 19px/1 "FZFW Zhu", sans-serif;
+  letter-spacing: .17em;
+  text-indent: .17em;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+
+.poker-action__sub {
+  font: 400 12px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .14em;
+  text-indent: .14em;
+  opacity: .84;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .38);
+}
+
+.poker-action--fold {
+  --chip-edge: #2b2926;
+  --chip-core: #3d3a35;
+  color: #f2ece0;
+}
+.poker-action--check {
+  --chip-edge: #2c7a4a;
+  --chip-core: #379159;
+}
+.poker-action--raise {
+  --chip-edge: #b8352c;
+  --chip-core: #d24a3f;
+}
+.poker-action--raise.is-open {
+  border-color: #f2dfad;
+  filter: brightness(1.1);
+}
+.poker-action--all-in {
+  --chip-edge: #b8863a;
+  --chip-core: #d4a94b;
+  color: #2b2109;
+}
+.poker-action--insurance {
+  --chip-edge: #9f8b52;
+  --chip-core: #596064;
+  color: #e5c777;
+  box-shadow: inset 0 -5px 7px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .18);
+}
+.poker-action--decline {
+  --chip-edge: #71382f;
+  --chip-core: #87443b;
+  color: #e5c777;
+}
+
+@media (max-width: 700px) {
+  .poker-actions { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  .poker-action { width: 104px; height: 54px; }
+  .poker-actions__row { gap: 7px; }
+}

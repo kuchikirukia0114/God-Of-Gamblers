@@ -1,0 +1,588 @@
+@font-face {
+  font-family: "MJ Settlement Rank";
+  src: url("../../assets/mahjong/fonts/youji-yetai-settlement-rank.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MJ Settlement Score";
+  src: url("../../assets/mahjong/fonts/aa-shenye-shitang-settlement-score.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MJ Settlement Yaku";
+  src: url("../../assets/mahjong/fonts/shanhai-xiaoyequ-settlement-yaku.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "MJ Settlement Yaku Fallback";
+  src: url("../../assets/mahjong/fonts/zaozi-dianhei-settlement-yaku.woff2") format("woff2");
+  font-display: swap;
+}
+
+.mj-settlement {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  overflow: hidden;
+  pointer-events: auto;
+  /* 100% 不透明遮罩，符合 DESIGN.md 禁用半透明底色的规则 */
+  background: #050606;
+  color: #fff;
+  --intro-delay: 720ms;
+}
+
+/* 和牌人物播报/役满演出期间先隐藏，演出结束后同一个 DOM 自动露出。 */
+.mj-live-hud.has-settlement {
+  z-index: 80;
+}
+
+.mj-win-callout-running .mj-settlement {
+  display: none !important;
+}
+
+.mj-live-hud.has-settlement .mj-info,
+.mj-live-hud.has-settlement .mj-live-actions {
+  display: none !important;
+}
+
+/* 结算遮罩盖住桌面时，右上角的玩法切换栏也收起来，避免压在结算画面上 */
+#app:has(.mj-live-hud.has-settlement) .game-nav {
+  display: none !important;
+}
+
+.mj-settlement-ribbon {
+  position: absolute;
+  left: -26vw;
+  top: -2.8vh;
+  width: 152vw;
+  height: 107.6vh;
+  transform: rotate(-10deg);
+  transform-origin: 50% 47.2%;
+  perspective: 132vw;
+  perspective-origin: 17.1% 45.7%;
+}
+.mj-settlement-ribbon__sweep,
+.mj-settlement-ribbon__body {
+  position: absolute;
+  inset: 0;
+}
+.mj-settlement-ribbon__sweep {
+  transform-origin: 17.1% 45.7%;
+}
+.mj-settlement-ribbon__body {
+  filter: none;
+}
+.mj-settlement-ribbon__piece {
+  position: absolute;
+  inset: 0;
+}
+.mj-settlement-ribbon__piece.is-outer {
+  background: #0a1728;
+  clip-path: polygon(0 32.77%, 100% 0%, 100% 100%, 0 56.87%);
+}
+.mj-settlement-ribbon__piece.is-blue {
+  background: #4377a5;
+  clip-path: polygon(0 34.85%, 100% 14.59%, 100% 85.37%, 0 54.80%);
+}
+.mj-settlement-ribbon__piece.is-copper {
+  background: #c66b39;
+}
+.mj-settlement-ribbon__piece.is-copper.is-top {
+  clip-path: polygon(0 34.3%, 100% 12.77%, 100% 14.59%, 0 34.85%);
+}
+.mj-settlement-ribbon__piece.is-copper.is-bottom {
+  clip-path: polygon(0 54.80%, 100% 85.37%, 100% 87.20%, 0 55.35%);
+}
+
+.mj-settlement-character-wrap {
+  position: absolute;
+  left: 2.5vw;
+  bottom: -6vh;
+  z-index: 2;
+  pointer-events: none;
+}
+.mj-settlement-character {
+  display: block;
+  height: 92vh;
+  max-height: 860px;
+  filter: drop-shadow(6px 8px 0 #050606);
+}
+
+.mj-settlement-hand {
+  position: absolute;
+  left: 40vw;
+  top: 15vh;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  transform: rotate(-3deg);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.mj-settlement-hand__group {
+  display: flex;
+  gap: 1px;
+  margin-right: 0;
+}
+.mj-settlement-hand__group.is-main {
+  flex: none;
+}
+.mj-settlement-hand__group.is-meld {
+  margin-left: 18px;
+}
+.mj-settlement-tile {
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  flex: 0 0 auto;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 0 #050606);
+}
+.mj-settlement-tile.is-called {
+  transform: none;
+  margin: 0;
+}
+.mj-settlement-hand__key {
+  flex: 0 0 42px;
+  margin-left: 18px;
+  margin-right: 0;
+  transform: translateY(0);
+}
+
+.mj-settlement-win-label-wrap {
+  align-self: center;
+  margin-left: 36px;
+  position: relative;
+  display: inline-block;
+}
+.mj-settlement-win-label {
+  display: inline-block;
+  font-family: "MJ Settlement Rank", "Microsoft YaHei", sans-serif;
+  font-size: 34px;
+  line-height: 1.32;
+  padding: .12em .08em .18em;
+  letter-spacing: .04em;
+  /* 渐变字换为纯色：粉笔白字面 + 浓墨黑描边 */
+  color: #f7f4e9;
+  filter:
+    drop-shadow(1px 0 0 #050606) drop-shadow(-1px 0 0 #050606)
+    drop-shadow(0 1px 0 #050606) drop-shadow(0 -1px 0 #050606)
+    drop-shadow(3px 3px 0 #050606);
+  transform: translateY(6px);
+}
+
+.mj-settlement-bonus {
+  position: absolute;
+  left: 48vw;
+  top: 27vh;
+  z-index: 3;
+  display: flex;
+  gap: 58px;
+  transform: rotate(-3deg) scale(.92);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.mj-settlement-bonus__row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.mj-settlement-bonus__label {
+  margin-right: 8px;
+  color: #f7f4e9;
+  font-family: KaiTi, STKaiti, "楷体", "Microsoft YaHei", serif;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: -2px 2px 0 #050606;
+  white-space: nowrap;
+}
+.mj-settlement-bonus__tile {
+  width: 38px;
+  height: auto;
+  display: block;
+  filter: drop-shadow(2px 2px 0 #050606);
+}
+
+.mj-settlement-yaku-list {
+  position: absolute;
+  left: 67.6vw;
+  top: 50.5vh;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+.mj-settlement-yaku-row {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transform: translate(var(--x), var(--y)) translate(-50%, -50%);
+}
+.mj-settlement-yaku-row.is-right { flex-direction: row; }
+.mj-settlement-yaku-name {
+  position: relative;
+  z-index: 1;
+  width: 186px;
+  color: #f3efe4;
+  font-family: "MJ Settlement Yaku", "MJ Settlement Yaku Fallback", "Microsoft YaHei", sans-serif;
+  font-size: 21px;
+  line-height: 1;
+  letter-spacing: .04em;
+  text-align: center;
+}
+.mj-settlement-yaku-list.is-dense .mj-settlement-yaku-name {
+  width: 168px;
+  font-size: 18px;
+}
+.mj-settlement-yaku-name::after {
+  content: "";
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: -7px;
+  height: 5px;
+  background: #2b2926;
+  clip-path: polygon(0% 50%, 8% 26%, 22% 12%, 40% 4%, 58% 4%, 76% 12%, 90% 26%, 100% 50%, 90% 74%, 76% 88%, 58% 96%, 40% 96%, 22% 88%, 8% 74%);
+}
+.mj-settlement-yaku-han {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  color: #f7f4e9;
+  font-family: "MJ Settlement Score", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #050606;
+}
+.mj-settlement-yaku-han::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: #101a2c;
+  clip-path: polygon(50% 0%, 66% 5%, 78% 3%, 88% 13%, 95% 24%, 100% 38%, 97% 52%, 100% 66%, 90% 78%, 80% 90%, 66% 96%, 50% 100%, 35% 97%, 21% 92%, 10% 82%, 3% 68%, 0% 52%, 4% 36%, 2% 22%, 12% 11%, 25% 4%, 38% 2%);
+  box-shadow: 2px 2px 0 #050606;
+}
+
+.mj-settlement-han-score-wrap {
+  position: absolute;
+  left: 64.8vw;
+  top: 46.5vh;
+  z-index: 3;
+  --hit-x: -40px;
+  --hit-y: 46px;
+  --hit-scale: 2.2;
+  pointer-events: none;
+}
+.mj-settlement-han-score {
+  position: relative;
+  width: 104px;
+  height: 88px;
+  transform: rotate(-3deg) scale(.92);
+  font-family: "MJ Settlement Score", "Microsoft YaHei", sans-serif;
+  filter: drop-shadow(3px 3px 0 #050606);
+}
+.mj-settlement-han-score__fu {
+  position: absolute;
+  left: 0;
+  bottom: 13px;
+  color: #f7f4e9;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #050606;
+  white-space: nowrap;
+}
+.mj-settlement-han-score__han {
+  position: absolute;
+  left: 30px;
+  top: 0;
+  color: #f7f4e9;
+  font-size: 50px;
+  line-height: .9;
+  text-shadow: 3px 3px 0 #be473b;
+  --han-extra-digits: 0;
+  transform: translateX(calc(var(--han-extra-digits) * -.58em));
+}
+.mj-settlement-han-score__suffix {
+  position: absolute;
+  left: 48px;
+  top: 36px;
+  color: #f7f4e9;
+  font-size: 45px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #be473b;
+  white-space: nowrap;
+}
+
+.mj-settlement-rank-wrap {
+  position: absolute;
+  left: 33vw;
+  bottom: 13vh;
+  z-index: 4;
+  --hit-x: 30px;
+  --hit-y: -70px;
+  --hit-scale: 2.6;
+  pointer-events: none;
+}
+.mj-settlement-rank {
+  display: inline-block;
+  font-family: "MJ Settlement Rank", "Microsoft YaHei", sans-serif;
+  font-size: clamp(72px, 13.2vh, 132px);
+  line-height: 1.24;
+  padding: .10em .06em .16em;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  /* 以两字“滿貫”为基准定位：三字/四字/更多字向左右展开，中心不漂。 */
+  --rank-extra-chars: 0;
+  margin-left: calc(var(--rank-extra-chars) * -.53em);
+  /* 纯色粉笔白 + 朱砂红硬投影，代替原来的红金渐变字 */
+  color: #f7f4e9;
+  filter:
+    drop-shadow(2px 0 0 #050606) drop-shadow(-2px 0 0 #050606)
+    drop-shadow(0 2px 0 #050606) drop-shadow(0 -2px 0 #050606)
+    drop-shadow(4px 4px 0 #be473b);
+}
+
+.mj-settlement-total {
+  position: absolute;
+  left: 66vw;
+  bottom: 18.2vh;
+  z-index: 4;
+  display: flex;
+  align-items: baseline;
+  gap: .06em;
+  color: #f7f4e9;
+  font-family: "MJ Settlement Score", "Microsoft YaHei", sans-serif;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 3px 3px 0 #050606;
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+  pointer-events: none;
+}
+.mj-settlement-total__value {
+  font-size: clamp(56px, 10.5vh, 109px);
+}
+.mj-settlement-total__unit {
+  font-size: clamp(34px, 6.5vh, 67px);
+}
+
+.mj-live-hud .mj-settlement-next {
+  position: absolute;
+  right: 3.2vw;
+  bottom: 4.5vh;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 30px 5px;
+  border: 2px solid #2b2926;
+  border-radius: 0;
+  background: #be473b;
+  color: #f7f4e9;
+  font-family: "MJ Settlement Score", "Microsoft YaHei", sans-serif;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #050606;
+}
+.mj-live-hud .mj-settlement-next:active {
+  transform: translateY(1px);
+}
+
+/* 原 HTML 结算演出排期：只替换 class 名，不改布局。 */
+.mj-settlement.is-playing .mj-settlement-character-wrap,
+.mj-settlement.is-playing .mj-settlement-hand__group img,
+.mj-settlement.is-playing .mj-settlement-hand__key,
+.mj-settlement.is-playing .mj-settlement-win-label-wrap,
+.mj-settlement.is-playing .mj-settlement-bonus__row,
+.mj-settlement.is-playing .mj-settlement-han-score-wrap,
+.mj-settlement.is-playing .mj-settlement-total,
+.mj-settlement.is-playing .mj-settlement-rank-wrap,
+.mj-settlement.is-playing .mj-settlement-next {
+  opacity: 0;
+}
+
+.mj-settlement.is-playing .mj-settlement-character-wrap {
+  animation: mj-settle-portrait-in 520ms cubic-bezier(.16, .76, .24, 1) var(--intro-delay) both;
+}
+
+.mj-settlement.is-playing .mj-settlement-ribbon__sweep {
+  animation: mj-ribbon-sweep-in 720ms cubic-bezier(.17, .72, .22, 1) backwards;
+}
+
+.mj-settlement.is-playing .mj-settlement-hand__group img {
+  animation: mj-settle-tile-drop 250ms cubic-bezier(.34, .82, .36, 1) both;
+  animation-delay: calc(var(--intro-delay) + 400ms + var(--tile-index, 0) * 52ms);
+}
+
+.mj-settlement.is-playing .mj-settlement-hand__key {
+  animation: mj-settle-key-tile-drop 320ms cubic-bezier(.3, .84, .34, 1) both;
+  animation-delay: calc(var(--intro-delay) + 1230ms);
+}
+
+.mj-settlement.is-playing .mj-settlement-bonus__row {
+  animation: mj-settle-slide-from-right 340ms cubic-bezier(.16, .76, .24, 1) both;
+}
+.mj-settlement.is-playing .mj-settlement-bonus__row:nth-child(1) { animation-delay: calc(var(--intro-delay) + 1560ms); }
+.mj-settlement.is-playing .mj-settlement-bonus__row:nth-child(2) { animation-delay: calc(var(--intro-delay) + 1700ms); }
+
+.mj-settlement.is-playing .mj-settlement-win-label-wrap {
+  animation: mj-settle-strike-impact 470ms cubic-bezier(.14, .74, .2, 1) both;
+  animation-delay: calc(var(--intro-delay) + 2000ms);
+}
+
+.mj-settlement.is-playing .mj-settlement-yaku-row {
+  opacity: 0;
+}
+.mj-settlement.is-playing .mj-settlement-yaku-row.is-revealed {
+  animation: mj-settle-yaku-in 300ms cubic-bezier(.16, .76, .24, 1) both;
+}
+.mj-settlement.is-playing .mj-settlement-yaku-row.is-revealed .mj-settlement-yaku-han {
+  animation: mj-settle-han-pop 260ms cubic-bezier(.2, .8, .3, 1.2) both;
+  animation-delay: 90ms;
+}
+
+.mj-settlement.is-playing.is-yaku-complete .mj-settlement-han-score-wrap {
+  animation: mj-settle-strike 400ms cubic-bezier(.14, .72, .2, 1) both;
+  animation-delay: 0ms;
+}
+
+.mj-settlement.is-playing.is-yaku-complete .mj-settlement-total {
+  animation: mj-settle-score-in 300ms ease-out both;
+  animation-delay: 440ms;
+}
+
+.mj-settlement-total__unit.is-bumped {
+  animation: mj-settle-unit-bump 260ms cubic-bezier(.2, .8, .3, 1.3);
+}
+
+.mj-settlement.is-playing.is-yaku-complete .mj-settlement-rank-wrap {
+  animation: mj-settle-strike-heavy 460ms cubic-bezier(.14, .72, .2, 1) both;
+  animation-delay: 1940ms;
+}
+
+.mj-settlement.is-playing.is-yaku-complete .mj-settlement-character-wrap {
+  opacity: 1;
+}
+
+.mj-settlement.is-playing.is-yaku-complete .mj-settlement-next {
+  animation: mj-settle-fade 240ms ease-out 2560ms both;
+}
+
+@keyframes mj-ribbon-sweep-in {
+  0% { opacity: 0; transform: rotateY(84deg); }
+  16% { opacity: 1; }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
+
+@keyframes mj-settle-portrait-in {
+  0% { opacity: 0; transform: translateX(-46vw); }
+  78% { opacity: 1; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes mj-settle-tile-drop {
+  0% { opacity: 0; transform: translateY(-54px); }
+  70% { opacity: 1; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mj-settle-key-tile-drop {
+  0% { opacity: 0; transform: translateY(-86px) scale(1.16); }
+  64% { opacity: 1; transform: translateY(6px) scale(1.04); }
+  82% { transform: translateY(-3px) scale(.99); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mj-settle-slide-from-right {
+  0% { opacity: 0; transform: translateX(78px); }
+  78% { opacity: 1; transform: translateX(-8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes mj-settle-yaku-in {
+  0% { opacity: 0; transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(-80px); }
+  78% { opacity: 1; transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(10px); }
+  100% { opacity: 1; transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(0); }
+}
+
+@keyframes mj-settle-han-pop {
+  0% { opacity: 0; transform: scale(.3); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mj-settle-score-in {
+  0% { opacity: 0; transform: rotate(-4deg) translateY(16px); }
+  100% { opacity: 1; transform: rotate(-4deg) translateY(0); }
+}
+
+@keyframes mj-settle-unit-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mj-settle-strike {
+  0% { opacity: 0; transform: translate(var(--hit-x, 0), var(--hit-y, 0)) scale(var(--hit-scale, 2.1)); }
+  48% { opacity: 1; transform: translate(0, 0) scale(.9, 1.08); }
+  70% { transform: translate(0, 0) scale(1.06, .96); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mj-settle-strike-heavy {
+  0% { opacity: 0; transform: translate(var(--hit-x, 0), var(--hit-y, 0)) scale(var(--hit-scale, 2.6)); }
+  42% { opacity: 1; transform: translate(0, 0) scale(.86, 1.12); }
+  62% { transform: translate(0, 0) scale(1.09, .93); }
+  80% { transform: translate(0, 0) scale(.97, 1.03); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+@keyframes mj-settle-strike-impact {
+  0% { opacity: 0; transform: translate(74px, -38px) scale(2.3) rotate(-8deg); }
+  42% { opacity: 1; transform: translate(0, 0) scale(.87, 1.1) rotate(0deg); }
+  62% { transform: translate(0, 0) scale(1.07, .95) rotate(0deg); }
+  80% { transform: translate(0, 0) scale(.97, 1.03) rotate(0deg); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+}
+
+@keyframes mj-settle-shake {
+  0% { translate: 0 0; }
+  18% { translate: -3px 2px; }
+  38% { translate: 3px -2px; }
+  58% { translate: -2px 1px; }
+  78% { translate: 2px -1px; }
+  100% { translate: 0 0; }
+}
+
+@keyframes mj-settle-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+
+
+@media (max-width: 760px) {
+  .mj-settlement-character { opacity: .55; }
+  .mj-settlement-hand { left: 19vw; top: 12vh; transform: rotate(-3deg) scale(.72); }
+  .mj-settlement-bonus { left: 22vw; top: 25vh; transform: rotate(-3deg) scale(.68); }
+  .mj-settlement-yaku-list { left: 55vw; top: 48vh; transform: rotate(-3deg) scale(.72); }
+  .mj-settlement-han-score-wrap { left: 50vw; top: 46vh; }
+  .mj-settlement-rank-wrap { left: 11vw; bottom: 12vh; }
+  .mj-settlement-total { left: 42vw; bottom: 19vh; }
+}

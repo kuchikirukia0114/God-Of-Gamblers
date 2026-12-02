@@ -1,0 +1,5 @@
+/* 麻将开局底部操作栏
+ *
+ * 原中央 .mj-live-welcome 欢迎面板已移除，直接复用 css/hud/holdem-actions/holdem-actions.css
+ * 的 .poker-actions / .poker-action--check 样式，保证与德州扑克「开始游戏 · START」按钮 100% 一致。
+ */

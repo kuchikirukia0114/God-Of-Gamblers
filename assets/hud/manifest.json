@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "fonts": {
+    "octinSports": "../fonts/octin-sports.woff2",
+    "octinSportsBold": "../fonts/octin-sports-bold.woff2",
+    "hapnaSlab": "../fonts/hapna-slab-medium.woff2",
+    "fzfwZhu": "../fonts/fzfw-zhu.woff2",
+    "sourceHanSansScBold": "../fonts/source-han-sans-sc-bold.woff2"
+  },
+  "showdownCards": {
+    "dir": "../cards/showdown-gif",
+    "ext": ".gif",
+    "format": "rank(01-13) + suit(c|d|h|s)",
+    "rankMap": {
+      "A": "01",
+      "2": "02",
+      "3": "03",
+      "4": "04",
+      "5": "05",
+      "6": "06",
+      "7": "07",
+      "8": "08",
+      "9": "09",
+      "10": "10",
+      "J": "11",
+      "Q": "12",
+      "K": "13"
+    },
+    "suitMap": {
+      "S": "s",
+      "H": "h",
+      "D": "d",
+      "C": "c"
+    },
+    "backs": ["back01.gif", "back02.gif"],
+    "extras": ["bottom01-n.gif", "bottom01.gif", "joker.gif", "shade.gif"],
+    "license": "../cards/showdown-gif/COPYRIGHT"
+  },
+  "portraits": {
+    "dir": "../portraits/hud",
+    "ext": ".png",
+    "players": {
+      "self": "self.png",
+      "hermione": "hermione.png",
+      "ron": "ron.png",
+      "draco": "draco.png",
+      "luna": "luna.png",
+      "ginny": "ginny.png",
+      "arthur": "arthur.png"
+    }
+  },
+  "callouts": {
+    "dir": "../sound/callouts",
+    "sounds": {
+      "game.allin": "all-in-western-showdown.mp3"
+    }
+  }
+}

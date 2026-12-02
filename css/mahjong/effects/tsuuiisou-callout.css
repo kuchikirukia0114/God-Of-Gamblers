@@ -1,0 +1,82 @@
+/* 字一色：蓝色空间配色，保持原有画面结构，蓝白标题从画面外侧滑入。 */
+.mj-tsuuiisou-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-tsuuiisou-fx.is-active { opacity: 1; }
+.mj-tsuuiisou-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-tsuuiisou-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(82px, 18vh, 168px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vw, 26px);
+  transform: translateX(-50%);
+}
+.mj-tsuuiisou-fx__word {
+  display: block;
+  width: 1.08em;
+  color: #eaf6ff;
+  opacity: 0;
+  font: clamp(90px, 12vw, 132px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4.5px #173b8f;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #4a8fff 0%, #67b5ff 20%, #92d9ff 42%, #c8edff 57%,
+    #eef9ff 74%, #ffffff 91%, #dceeff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(5px 7px 0 rgba(3, 18, 66, .82))
+    drop-shadow(0 0 5px rgba(209, 241, 255, .58))
+    drop-shadow(0 0 13px rgba(71, 157, 255, .46));
+  transform: translateX(var(--word-from-x, 110vw)) scaleX(1.5);
+  will-change: transform, opacity;
+}
+.mj-tsuuiisou-fx.is-active .mj-tsuuiisou-fx__word {
+  animation: mj-tsuuiisou-word-slide 560ms cubic-bezier(.2,.72,.22,1) forwards;
+}
+.mj-tsuuiisou-fx__word:nth-child(1) {
+  --word-from-x: 110vw;
+  animation-delay: 2320ms !important;
+}
+.mj-tsuuiisou-fx__word:nth-child(2) {
+  --word-from-x: 118vw;
+  animation-delay: 2460ms !important;
+}
+.mj-tsuuiisou-fx__word:nth-child(3) {
+  --word-from-x: 126vw;
+  animation-delay: 2600ms !important;
+}
+
+@keyframes mj-tsuuiisou-word-slide {
+  0% { opacity: 0; transform: translateX(var(--word-from-x)) scaleX(1.5); }
+  20% { opacity: 1; }
+  62% { transform: translateX(-12px) scaleX(.94); }
+  80% { transform: translateX(5px) scaleX(1.03); }
+  100% { opacity: 1; transform: translateX(0) scaleX(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-tsuuiisou-fx__title { top: 14%; gap: 3px; }
+  .mj-tsuuiisou-fx__word {
+    font-size: clamp(58px, 18vw, 92px);
+    -webkit-text-stroke-width: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-tsuuiisou-fx__word { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}

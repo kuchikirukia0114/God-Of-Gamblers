@@ -1,0 +1,56 @@
+﻿{
+    "id":  "kirari",
+    "name":  "桃喰绮罗莉",
+    "enabled":  true,
+    "source":  {
+                   "portraits":  "portraits_Kirari.zip",
+                   "voice":  "majsoul_kirari.zip"
+               },
+    "assets":  {
+                   "avatar":  "images/avatar.png",
+                   "head":  "images/head.png",
+                   "portrait":  "images/portrait.png",
+                   "waitingroom":  "images/waitingroom.png",
+                   "fullBody":  "images/full.png",
+                   "skins":  [
+                                 {
+                                     "id":  "bond",
+                                     "name":  "Bond",
+                                     "dir":  "images/skins/bond"
+                                 },
+                                 {
+                                     "id":  "collab",
+                                     "name":  "Collab",
+                                     "dir":  "images/skins/collab"
+                                 },
+                                 {
+                                     "id":  "default",
+                                     "name":  "Default",
+                                     "dir":  "images/skins/default"
+                                 },
+                                 {
+                                     "id":  "floral-dance",
+                                     "name":  "Floral Dance",
+                                     "dir":  "images/skins/floral-dance"
+                                 }
+                             ]
+               },
+    "voice":  {
+                  "enabled":  true,
+                  "actions":  {
+                                  "chi":  "voice/actions/chi.mp3",
+                                  "kan":  "voice/actions/kan.mp3",
+                                  "ron":  "voice/actions/ron.mp3",
+                                  "riichi":  "voice/actions/riichi.mp3",
+                                  "pon":  "voice/actions/pon.mp3",
+                                  "tsumo":  "voice/actions/tsumo.mp3"
+                              },
+                  "fanDir":  "voice/fan",
+                  "gameEndDir":  "voice/gameend",
+                  "miscDir":  "voice/misc",
+                  "spotDir":  "voice/spot"
+              },
+    "ai":  {
+               "style":  "balanced"
+           }
+}

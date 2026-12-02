@@ -1,0 +1,64 @@
+/* 金额滑块共用的 Three.js 无数字筹码。原生 range 保留交互，只隐藏系统 thumb。 */
+.amount-slider-3d {
+  --amount-chip-progress: 0;
+  position: relative;
+  width: 100%;
+  height: 32px;
+  margin: 0 0 15px;
+}
+
+.amount-slider-3d__range {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.amount-slider-3d__range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: #d5d9d5;
+}
+
+.amount-slider-3d__range::-webkit-slider-thumb {
+  width: 1px;
+  height: 32px;
+  margin-top: -13.5px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+}
+
+.amount-slider-3d__range::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: #d5d9d5;
+}
+
+.amount-slider-3d__range::-moz-range-thumb {
+  width: 1px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+}
+
+.amount-slider-3d__chip {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: calc(var(--amount-chip-progress) * 100%);
+  width: 40px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 2px rgba(67, 23, 17, .28));
+  pointer-events: none;
+}
+
+.amount-slider-3d__chip.is-unavailable {
+  display: none;
+}

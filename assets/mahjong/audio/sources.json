@@ -1,0 +1,342 @@
+{
+  "version": 1,
+  "licenseStatus": "unverified-user-provided",
+  "processing": "byte-for-byte copy; no transcoding, trimming or normalization",
+  "auditionStatus": "pending-human-listening",
+  "fileCount": 44,
+  "totalBytes": 848363,
+  "files": {
+    "voices/yiji_voice/chi/act_chi.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_chi.mp3"
+      },
+      "bytes": 16279,
+      "sha256": "d4a56c94fcaf54c3912dbe48a63937da49c89e17151508be0cc8b970d0c2a0eb"
+    },
+    "voices/yiji_voice/pon/act_pon.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_pon.mp3"
+      },
+      "bytes": 16279,
+      "sha256": "2f1045265198d6dfdb17c2bf953a167c979ad0300651cf094bd9d2604f217b73"
+    },
+    "voices/yiji_voice/kan/act_kan.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_kan.mp3"
+      },
+      "bytes": 17047,
+      "sha256": "53c3ce0c36758b1d12c645acf3bdc385de4e4684987b28fccf469f4795743e0d"
+    },
+    "voices/yiji_voice/riichi/act_rich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_rich.mp3"
+      },
+      "bytes": 20119,
+      "sha256": "d31a96f80e6c7a790620dc9eef2f8367b81a316bdc118db10b88c94bf69a330e"
+    },
+    "voices/yiji_voice/double-riichi/act_drich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_drich.mp3"
+      },
+      "bytes": 25879,
+      "sha256": "4cb414846a3e81439a22bcb22530a92da9daad4c63689f66ca20b02727b570a5"
+    },
+    "voices/yiji_voice/ron/act_ron.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_ron.mp3"
+      },
+      "bytes": 20887,
+      "sha256": "856a1e20ec986891d61d46d1fcf9145de7f51cf899f23ee72bb71a4159d62a7a"
+    },
+    "voices/yiji_voice/tsumo/act_tumo.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/yiji_voice/yiji_voice.zip",
+        "member": "act_tumo.mp3"
+      },
+      "bytes": 21655,
+      "sha256": "58196f512398d694a4a7bcdc8c0cafe3a894c41be7fbcef955eacabaf717d896"
+    },
+    "voices/voice_washizu/chi/act_chi.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_chi.mp3"
+      },
+      "bytes": 23202,
+      "sha256": "e7296c7e54046840fabc0459901782f052e8f40b42754f5d700e7b225adaf99d"
+    },
+    "voices/voice_washizu/pon/act_pon.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_pon.mp3"
+      },
+      "bytes": 18210,
+      "sha256": "760bc02db2d8ee23e18325c1e4c677583ea99a75d59944552f35a97999bbb97d"
+    },
+    "voices/voice_washizu/kan/act_kan.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_kan.mp3"
+      },
+      "bytes": 22050,
+      "sha256": "bb9755c242d2d87f5dc3ffff12cd07f2921205521393e9bf154fd718737909ae"
+    },
+    "voices/voice_washizu/riichi/act_rich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_rich.mp3"
+      },
+      "bytes": 27810,
+      "sha256": "4154c1427af8469396116318ca38193af4a59e1204b97d32dede51dbe7661515"
+    },
+    "voices/voice_washizu/double-riichi/act_drich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_drich.mp3"
+      },
+      "bytes": 35874,
+      "sha256": "ac5de598363d8dc29640efd8919cd47b7efd91e92b6816d32b9d373fcba78638"
+    },
+    "voices/voice_washizu/ron/act_ron.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_ron.mp3"
+      },
+      "bytes": 60834,
+      "sha256": "0dccc256227365717e6728947000eed0070b319d6947d4e8c0acbf6fac0b4f29"
+    },
+    "voices/voice_washizu/tsumo/act_tumo.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_washizu/act_tumo.mp3"
+      },
+      "bytes": 67746,
+      "sha256": "102839f957fc75185ebf26a5585f44a6fb546aff8610e3cba9017b5334a34743"
+    },
+    "voices/voice_akagi/chi/act_chi.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_chi.mp3"
+      },
+      "bytes": 14370,
+      "sha256": "9084a1ff5b10beb41346d1ecdb0bc358ed31b80a10d44d8c9470a80a7905f022"
+    },
+    "voices/voice_akagi/pon/act_pon.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_pon.mp3"
+      },
+      "bytes": 12834,
+      "sha256": "999e7661d7a3834648a202a3699a1b356e3b89ea1f3a71bbf4b6ed53c55a68ab"
+    },
+    "voices/voice_akagi/kan/act_kan.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_kan.mp3"
+      },
+      "bytes": 14754,
+      "sha256": "ea3d0d1a0431562b9ac4ef18fb90e570b54d92e804f2580c8cf93609982eee06"
+    },
+    "voices/voice_akagi/riichi/act_rich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_rich.mp3"
+      },
+      "bytes": 17058,
+      "sha256": "2b639cd2e583e51d1bc1dffd0cea9e73743e9e5f045ff194e992b7e04b22feff"
+    },
+    "voices/voice_akagi/double-riichi/act_drich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_drich.mp3"
+      },
+      "bytes": 22434,
+      "sha256": "5677c874c7780b1a742abeefb5b29ce5be6a8a28b37d0473faf3e1a31abb04b0"
+    },
+    "voices/voice_akagi/ron/act_ron.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_ron.mp3"
+      },
+      "bytes": 12834,
+      "sha256": "dad4b649bbbba46a9090416bdbe932f9f49b3d11f6ddd1e9ce9052dabf9fd75e"
+    },
+    "voices/voice_akagi/tsumo/act_tumo.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_akagi/act_tumo.mp3"
+      },
+      "bytes": 14370,
+      "sha256": "b008bb0de222d3dbc50b2bacbe64a5729f76a5fbec487242a8363b3fee88bf22"
+    },
+    "voices/voice_sigonghuiye/chi/act_chi.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_chi.mp3"
+      },
+      "bytes": 14370,
+      "sha256": "a648d09fca4e6542604d92b720776b9669f01ec3306e27ee9e887773088fcab8"
+    },
+    "voices/voice_sigonghuiye/pon/act_pon.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_pon.mp3"
+      },
+      "bytes": 13218,
+      "sha256": "f740db21b153b9871a0afa842f5239c942cd15b3f90400e39a3d8e91c9bf7799"
+    },
+    "voices/voice_sigonghuiye/kan/act_kan.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_kan.mp3"
+      },
+      "bytes": 13602,
+      "sha256": "3a21c06f948292f877d906408b088ea657c798cde919adf62c9ee35ae90a3ea1"
+    },
+    "voices/voice_sigonghuiye/riichi/act_rich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_rich.mp3"
+      },
+      "bytes": 17058,
+      "sha256": "7aa500c0a2653d5367433a49ce448ddbcea8068cc39258a91ade7f8711bf8090"
+    },
+    "voices/voice_sigonghuiye/double-riichi/act_drich.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_drich.mp3"
+      },
+      "bytes": 22818,
+      "sha256": "f3f6467c9e26f78fa42e5803cdf9c859d429183b2fc8e34048d52a1932cedb92"
+    },
+    "voices/voice_sigonghuiye/ron/act_ron.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_ron.mp3"
+      },
+      "bytes": 33954,
+      "sha256": "3c299596b49507ce0465fc1c156447a8ce03781e2832c5df9cb4e6c45209eac7"
+    },
+    "voices/voice_sigonghuiye/tsumo/act_tumo.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/语音/voice_sigonghuiye/act_tumo.mp3"
+      },
+      "bytes": 42402,
+      "sha256": "96c6582b38616183165154ec4c4392889b0a55e996199e6f134635b4816d3dd2"
+    },
+    "sfx/settlement/hule_fan_out.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/hule_fan_out.mp3"
+      },
+      "bytes": 12897,
+      "sha256": "467bc7ef6a5156d1f88f5094aac1830df3b862504a26077e1fbd3febb01a7fe0",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/settlement/fu_appear.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/fu_appear.mp3"
+      },
+      "bytes": 12897,
+      "sha256": "7382ed6d6fb9476a4755433ceff1244b5fce2411402f16cbb768db99e1e2a157",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/settlement/hule_point1.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/hule_point1.mp3"
+      },
+      "bytes": 18853,
+      "sha256": "80aa087563228015228571625cabb4c90ce7fcc5031f06a9c305bc9154914f87",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/settlement/mangan.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/mangan.mp3"
+      },
+      "bytes": 24809,
+      "sha256": "dd414a7e85771509bf909d5d10d28c6db15288c2479e7a3be73ee0c83bacb806",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/settlement/beiman.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/beiman.mp3"
+      },
+      "bytes": 24809,
+      "sha256": "a5ba4a8ac6115db7a94973393ae1a0ebad03a0830180de29a531027f6c06de3d",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/settlement/yakuman.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/yakuman.mp3"
+      },
+      "bytes": 24809,
+      "sha256": "b791c0ad98fbdc62371b0412e7736874df70f21a62de9e0df5bb753d58cca331",
+      "status": "selected-settlement-sfx"
+    },
+    "sfx/tiles/click_pai.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/click_pai.mp3"
+      },
+      "bytes": 9367,
+      "sha256": "ff7c24659bca772db6198e9b15644cfe92dc6de121678284f70a16a81a9b9c47",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/tiles/discard_tile.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/discard_tile.mp3"
+      },
+      "bytes": 3369,
+      "sha256": "fdc4b7a9ad8c078a2371fb89d2e784a10e16be3ce422d5dda98629a997b588c3",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/tiles/showtile.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/showtile.mp3"
+      },
+      "bytes": 12897,
+      "sha256": "15c6ef791c1bdfef1d05e145104704d2a911833e1ccf33bdd593c80c80f10be9",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/tiles/newround_pais.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/newround_pais.mp3"
+      },
+      "bytes": 6941,
+      "sha256": "d11abe6a119a0c2de956143427653e7ea57cf5a26b48dca8bf29555e1b496e4b",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/tiles/new_dora.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/new_dora.mp3"
+      },
+      "bytes": 10389,
+      "sha256": "bdfc26741a32663bab9d182b71b89b788ee62d63485518c0eacadd76dc1c279a",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/actions/put_liqi.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/put_liqi.mp3"
+      },
+      "bytes": 5687,
+      "sha256": "dd6fad2aa7bd344caef830d0d64a3d2fbb0ae33680f039491b0977d2952774bb",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/actions/fulu.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/fulu.mp3"
+      },
+      "bytes": 3806,
+      "sha256": "f9a7e2b6e60f3c55188671df65b2d9e92dec9c859a09109f6aba066f60acaafd",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/actions/gang.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/gang.mp3"
+      },
+      "bytes": 4747,
+      "sha256": "e6835e57ee5b65db6f6f29d7e2d3fde42363cbf489c01e4c628ca8eaf7f8eda0",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/ui/btn_appear.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/btn_appear.mp3"
+      },
+      "bytes": 6452,
+      "sha256": "177957330ed7b7946bb8bf23bb85de46b314a4471e7e55be2096aa14631f8b33",
+      "status": "planned-generic-sfx"
+    },
+    "sfx/ui/btn_cancel.mp3": {
+      "source": {
+        "path": "素材/麻将相关素材/音效/audio_mj/btn_cancel.mp3"
+      },
+      "bytes": 5687,
+      "sha256": "89ed806a9b63a158ac28200710b98da9aee1a6c7d57f307256de7d7601f91966",
+      "status": "planned-generic-sfx"
+    }
+  },
+  "sfxReset": "old sfx files removed; settlement sfx selected from audio_mj"
+}

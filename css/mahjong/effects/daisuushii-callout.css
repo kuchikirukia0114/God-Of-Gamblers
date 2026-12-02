@@ -1,0 +1,86 @@
+/* 大四喜：比小四喜更深、更厚重的朱红金色标题。 */
+.mj-daisuushii-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-daisuushii-fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(760px, 76vw);
+  height: min(270px, 32vh);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 119, 41, .2), transparent 65%);
+  filter: blur(18px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.76);
+}
+.mj-daisuushii-fx.is-active { opacity: 1; }
+.mj-daisuushii-fx.has-words::before { animation: mj-daisuushii-bloom 620ms ease-out forwards; }
+.mj-daisuushii-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+.mj-daisuushii-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(48px, 9vh, 92px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vw, 26px);
+  transform: translateX(-50%);
+}
+.mj-daisuushii-fx__word {
+  display: block;
+  width: 1.08em;
+  color: #fff1c7;
+  opacity: 0;
+  font: clamp(90px, 12vw, 132px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4px #74190d;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #fffdf0 0%, #ffe4a0 20%, #ffad39 45%, #dc3e20 70%, #ffc66e 90%, #fff4d8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(6px 8px 0 rgba(70, 10, 8, .9)) drop-shadow(0 0 12px rgba(255, 93, 30, .42));
+  transform: translate(var(--from-x), var(--from-y)) scale(2);
+  will-change: transform, opacity;
+}
+.mj-daisuushii-fx__word:nth-child(1) { --from-x: -90px; --from-y: -55px; --delay: 0ms; }
+.mj-daisuushii-fx__word:nth-child(2) { --from-x: 0; --from-y: -72px; --delay: 180ms; }
+.mj-daisuushii-fx__word:nth-child(3) { --from-x: 90px; --from-y: -55px; --delay: 360ms; }
+.mj-daisuushii-fx.has-words .mj-daisuushii-fx__word {
+  animation: mj-daisuushii-word-hit 520ms var(--delay) cubic-bezier(.15,.8,.24,1.18) forwards;
+}
+@keyframes mj-daisuushii-word-hit {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(2); }
+  58% { opacity: 1; transform: translate(0, 0) scale(.91, 1.08); }
+  78% { transform: translate(0, 0) scale(1.05, .97); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes mj-daisuushii-bloom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.76); }
+  to { opacity: .82; transform: translate(-50%, -50%) scale(1); }
+}
+@media (max-width: 700px) {
+  .mj-daisuushii-fx__title { top: 8%; gap: 3px; }
+  .mj-daisuushii-fx__word { font-size: clamp(58px, 18vw, 92px); -webkit-text-stroke-width: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-daisuushii-fx__word,
+  .mj-daisuushii-fx.has-words::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

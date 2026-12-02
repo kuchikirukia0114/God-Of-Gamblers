@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>麻将「吃」行动播报</title>
+  <style>
+    @font-face {
+      font-family: "HY ShangWei ShouShu";
+      src:
+        local("汉仪尚巍手书W"),
+        local("HYShangWeiShouShuW"),
+        local("HYShangWeiShouShu W"),
+        url("../../素材/麻将相关素材/字体/汉仪尚巍手书W.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    @font-face {
+      font-family: "ZiHun LongMen";
+      src: url("../../素材/字体/字魂龙门手书.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "AaShenYeShiTang";
+      src: url("../../素材/麻将相关素材/字体/AaShenYeShiTang-2.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "JinXi HaoLong Action";
+      src: url("../../素材/麻将相关素材/雀魂字体/fonts/JinXiHaoLong-1.otf") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 28% 24%, rgba(91, 111, 117, .34), transparent 38%),
+        radial-gradient(circle at 72% 68%, rgba(62, 52, 43, .2), transparent 44%),
+        linear-gradient(145deg, #202a2c 0%, #12191a 48%, #080b0c 100%);
+      color: #f7f4e9;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .chi-callout {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 2;
+      width: min(430px, 72vw);
+      height: min(350px, 52vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity, filter;
+    }
+
+
+    /* 半身像使用透明 PNG，并在底部继续羽化，避免出现矩形贴图边界。 */
+    .chi-callout__portrait {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      bottom: -1%;
+      width: min(245px, 43vw);
+      height: 94%;
+      transform: translateX(-50%);
+      transform-origin: 50% 100%;
+      overflow: visible;
+      /* 投影放在蒙版外层，避免被图片自身的透明蒙版截断。 */
+      filter:
+        drop-shadow(-1px 0 1px rgba(168, 240, 255, .18))
+        drop-shadow(6px 9px 12px rgba(0, 0, 0, .55));
+    }
+
+    .chi-callout__portrait::before {
+      content: "";
+      position: absolute;
+      inset: 18% 15% 9%;
+      border-radius: 48%;
+      background: radial-gradient(ellipse, rgba(40, 202, 238, .15), transparent 70%);
+      filter: blur(20px);
+      opacity: .6;
+    }
+
+    .chi-callout__portrait img {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, .86) 85%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, .86) 85%, transparent 100%);
+    }
+
+
+    .chi-callout__copy {
+      position: absolute;
+      z-index: 5;
+      left: 1%;
+      bottom: 3%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: none;
+    }
+
+    .chi-callout.is-entering {
+      animation: chi-enter 330ms cubic-bezier(.14, .76, .22, 1) forwards;
+    }
+
+    .chi-callout.is-holding {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+
+    .chi-callout.is-leaving {
+      animation: chi-leave 180ms cubic-bezier(.55, .02, 1, .42) forwards;
+    }
+
+    .chi-callout__action {
+      --action-dark: #16483b;
+      --action-shadow: rgba(5, 25, 23, .78);
+      display: block;
+      width: clamp(88px, 9vw, 116px);
+      height: clamp(88px, 9vw, 116px);
+      overflow: visible;
+      font-family: "JinXi HaoLong Action", "ZiHun LongMen", cursive;
+      filter:
+        drop-shadow(3px 4px 0 var(--action-shadow))
+        drop-shadow(0 0 7px rgba(68, 208, 128, .22));
+    }
+
+    .chi-callout__action.is-wide {
+      width: clamp(150px, 15vw, 190px);
+    }
+
+    .chi-callout__action.is-emphasis-wide {
+      width: clamp(174px, 18vw, 220px);
+      height: clamp(104px, 11vw, 136px);
+    }
+
+    .chi-callout__action.is-emphasis-single {
+      width: clamp(104px, 11vw, 136px);
+      height: clamp(104px, 11vw, 136px);
+    }
+
+    .chi-callout__action.is-kita {
+      width: clamp(166px, 17vw, 208px);
+      height: clamp(98px, 10vw, 128px);
+    }
+
+    .chi-callout__name {
+      display: none;
+    }
+
+    .chi-callout__action-text {
+      font-family: "JinXi HaoLong Action", "ZiHun LongMen", cursive;
+      font-size: var(--action-font-size, 88px);
+      letter-spacing: var(--action-letter-spacing, 0);
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#chi-gradient);
+      stroke: var(--action-dark);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    /* 碰：沿用麻将 HUD 的青色四色渐变。 */
+    .chi-callout__action.is-pon {
+      --action-dark: #12536a;
+      --action-shadow: rgba(4, 31, 40, .78);
+    }
+
+    /* 杠：沿用麻将 HUD 的紫色四色渐变。 */
+    .chi-callout__action.is-kan {
+      --action-dark: #69345f;
+      --action-shadow: rgba(45, 15, 48, .78);
+    }
+
+    .chi-callout__action.is-pon .chi-callout__action-text {
+      fill: url(#pon-gradient);
+    }
+
+    .chi-callout__action.is-kan .chi-callout__action-text {
+      fill: url(#kan-gradient);
+    }
+
+    .chi-callout__action.is-riichi {
+      --action-dark: #765222;
+      --action-shadow: rgba(56, 35, 10, .78);
+    }
+
+    .chi-callout__action.is-tsumo {
+      --action-dark: #73283f;
+      --action-shadow: rgba(54, 14, 28, .78);
+    }
+
+    .chi-callout__action.is-ron {
+      --action-dark: #762b24;
+      --action-shadow: rgba(57, 16, 12, .78);
+    }
+
+    .chi-callout__action.is-kita {
+      --action-dark: #743050;
+      --action-shadow: rgba(54, 15, 35, .78);
+    }
+
+    .chi-callout__action.is-riichi .chi-callout__action-text {
+      fill: url(#riichi-gradient);
+    }
+
+    .chi-callout__action.is-tsumo .chi-callout__action-text {
+      fill: url(#tsumo-gradient);
+    }
+
+    .chi-callout__action.is-ron .chi-callout__action-text {
+      fill: url(#ron-gradient);
+    }
+
+    .chi-callout__action.is-kita .chi-callout__action-text {
+      fill: url(#kita-gradient);
+    }
+
+    .chi-callout__action.is-kita .chi-callout__action-text {
+      font-size: 75px;
+      letter-spacing: -3px;
+    }
+
+    .chi-callout__action.is-wide .chi-callout__action-text {
+      font-size: 67px;
+      letter-spacing: -3px;
+    }
+
+    .chi-callout__action.is-emphasis-wide .chi-callout__action-text {
+      font-size: 78px;
+      letter-spacing: -4px;
+    }
+
+    .chi-callout__action.is-emphasis-single .chi-callout__action-text {
+      font-size: 100px;
+    }
+
+    /* 国士无双：只保留四角大字与十三种幺九牌。 */
+    .kokushi-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 12;
+      width: min(760px, 92vw);
+      height: min(430px, 64vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .kokushi-callout.is-active {
+      opacity: 1;
+    }
+
+    .kokushi-callout.is-leaving {
+      animation: kokushi-leave 240ms ease-out forwards;
+    }
+
+    .kokushi-callout__word {
+      position: absolute;
+      z-index: 4;
+      width: clamp(112px, 14vw, 154px);
+      height: clamp(112px, 14vw, 154px);
+      overflow: visible;
+      opacity: 0;
+      filter:
+        drop-shadow(6px 8px 0 rgba(57, 25, 8, .88))
+        drop-shadow(0 0 13px rgba(255, 203, 45, .42));
+      will-change: transform, opacity;
+    }
+
+    .kokushi-callout__word--guo { left: 4%; top: 0; --hit-x: -90px; --hit-y: -42px; }
+    .kokushi-callout__word--shi { left: 4%; bottom: 0; --hit-x: -90px; --hit-y: 42px; }
+    .kokushi-callout__word--wu { right: 4%; top: 0; --hit-x: 90px; --hit-y: -42px; }
+    .kokushi-callout__word--shuang { right: 4%; bottom: 0; --hit-x: 90px; --hit-y: 42px; }
+
+    .kokushi-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#kokushi-gold);
+      stroke: #71310d;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .kokushi-callout.is-active .kokushi-callout__word {
+      animation: kokushi-word-strike 390ms cubic-bezier(.14, .72, .2, 1) forwards;
+    }
+
+    .kokushi-callout.is-active .kokushi-callout__word--guo { animation-delay: 930ms; }
+    .kokushi-callout.is-active .kokushi-callout__word--shi { animation-delay: 1140ms; }
+    .kokushi-callout.is-active .kokushi-callout__word--wu { animation-delay: 1350ms; }
+    .kokushi-callout.is-active .kokushi-callout__word--shuang { animation-delay: 1560ms; }
+
+    .kokushi-callout__tiles {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      top: 50%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .4vw, 5px);
+      width: min(720px, 94vw);
+      transform: translate(-50%, -50%);
+    }
+
+    .kokushi-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      transform: translateY(34px) rotate(var(--tile-rotate, 0deg));
+      filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, .42));
+    }
+
+    .kokushi-callout.is-active .kokushi-callout__tile {
+      animation: kokushi-tile-enter 180ms cubic-bezier(.18, .72, .24, 1) forwards;
+      animation-delay: calc(100ms + var(--tile-index) * 48ms);
+    }
+
+    @keyframes kokushi-tile-enter {
+      from {
+        opacity: 0;
+        transform: translateY(34px) rotate(var(--tile-rotate));
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) rotate(var(--tile-rotate));
+      }
+    }
+
+    @keyframes kokushi-word-strike {
+      0% {
+        opacity: 0;
+        transform: translate(var(--hit-x), var(--hit-y)) scale(2.1);
+      }
+      48% {
+        opacity: 1;
+        transform: translate(0, 0) scale(.9, 1.08);
+      }
+      70% {
+        transform: translate(0, 0) scale(1.06, .96);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+    }
+
+    @keyframes kokushi-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+
+    /* 四暗刻：十四张牌从左至右飞入，完成后牌名依次重击落位。 */
+    .suuankou-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 13;
+      width: min(820px, 94vw);
+      height: min(390px, 60vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .suuankou-callout.is-active {
+      opacity: 1;
+    }
+
+    .suuankou-callout.is-leaving {
+      animation: suuankou-leave 240ms ease-out forwards;
+    }
+
+    .suuankou-callout__tiles {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .3vw, 4px);
+      width: 100%;
+      transform: translate(-50%, -50%);
+    }
+
+    .suuankou-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      transform: translateX(-180px);
+      filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, .44));
+      will-change: transform, opacity;
+    }
+
+    .suuankou-callout__tile.is-group-start {
+      margin-left: clamp(7px, 1vw, 13px);
+    }
+
+    .suuankou-callout.is-active .suuankou-callout__tile {
+      animation: suuankou-tile-fly 280ms cubic-bezier(.16, .72, .22, 1) forwards;
+      animation-delay: calc(120ms + var(--tile-order) * 105ms);
+    }
+
+    /* DOM 仍按牌面从左到右排列，入场次序反转为最右侧先出现。 */
+    .suuankou-callout__tile:nth-child(14) { --tile-order: 0; }
+    .suuankou-callout__tile:nth-child(13) { --tile-order: 1; }
+    .suuankou-callout__tile:nth-child(12) { --tile-order: 2; }
+    .suuankou-callout__tile:nth-child(11) { --tile-order: 3; }
+    .suuankou-callout__tile:nth-child(10) { --tile-order: 4; }
+    .suuankou-callout__tile:nth-child(9) { --tile-order: 5; }
+    .suuankou-callout__tile:nth-child(8) { --tile-order: 6; }
+    .suuankou-callout__tile:nth-child(7) { --tile-order: 7; }
+    .suuankou-callout__tile:nth-child(6) { --tile-order: 8; }
+    .suuankou-callout__tile:nth-child(5) { --tile-order: 9; }
+    .suuankou-callout__tile:nth-child(4) { --tile-order: 10; }
+    .suuankou-callout__tile:nth-child(3) { --tile-order: 11; }
+    .suuankou-callout__tile:nth-child(2) { --tile-order: 12; }
+    .suuankou-callout__tile:nth-child(1) { --tile-order: 13; }
+
+    .suuankou-callout__title {
+      position: absolute;
+      left: 50%;
+      bottom: 1%;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 4vw, 40px);
+      transform: translateX(-50%);
+    }
+
+    .suuankou-callout__word {
+      width: clamp(108px, 14vw, 148px);
+      height: clamp(108px, 14vw, 148px);
+      overflow: visible;
+      opacity: 0;
+      filter:
+        drop-shadow(6px 8px 0 rgba(8, 29, 48, .88))
+        drop-shadow(0 0 13px rgba(72, 229, 246, .4));
+      will-change: transform, opacity;
+    }
+
+    .suuankou-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#suuankou-aqua);
+      stroke: #124d68;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .suuankou-callout.is-active .suuankou-callout__word {
+      animation: suuankou-word-strike 390ms cubic-bezier(.14, .72, .2, 1) forwards;
+    }
+
+    .suuankou-callout.is-active .suuankou-callout__word:nth-child(1) { animation-delay: 1900ms; }
+    .suuankou-callout.is-active .suuankou-callout__word:nth-child(2) { animation-delay: 2100ms; }
+    .suuankou-callout.is-active .suuankou-callout__word:nth-child(3) { animation-delay: 2300ms; }
+
+    @keyframes suuankou-tile-fly {
+      from { opacity: 0; transform: translateX(-180px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes suuankou-word-strike {
+      0% { opacity: 0; transform: translateX(-90px) scale(2); }
+      48% { opacity: 1; transform: translateX(0) scale(.9, 1.08); }
+      70% { transform: translateX(0) scale(1.06, .96); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes suuankou-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+
+    /* 大三元：牌逐张旋转展开成圆环，随后三个大字依次落位。 */
+    .daisangen-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 14;
+      width: min(720px, 92vw);
+      height: min(540px, 76vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .daisangen-callout.is-active { opacity: 1; }
+
+    .daisangen-callout.is-leaving {
+      animation: daisangen-leave 240ms ease-out forwards;
+    }
+
+    .daisangen-callout__ring {
+      --ring-radius: clamp(172px, 27vw, 235px);
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .daisangen-callout__slot {
+      position: absolute;
+      left: 50%;
+      top: 43%;
+      width: clamp(31px, 4.5vw, 46px);
+      transform-origin: 50% 50%;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .daisangen-callout__tile {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(2px 5px 4px rgba(0, 0, 0, .5));
+    }
+
+    .daisangen-callout.is-active .daisangen-callout__slot {
+      animation: daisangen-tile-orbit 520ms cubic-bezier(.15, .72, .2, 1) forwards;
+      animation-delay: calc(90ms + var(--tile-index) * 90ms);
+    }
+
+    /* 圆环形成后直接旋转每个牌位，避免旋转容器产生参考框偏移。 */
+    .daisangen-callout.is-spinning .daisangen-callout__slot {
+      opacity: 1;
+      animation: daisangen-slot-spin 14s linear infinite;
+    }
+
+    .daisangen-callout__title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 43%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2vw, 20px);
+      transform: translate(-50%, -50%);
+    }
+
+    .daisangen-callout__word {
+      width: clamp(92px, 12vw, 128px);
+      height: clamp(104px, 13vw, 140px);
+      overflow: visible;
+      opacity: 0;
+      filter:
+        drop-shadow(6px 8px 0 rgba(11, 10, 48, .92))
+        drop-shadow(0 0 15px rgba(99, 190, 255, .58)) drop-shadow(0 0 7px rgba(194, 113, 255, .5));
+      will-change: transform, opacity;
+    }
+
+    .daisangen-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#daisangen-celestial);
+      stroke: #21175d;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .daisangen-callout.is-active .daisangen-callout__word {
+      animation: daisangen-word-strike 390ms cubic-bezier(.14, .72, .2, 1) forwards;
+    }
+
+    .daisangen-callout.is-active .daisangen-callout__word:nth-child(1) { animation-delay: 1940ms; }
+    .daisangen-callout.is-active .daisangen-callout__word:nth-child(2) { animation-delay: 2150ms; }
+    .daisangen-callout.is-active .daisangen-callout__word:nth-child(3) { animation-delay: 2360ms; }
+
+    @keyframes daisangen-tile-orbit {
+      0% {
+        opacity: 0;
+        transform:
+          rotate(calc(var(--angle) - 210deg))
+          translateY(-18px)
+          rotate(210deg)
+          scale(.18);
+      }
+      68% {
+        opacity: 1;
+        transform:
+          rotate(calc(var(--angle) + 5deg))
+          translateY(calc(var(--ring-radius) * -1))
+          rotate(-5deg)
+          scale(1.04);
+      }
+      100% {
+        opacity: 1;
+        transform:
+          rotate(var(--angle))
+          translateY(calc(var(--ring-radius) * -1))
+          scale(1);
+      }
+    }
+
+    @keyframes daisangen-slot-spin {
+      from {
+        transform:
+          rotate(var(--angle))
+          translateY(calc(var(--ring-radius) * -1))
+          scale(1);
+      }
+      to {
+        transform:
+          rotate(calc(var(--angle) + 360deg))
+          translateY(calc(var(--ring-radius) * -1))
+          scale(1);
+      }
+    }
+
+    @keyframes daisangen-word-strike {
+      0% { opacity: 0; transform: translateY(70px) scale(1.9); }
+      48% { opacity: 1; transform: translateY(0) scale(.9, 1.08); }
+      70% { transform: translateY(0) scale(1.06, .96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes daisangen-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+
+    /* 绿一色：牌从屏幕下方以不同速度、不连续次序向上萌发。 */
+    .ryuuiisou-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 15;
+      width: min(820px, 94vw);
+      height: min(430px, 64vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .ryuuiisou-callout.is-active { opacity: 1; }
+
+    .ryuuiisou-callout.is-leaving {
+      animation: ryuuiisou-leave 240ms ease-out forwards;
+    }
+
+    .ryuuiisou-callout__tiles {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 37%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .32vw, 5px);
+      width: 100%;
+      transform: translate(-50%, -50%);
+    }
+
+    .ryuuiisou-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      transform: translate(var(--grow-x), 58vh) rotate(var(--grow-rotate)) scale(.82);
+      transform-origin: 50% 100%;
+      filter:
+        drop-shadow(1px 4px 3px rgba(0, 0, 0, .44))
+        drop-shadow(0 0 7px rgba(70, 210, 116, .12));
+      will-change: transform, opacity;
+    }
+
+    .ryuuiisou-callout__tile.is-group-start {
+      margin-left: clamp(7px, 1vw, 13px);
+    }
+
+    .ryuuiisou-callout.is-active .ryuuiisou-callout__tile {
+      animation-name: ryuuiisou-tile-grow;
+      animation-duration: calc(var(--grow-duration) * .68);
+      animation-timing-function: cubic-bezier(.13, .7, .2, 1);
+      animation-delay: var(--grow-delay);
+      animation-fill-mode: forwards;
+    }
+
+    .ryuuiisou-callout__title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      bottom: 1%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 3vw, 32px);
+      transform: translateX(-50%);
+    }
+
+    .ryuuiisou-callout__word {
+      width: clamp(106px, 14vw, 148px);
+      height: clamp(108px, 14vw, 150px);
+      overflow: visible;
+      opacity: 0;
+      filter:
+        drop-shadow(6px 8px 0 rgba(7, 46, 24, .9))
+        drop-shadow(0 0 11px rgba(132, 240, 160, .34));
+      will-change: transform, opacity;
+    }
+
+    .ryuuiisou-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#ryuuiisou-green);
+      stroke: #165a31;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .ryuuiisou-callout.is-active .ryuuiisou-callout__word {
+      animation: ryuuiisou-word-grow 430ms cubic-bezier(.14, .72, .2, 1) forwards;
+    }
+
+    .ryuuiisou-callout.is-active .ryuuiisou-callout__word:nth-child(1) { animation-delay: 2100ms; }
+    .ryuuiisou-callout.is-active .ryuuiisou-callout__word:nth-child(2) { animation-delay: 2310ms; }
+    .ryuuiisou-callout.is-active .ryuuiisou-callout__word:nth-child(3) { animation-delay: 2520ms; }
+
+    @keyframes ryuuiisou-tile-grow {
+      from {
+        opacity: 0;
+        transform: translate(var(--grow-x), 58vh) rotate(var(--grow-rotate)) scale(.82);
+      }
+      to {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0) scale(1);
+      }
+    }
+
+    @keyframes ryuuiisou-word-grow {
+      0% { opacity: 0; transform: translateY(90px) scale(.72, 1.35); }
+      48% { opacity: 1; transform: translateY(-8px) scale(1.06, .96); }
+      72% { transform: translateY(3px) scale(.98, 1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes ryuuiisou-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+
+    /* 清老头：整排牌先作为一个整体滑入，随后三字整体一起滑入。 */
+    .chinroutou-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 16;
+      width: min(840px, 94vw);
+      height: min(290px, 46vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .chinroutou-callout.is-active { opacity: 1; }
+
+    .chinroutou-callout.is-leaving {
+      animation: chinroutou-leave 240ms ease-out forwards;
+    }
+
+    .chinroutou-callout__tiles {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 27%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .32vw, 5px);
+      width: 100%;
+      opacity: 0;
+      transform: translate(calc(-50% - 300px), -50%);
+      will-change: transform, opacity;
+    }
+
+    .chinroutou-callout.is-active .chinroutou-callout__tiles {
+      animation: chinroutou-row-slide 460ms cubic-bezier(.14, .74, .2, 1) 90ms forwards;
+    }
+
+    .chinroutou-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, .46));
+    }
+
+    .chinroutou-callout__tile.is-group-start {
+      margin-left: clamp(7px, 1vw, 13px);
+    }
+
+    .chinroutou-callout__title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 52%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2.4vw, 26px);
+      opacity: 0;
+      transform: translateX(calc(-50% - 260px));
+      will-change: transform, opacity;
+    }
+
+    .chinroutou-callout.is-active .chinroutou-callout__title {
+      animation: chinroutou-title-slide 430ms cubic-bezier(.14, .74, .2, 1) 760ms forwards;
+    }
+
+    .chinroutou-callout__word {
+      width: clamp(104px, 13.5vw, 146px);
+      height: clamp(106px, 13.5vw, 148px);
+      overflow: visible;
+      filter:
+        drop-shadow(6px 8px 0 rgba(72, 16, 8, .9))
+        drop-shadow(0 0 14px rgba(255, 138, 52, .48));
+    }
+
+    .chinroutou-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#chinroutou-flame);
+      stroke: #7d2410;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    @keyframes chinroutou-row-slide {
+      from { opacity: 0; transform: translate(calc(-50% - 300px), -50%); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
+    }
+
+    @keyframes chinroutou-title-slide {
+      from { opacity: 0; transform: translateX(calc(-50% - 260px)); }
+      to { opacity: 1; transform: translateX(-50%); }
+    }
+
+    @keyframes chinroutou-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+    /* 小四喜：四组牌分别从四个角落飞入，随后三字依次出现。 */
+    .shousuushii-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 17;
+      width: min(840px, 94vw);
+      height: min(300px, 48vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .shousuushii-callout.is-active { opacity: 1; }
+
+    .shousuushii-callout.is-leaving {
+      animation: shousuushii-leave 240ms ease-out forwards;
+    }
+
+    .shousuushii-callout__tiles {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 27%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .32vw, 5px);
+      width: 100%;
+      transform: translate(-50%, -50%);
+    }
+
+    .shousuushii-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rotate)) scale(.7);
+      filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, .46));
+      will-change: transform, opacity;
+    }
+
+    .shousuushii-callout__tile.is-group-start {
+      margin-left: clamp(7px, 1vw, 13px);
+    }
+
+    .shousuushii-callout.is-active .shousuushii-callout__tile {
+      animation: shousuushii-tile-fly 780ms cubic-bezier(.2, .7, .24, 1) forwards;
+    }
+
+    /* 中间的牌先从上下同时进入，两侧的牌随后从左右同时进入。 */
+    .shousuushii-callout.is-active .shousuushii-callout__tile.is-middle {
+      animation-delay: 120ms;
+    }
+
+    .shousuushii-callout.is-active .shousuushii-callout__tile.is-side {
+      animation-delay: 820ms;
+    }
+
+    .shousuushii-callout__title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 54%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2.4vw, 26px);
+      transform: translateX(-50%);
+    }
+
+    .shousuushii-callout__word {
+      width: clamp(104px, 13.5vw, 146px);
+      height: clamp(106px, 13.5vw, 148px);
+      overflow: visible;
+      opacity: 0;
+      filter:
+        drop-shadow(6px 8px 0 rgba(88, 18, 10, .9))
+        drop-shadow(0 0 14px rgba(255, 116, 40, .5));
+      will-change: transform, opacity;
+    }
+
+    .shousuushii-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#shousuushii-phoenix);
+      stroke: #8a2a11;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .shousuushii-callout.is-active .shousuushii-callout__word {
+      animation: shousuushii-word-strike 390ms cubic-bezier(.14, .72, .2, 1) forwards;
+    }
+
+    .shousuushii-callout.is-active .shousuushii-callout__word:nth-child(1) { animation-delay: 1700ms; }
+    .shousuushii-callout.is-active .shousuushii-callout__word:nth-child(2) { animation-delay: 1900ms; }
+    .shousuushii-callout.is-active .shousuushii-callout__word:nth-child(3) { animation-delay: 2100ms; }
+
+    @keyframes shousuushii-tile-fly {
+      from {
+        opacity: 0;
+        transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-rotate)) scale(.7);
+      }
+      to {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0) scale(1);
+      }
+    }
+
+    @keyframes shousuushii-word-strike {
+      0% { opacity: 0; transform: translateY(50px) scale(1.85); }
+      48% { opacity: 1; transform: translateY(0) scale(.9, 1.08); }
+      70% { transform: translateY(0) scale(1.06, .96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes shousuushii-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+    /* 字一色（龙脊贯穿）：牌沿上扬弧线高速掠入并对齐，字由横向残影收缩定格。 */
+    .tsuuiisou-callout {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      z-index: 18;
+      width: min(860px, 95vw);
+      height: min(300px, 48vh);
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .tsuuiisou-callout.is-active { opacity: 1; }
+
+    .tsuuiisou-callout.is-leaving {
+      animation: tsuuiisou-leave 240ms ease-out forwards;
+    }
+
+    .tsuuiisou-callout__tiles {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 27%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(2px, .32vw, 5px);
+      width: 100%;
+      transform: translate(-50%, -50%);
+    }
+
+    .tsuuiisou-callout__tile {
+      display: block;
+      flex: 0 1 44px;
+      width: clamp(27px, 4vw, 44px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      /* 所有牌从各自位置正上方偏左处进入，形成一组斜度一致的平行轨迹。 */
+      --sweep-x: -30vw;
+      --sweep-y: -108vh;
+      transform: translate(var(--sweep-x), var(--sweep-y));
+      filter: drop-shadow(1px 4px 3px rgba(0, 0, 0, .46));
+      will-change: transform, opacity;
+    }
+
+    .tsuuiisou-callout__tile.is-group-start {
+      margin-left: clamp(7px, 1vw, 13px);
+    }
+
+    .tsuuiisou-callout.is-active .tsuuiisou-callout__tile {
+      animation: tsuuiisou-tile-sweep 1060ms linear forwards;
+      animation-delay: calc(120ms + var(--sweep-index) * 78ms);
+    }
+
+    .tsuuiisou-callout__title {
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 54%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2.4vw, 26px);
+      transform: translateX(-50%);
+    }
+
+    .tsuuiisou-callout__word {
+      width: clamp(104px, 13.5vw, 146px);
+      height: clamp(106px, 13.5vw, 148px);
+      overflow: visible;
+      opacity: 0;
+      transform: scaleX(2.6);
+      filter:
+        drop-shadow(5px 7px 0 rgba(100, 25, 12, .78))
+        drop-shadow(0 0 4px rgba(255, 248, 218, .38))
+        drop-shadow(0 0 9px rgba(255, 148, 42, .22));
+      will-change: transform, opacity;
+    }
+
+    .tsuuiisou-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 104px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#tsuuiisou-dragon);
+      stroke: #9c3218;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .tsuuiisou-callout.is-active .tsuuiisou-callout__word {
+      animation: tsuuiisou-word-trail 560ms cubic-bezier(.2, .72, .22, 1) forwards;
+    }
+
+    .tsuuiisou-callout.is-active .tsuuiisou-callout__word:nth-child(1) { animation-delay: 2320ms; }
+    .tsuuiisou-callout.is-active .tsuuiisou-callout__word:nth-child(2) { animation-delay: 2460ms; }
+    .tsuuiisou-callout.is-active .tsuuiisou-callout__word:nth-child(3) { animation-delay: 2600ms; }
+
+    @keyframes tsuuiisou-tile-sweep {
+      0% {
+        opacity: 0;
+        transform: translate(var(--sweep-x), var(--sweep-y));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(0, 0);
+      }
+    }
+
+    @keyframes tsuuiisou-word-trail {
+      0% { opacity: 0; transform: scaleX(2.6); }
+      44% { opacity: 1; transform: scaleX(1.26); }
+      74% { transform: scaleX(.93); }
+      100% { opacity: 1; transform: scaleX(1); }
+    }
+
+    @keyframes tsuuiisou-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      to { opacity: 0; transform: translate(calc(-50% + 90px), -50%) scale(.98); }
+    }
+
+    /* 九莲宝灯：十四张牌组成斜向牌脊，从左下沿牌列方向贯穿画面。 */
+    .chuuren-callout {
+      position: fixed;
+      inset: 0;
+      z-index: 19;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .chuuren-callout.is-active { opacity: 1; }
+
+    .chuuren-callout.is-leaving {
+      animation: chuuren-leave 240ms ease-out forwards;
+    }
+
+    /* 克制的荷花色底光，只负责托住牌列，不形成明显光圈。 */
+    .chuuren-callout::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 68%;
+      width: min(680px, 72vw);
+      height: min(250px, 30vh);
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 50% 58%, rgba(255, 246, 174, .34), transparent 31%),
+        radial-gradient(ellipse at 50% 62%, rgba(108, 224, 195, .2), transparent 65%);
+      filter: blur(14px);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.72);
+    }
+
+    .chuuren-callout.is-active::before {
+      animation: chuuren-bloom 420ms ease-out forwards;
+    }
+
+    .chuuren-callout__tiles {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(2px, .28vw, 5px);
+      width: min(1040px, 96vw);
+      transform: translate(-50%, -50%) rotate(-24deg);
+    }
+
+    .chuuren-callout__tile {
+      display: block;
+      flex: 0 1 61px;
+      width: clamp(34px, 5.4vw, 61px);
+      min-width: 0;
+      height: auto;
+      opacity: 0;
+      transform: translateX(-118vw);
+      filter: drop-shadow(2px 5px 4px rgba(0, 0, 0, .52));
+      will-change: transform, opacity;
+    }
+
+    .chuuren-callout.is-active .chuuren-callout__tile {
+      animation: chuuren-tile-run 850ms cubic-bezier(.18, .7, .26, 1) forwards;
+      animation-delay: calc(180ms + var(--chuuren-index) * 62ms);
+    }
+
+    .chuuren-callout__word {
+      position: absolute;
+      z-index: 4;
+      width: clamp(112px, 16vw, 182px);
+      height: clamp(112px, 16vw, 182px);
+      overflow: visible;
+      opacity: 0;
+      transform: translate(var(--word-from-x), var(--word-from-y));
+      filter: drop-shadow(6px 8px 0 rgba(9, 38, 39, .8));
+      will-change: transform, opacity;
+    }
+
+    .chuuren-callout__word.is-nine { left: 8%; top: 5%; --word-from-x: -70px; --word-from-y: -55px; }
+    .chuuren-callout__word.is-lotus { left: 7%; bottom: 5%; --word-from-x: -75px; --word-from-y: 55px; }
+    .chuuren-callout__word.is-treasure { right: 7%; top: 7%; --word-from-x: 75px; --word-from-y: -55px; }
+    .chuuren-callout__word.is-lamp { right: 8%; bottom: 4%; --word-from-x: 72px; --word-from-y: 58px; }
+
+    .chuuren-callout__word-text {
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 108px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#chuuren-flame);
+      stroke: #123f3d;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
+
+    .chuuren-callout.is-active .chuuren-callout__word {
+      animation: chuuren-word-in 320ms cubic-bezier(.18, .76, .25, 1) forwards;
+    }
+
+    .chuuren-callout.is-active .chuuren-callout__word.is-nine { animation-delay: 850ms; }
+    .chuuren-callout.is-active .chuuren-callout__word.is-lotus { animation-delay: 1030ms; }
+    .chuuren-callout.is-active .chuuren-callout__word.is-treasure { animation-delay: 1210ms; }
+    .chuuren-callout.is-active .chuuren-callout__word.is-lamp { animation-delay: 1390ms; }
+
+    @keyframes chuuren-tile-run {
+      from { opacity: 0; transform: translateX(-118vw); }
+      8% { opacity: 1; }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes chuuren-word-in {
+      from { opacity: 0; transform: translate(var(--word-from-x), var(--word-from-y)); }
+      to { opacity: 1; transform: translate(0, 0); }
+    }
+
+    @keyframes chuuren-bloom {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(.72); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes chuuren-leave {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(90px); }
+    }
+
+
+
+    /* 荒牌流局：暗场 + 居中文字 + 右下确定按钮。 */
+    .draw-callout {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        rgba(5, 10, 18, .78);
+      backdrop-filter: brightness(.56) saturate(.84);
+      transition: opacity 220ms ease;
+    }
+
+    .draw-callout.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .draw-callout__title {
+      width: min(720px, 86vw);
+      height: clamp(112px, 18vw, 180px);
+      overflow: visible;
+      filter:
+        drop-shadow(5px 7px 0 rgba(0, 0, 0, .76));
+      opacity: 0;
+      transform: none;
+    }
+
+    .draw-callout.is-active .draw-callout__title {
+      animation: draw-title-in 520ms ease-out 80ms forwards;
+    }
+
+    .draw-callout__title-text {
+      font-family: "HY ShangWei ShouShu", "Microsoft YaHei", sans-serif;
+      font-size: 78px;
+      font-weight: 400;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: url(#draw-title-gradient);
+      stroke: #000;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+      letter-spacing: -5px;
+    }
+
+    .draw-confirm-button {
+      position: fixed;
+      right: 3.2vw;
+      bottom: 4.5vh;
+      z-index: 41;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 30px 5px;
+      border: 1px solid rgba(104, 134, 182, .34);
+      border-radius: 5px;
+      background: linear-gradient(180deg, #2b477f 0%, #223a6d 52%, #1b2f59 100%);
+      color: #c2aa6c;
+      font-family: "AaShenYeShiTang", "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      box-shadow:
+        inset 0 1px 0 rgba(150, 178, 224, .13),
+        0 2px 6px rgba(3, 7, 15, .38);
+      cursor: pointer;
+      user-select: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition:
+        opacity 180ms ease,
+        transform 180ms ease,
+        background 120ms ease;
+    }
+
+    .draw-callout.is-active .draw-confirm-button {
+      opacity: 1;
+      transform: translateY(0);
+      transition-delay: 220ms, 220ms, 0ms;
+    }
+
+    .draw-confirm-button:active {
+      transform: translateY(1px);
+      background: linear-gradient(180deg, #243d6d 0%, #1d325e 52%, #17294c 100%);
+    }
+
+    .draw-confirm-button:focus-visible {
+      outline: 2px solid rgba(226, 189, 124, .92);
+      outline-offset: 3px;
+    }
+
+    @keyframes draw-title-in {
+      0% {
+        opacity: 0;
+        transform: none;
+        filter:
+          drop-shadow(5px 7px 0 rgba(0, 0, 0, .76));
+      }
+      100% {
+        opacity: 1;
+        transform: none;
+        filter:
+          drop-shadow(5px 7px 0 rgba(0, 0, 0, .76));
+      }
+    }
+
+
+    /*
+      听牌提示：上面一条红色横幅写「听牌」，下面是铜框 + 暗蓝底的听牌张展示。
+      · 横幅：中间亮红、两头渐淡到透明，条高压到与字高一致，层级在铜框之下。
+      · 铜框：沿用麻将 HUD 的铜边渐变，去掉八角切角，直角不做圆角。
+    */
+    .tenpai-tag {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      z-index: 36;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+    }
+
+    .tenpai-tag.is-active {
+      opacity: 1;
+    }
+
+    /*
+      红色横幅：中间实色、左右两端淡出为透明，所以不需要任何边框收口。
+      层级压在铜框之下，用负 margin 让框盖住横幅的下半截，横幅只露出上半条。
+      上下内边距压到最小，让条高基本等于字高。
+    */
+    .tenpai-tag__banner {
+      position: relative;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 190px;
+      margin-bottom: -2px;
+      padding: 0 34px;
+      background: linear-gradient(
+        90deg,
+        rgba(214, 62, 44, 0) 0%,
+        rgba(220, 72, 50, .34) 14%,
+        rgba(230, 84, 58, .62) 36%,
+        rgba(238, 92, 64, .72) 50%,
+        rgba(230, 84, 58, .62) 64%,
+        rgba(220, 72, 50, .34) 86%,
+        rgba(214, 62, 44, 0) 100%
+      );
+    }
+
+    .tenpai-tag__text {
+      position: relative;
+      z-index: 1;
+      display: block;
+      font-family: "华文行楷", "STXingkai", "KaiTi", "Microsoft YaHei", serif;
+      font-size: 40px;
+      font-weight: 400;
+      /* 行楷的字形基线偏上，行高给到 1.28 让字在横幅里视觉居中 */
+      line-height: 1.28;
+      letter-spacing: .06em;
+      text-indent: .06em;
+      white-space: nowrap;
+      color: #fdf3e2;
+      text-shadow:
+        0 2px 0 rgba(94, 30, 24, .8),
+        0 3px 6px rgba(0, 0, 0, .4);
+      user-select: none;
+    }
+
+    /* 铜框：外层铜边渐变，::before 铺暗蓝底，中间留 3px 铜边 */
+    .tenpai-tag__frame {
+      position: relative;
+      z-index: 1;
+      /* 铜边：中间亮、两头暗 */
+      background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+      filter: drop-shadow(0 5px 10px #05101f99);
+    }
+
+    .tenpai-tag__frame::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      /* 藏蓝底：中间亮、两头暗，与 HUD 面板同款 */
+      background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+      box-shadow: 0 0 0 1px #08101c inset;
+    }
+
+    .tenpai-tag__tiles {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      /* 只留铜边到牌之间的一点缝，框宽基本就是牌宽 */
+      padding: 5px;
+    }
+
+    .tenpai-tag__tile {
+      display: block;
+      width: 54px;
+      height: 76px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px #00000070);
+    }
+
+
+    .preview-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 2;
+      margin: 0;
+      transform: translateX(-50%);
+      color: rgba(247, 244, 233, .42);
+      font: 14px/1.2 "ZiHun LongMen", cursive;
+      letter-spacing: .12em;
+      text-indent: .12em;
+      transition: opacity 180ms ease;
+      user-select: none;
+    }
+
+    body.is-playing .preview-hint {
+      opacity: .16;
+    }
+
+    .preview-tests {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      width: min(520px, calc(100vw - 36px));
+      gap: 7px;
+    }
+
+    .preview-test {
+      min-width: 118px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(240, 232, 211, .24);
+      border-radius: 4px;
+      color: #eee7d8;
+      background: rgba(7, 8, 8, .72);
+      font-family: "ZiHun LongMen", cursive;
+      font-size: 14px;
+      letter-spacing: .08em;
+      cursor: pointer;
+    }
+
+    .preview-test:hover {
+      border-color: rgba(108, 216, 160, .48);
+      background: rgba(39, 39, 35, .86);
+    }
+
+    .preview-test:active {
+      transform: translateY(1px);
+    }
+
+    .preview-test:focus-visible {
+      outline: 2px solid #44d080;
+      outline-offset: 3px;
+    }
+
+    @keyframes chi-enter {
+      from {
+        opacity: 0;
+        transform: translate(calc(-50% - 250px), -50%) skewX(-8deg);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) skewX(0);
+      }
+    }
+
+    @keyframes chi-leave {
+      from {
+        opacity: 1;
+        transform: translate(-50%, -50%) skewX(0);
+      }
+      to {
+        opacity: 1;
+        transform: translate(calc(-50% + 280px), -50%) skewX(-8deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .chi-callout.is-entering,
+      .chi-callout.is-leaving {
+        animation-duration: 1ms;
+      }
+
+      .kokushi-callout.is-active .kokushi-callout__word,
+      .kokushi-callout.is-active .kokushi-callout__tile,
+      .kokushi-callout.is-leaving {
+        animation-duration: 1ms;
+        animation-delay: 0ms;
+      }
+
+      .suuankou-callout.is-active .suuankou-callout__tile,
+      .suuankou-callout.is-active .suuankou-callout__word,
+      .suuankou-callout.is-leaving { animation-duration: 1ms; animation-delay: 0ms; }
+
+      .daisangen-callout.is-active .daisangen-callout__slot,
+      .daisangen-callout.is-active .daisangen-callout__word,
+      .daisangen-callout.is-leaving { animation-duration: 1ms; animation-delay: 0ms; }
+
+      .ryuuiisou-callout.is-active .ryuuiisou-callout__tile,
+      .ryuuiisou-callout.is-active .ryuuiisou-callout__word,
+      .ryuuiisou-callout.is-leaving { animation-duration: 1ms; animation-delay: 0ms; }
+
+      .chinroutou-callout.is-active .chinroutou-callout__tiles,
+      .chinroutou-callout.is-active .chinroutou-callout__title,
+      .chinroutou-callout.is-leaving { animation-duration: 1ms; animation-delay: 0ms; }
+
+      .shousuushii-callout.is-active .shousuushii-callout__tile,
+      .shousuushii-callout.is-active .shousuushii-callout__word,
+      .shousuushii-callout.is-leaving { animation-duration: 1ms; animation-delay: 0ms; }
+
+      .tsuuiisou-callout.is-active .tsuuiisou-callout__tile,
+      .tsuuiisou-callout.is-active .tsuuiisou-callout__word,
+      .tsuuiisou-callout.is-leaving,
+      .draw-callout.is-active .draw-callout__title { animation-duration: 1ms; animation-delay: 0ms; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" aria-hidden="true"></canvas>
+
+  <div class="chi-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="chi-callout__portrait" aria-hidden="true">
+      <img src="../../素材/抠好的半身像/hermione-granger-prisoner-of-azkaban-portrait-6.png" alt="">
+    </div>
+    <div class="chi-callout__copy">
+      <div class="chi-callout__name">赫敏</div>
+      <svg class="chi-callout__action" viewBox="0 0 120 120" aria-label="吃" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="chi-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8ce6b5" />
+            <stop offset=".24" stop-color="#a8edc8" />
+            <stop offset=".5" stop-color="#c5f2d8" />
+            <stop offset=".74" stop-color="#eeeeda" />
+            <stop offset="1" stop-color="#f5f0dc" />
+          </linearGradient>
+          <linearGradient id="pon-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#83dce8" />
+            <stop offset=".24" stop-color="#a3e5eb" />
+            <stop offset=".5" stop-color="#c3edf0" />
+            <stop offset=".74" stop-color="#eceede" />
+            <stop offset="1" stop-color="#f5f0dc" />
+          </linearGradient>
+          <linearGradient id="kan-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e2a6d2" />
+            <stop offset=".24" stop-color="#e9bddd" />
+            <stop offset=".5" stop-color="#efd2e3" />
+            <stop offset=".74" stop-color="#f1e9dc" />
+            <stop offset="1" stop-color="#f5f0dc" />
+          </linearGradient>
+          <linearGradient id="riichi-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#efa29a" />
+            <stop offset=".28" stop-color="#f4be9e" />
+            <stop offset=".55" stop-color="#f8dab0" />
+            <stop offset=".8" stop-color="#faedbd" />
+            <stop offset="1" stop-color="#fbf9c8" />
+          </linearGradient>
+          <linearGradient id="tsumo-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e33773" />
+            <stop offset=".28" stop-color="#ec6a90" />
+            <stop offset=".55" stop-color="#f4b0a8" />
+            <stop offset=".8" stop-color="#f8d3ba" />
+            <stop offset="1" stop-color="#fef1cf" />
+          </linearGradient>
+          <linearGradient id="ron-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e56838" />
+            <stop offset=".28" stop-color="#e88048" />
+            <stop offset=".55" stop-color="#ebae60" />
+            <stop offset=".8" stop-color="#ebd67d" />
+            <stop offset="1" stop-color="#fcf5d8" />
+          </linearGradient>
+          <linearGradient id="kita-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f1a5c0" />
+            <stop offset=".28" stop-color="#f4bdd0" />
+            <stop offset=".55" stop-color="#f5d2dc" />
+            <stop offset=".78" stop-color="#f5e3df" />
+            <stop offset="1" stop-color="#f7f1dc" />
+          </linearGradient>
+        </defs>
+        <text class="chi-callout__action-text" x="60" y="62">吃</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="kokushi-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <linearGradient id="kokushi-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fffde0" />
+          <stop offset=".2" stop-color="#ffe980" />
+          <stop offset=".48" stop-color="#ffc52d" />
+          <stop offset=".72" stop-color="#fff09a" />
+          <stop offset="1" stop-color="#fff8d5" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="kokushi-callout__word kokushi-callout__word--guo" viewBox="0 0 130 130"><text class="kokushi-callout__word-text" x="65" y="67">国</text></svg>
+    <svg class="kokushi-callout__word kokushi-callout__word--shi" viewBox="0 0 130 130"><text class="kokushi-callout__word-text" x="65" y="67">士</text></svg>
+    <svg class="kokushi-callout__word kokushi-callout__word--wu" viewBox="0 0 130 130"><text class="kokushi-callout__word-text" x="65" y="67">无</text></svg>
+    <svg class="kokushi-callout__word kokushi-callout__word--shuang" viewBox="0 0 130 130"><text class="kokushi-callout__word-text" x="65" y="67">双</text></svg>
+    <div class="kokushi-callout__tiles" aria-label="国士无双十三种幺九牌">
+      <img class="kokushi-callout__tile" style="--tile-index:0" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1m.png" alt="一万">
+      <img class="kokushi-callout__tile" style="--tile-index:1" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9m.png" alt="九万">
+      <img class="kokushi-callout__tile" style="--tile-index:2" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="kokushi-callout__tile" style="--tile-index:3" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="kokushi-callout__tile" style="--tile-index:4" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="kokushi-callout__tile" style="--tile-index:5" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+      <img class="kokushi-callout__tile" style="--tile-index:6" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="kokushi-callout__tile" style="--tile-index:7" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2z.png" alt="南">
+      <img class="kokushi-callout__tile" style="--tile-index:8" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="kokushi-callout__tile" style="--tile-index:9" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北">
+      <img class="kokushi-callout__tile" style="--tile-index:10" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/5z.png" alt="白">
+      <img class="kokushi-callout__tile" style="--tile-index:11" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="kokushi-callout__tile" style="--tile-index:12" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中">
+      <img class="kokushi-callout__tile" style="--tile-index:13" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中">
+
+    </div>
+  </div>
+
+  <div class="suuankou-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="suuankou-callout__tiles" aria-label="四暗刻牌型">
+      <img class="suuankou-callout__tile" style="--tile-index:0" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9m.png" alt="九万">
+      <img class="suuankou-callout__tile" style="--tile-index:1" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9m.png" alt="九万">
+      <img class="suuankou-callout__tile" style="--tile-index:2" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9m.png" alt="九万">
+      <img class="suuankou-callout__tile is-group-start" style="--tile-index:3" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="suuankou-callout__tile" style="--tile-index:4" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="suuankou-callout__tile" style="--tile-index:5" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="suuankou-callout__tile is-group-start" style="--tile-index:6" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="suuankou-callout__tile" style="--tile-index:7" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="suuankou-callout__tile" style="--tile-index:8" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="suuankou-callout__tile is-group-start" style="--tile-index:9" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+      <img class="suuankou-callout__tile" style="--tile-index:10" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+      <img class="suuankou-callout__tile" style="--tile-index:11" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+      <img class="suuankou-callout__tile is-group-start" style="--tile-index:12" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="suuankou-callout__tile" style="--tile-index:13" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+    </div>
+    <div class="suuankou-callout__title" aria-label="四暗刻">
+      <svg class="suuankou-callout__word" viewBox="0 0 130 130">
+        <defs><linearGradient id="suuankou-aqua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffde0"/><stop offset=".28" stop-color="#d8fff3"/><stop offset=".58" stop-color="#69e5e7"/><stop offset="1" stop-color="#f8f1d7"/></linearGradient></defs>
+        <text class="suuankou-callout__word-text" x="65" y="67">四</text>
+      </svg>
+      <svg class="suuankou-callout__word" viewBox="0 0 130 130"><text class="suuankou-callout__word-text" x="65" y="67">暗</text></svg>
+      <svg class="suuankou-callout__word" viewBox="0 0 130 130"><text class="suuankou-callout__word-text" x="65" y="67">刻</text></svg>
+    </div>
+  </div>
+
+  <div class="daisangen-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="daisangen-callout__ring" aria-label="大三元牌型">
+      <div class="daisangen-callout__slot" style="--tile-index:0;--angle:0deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:1;--angle:25.7deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:2;--angle:51.4deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:3;--angle:77.1deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:4;--angle:102.8deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:5;--angle:128.5deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:6;--angle:154.2deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/5z.png" alt="白"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:7;--angle:179.9deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/5z.png" alt="白"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:8;--angle:205.6deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/5z.png" alt="白"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:9;--angle:231.3deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2m.png" alt="二万"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:10;--angle:257deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2m.png" alt="二万"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:11;--angle:282.7deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2m.png" alt="二万"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:12;--angle:308.4deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8p.png" alt="八筒"></div>
+      <div class="daisangen-callout__slot" style="--tile-index:13;--angle:334.1deg"><img class="daisangen-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8p.png" alt="八筒"></div>
+    </div>
+    <div class="daisangen-callout__title" aria-label="大三元">
+      <svg class="daisangen-callout__word" viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="daisangen-celestial" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f8fbff"/>
+            <stop offset=".16" stop-color="#a9ddff"/>
+            <stop offset=".34" stop-color="#667eea"/>
+            <stop offset=".48" stop-color="#a76ee8"/>
+            <stop offset=".535" stop-color="#f7f2ff"/>
+            <stop offset=".575" stop-color="#8deaff"/>
+            <stop offset=".74" stop-color="#7356d8"/>
+            <stop offset=".9" stop-color="#c5b8ff"/>
+            <stop offset="1" stop-color="#eef7ff"/>
+          </linearGradient>
+        </defs>
+        <text class="daisangen-callout__word-text" x="65" y="67">大</text>
+      </svg>
+      <svg class="daisangen-callout__word" viewBox="0 0 130 130"><text class="daisangen-callout__word-text" x="65" y="67">三</text></svg>
+      <svg class="daisangen-callout__word" viewBox="0 0 130 130"><text class="daisangen-callout__word-text" x="65" y="67">元</text></svg>
+    </div>
+  </div>
+
+  <div class="ryuuiisou-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="ryuuiisou-callout__tiles" aria-label="绿一色牌型">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:720ms;--grow-duration:820ms;--grow-x:-42px;--grow-rotate:-8deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2s.png" alt="二索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:180ms;--grow-duration:960ms;--grow-x:36px;--grow-rotate:7deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2s.png" alt="二索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:980ms;--grow-duration:710ms;--grow-x:-24px;--grow-rotate:-5deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2s.png" alt="二索">
+      <img class="ryuuiisou-callout__tile is-group-start" style="--grow-delay:430ms;--grow-duration:1080ms;--grow-x:55px;--grow-rotate:10deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3s.png" alt="三索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:60ms;--grow-duration:890ms;--grow-x:-58px;--grow-rotate:-11deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3s.png" alt="三索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:830ms;--grow-duration:1040ms;--grow-x:28px;--grow-rotate:6deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3s.png" alt="三索">
+      <img class="ryuuiisou-callout__tile is-group-start" style="--grow-delay:300ms;--grow-duration:760ms;--grow-x:-35px;--grow-rotate:-7deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6s.png" alt="六索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:1120ms;--grow-duration:730ms;--grow-x:48px;--grow-rotate:9deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6s.png" alt="六索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:560ms;--grow-duration:940ms;--grow-x:-51px;--grow-rotate:-9deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6s.png" alt="六索">
+      <img class="ryuuiisou-callout__tile is-group-start" style="--grow-delay:890ms;--grow-duration:780ms;--grow-x:40px;--grow-rotate:8deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:240ms;--grow-duration:1140ms;--grow-x:-46px;--grow-rotate:-10deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:650ms;--grow-duration:850ms;--grow-x:59px;--grow-rotate:11deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="ryuuiisou-callout__tile is-group-start" style="--grow-delay:1040ms;--grow-duration:800ms;--grow-x:-31px;--grow-rotate:-6deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8s.png" alt="八索">
+      <img class="ryuuiisou-callout__tile" style="--grow-delay:510ms;--grow-duration:1030ms;--grow-x:45px;--grow-rotate:9deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8s.png" alt="八索">
+    </div>
+    <div class="ryuuiisou-callout__title" aria-label="绿一色">
+      <svg class="ryuuiisou-callout__word" viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="ryuuiisou-green" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fffef3"/>
+            <stop offset=".2" stop-color="#f3fbe9"/>
+            <stop offset=".43" stop-color="#dff4da"/>
+            <stop offset=".62" stop-color="#bce8c5"/>
+            <stop offset=".79" stop-color="#7fcf9b"/>
+            <stop offset=".91" stop-color="#e0f1d8"/>
+            <stop offset="1" stop-color="#fff8e7"/>
+          </linearGradient>
+        </defs>
+        <text class="ryuuiisou-callout__word-text" x="65" y="67">绿</text>
+      </svg>
+      <svg class="ryuuiisou-callout__word" viewBox="0 0 130 130"><text class="ryuuiisou-callout__word-text" x="65" y="67">一</text></svg>
+      <svg class="ryuuiisou-callout__word" viewBox="0 0 130 130"><text class="ryuuiisou-callout__word-text" x="65" y="67">色</text></svg>
+    </div>
+  </div>
+  <div class="chinroutou-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="chinroutou-callout__tiles" aria-label="清老头牌型">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chinroutou-callout__tile is-group-start" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="chinroutou-callout__tile is-group-start" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1s.png" alt="一索">
+      <img class="chinroutou-callout__tile is-group-start" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1m.png" alt="一万">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1m.png" alt="一万">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1m.png" alt="一万">
+      <img class="chinroutou-callout__tile is-group-start" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+      <img class="chinroutou-callout__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9s.png" alt="九索">
+    </div>
+    <div class="chinroutou-callout__title" aria-label="清老头">
+      <svg class="chinroutou-callout__word" viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="chinroutou-flame" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fffdf0"/>
+            <stop offset=".22" stop-color="#ffe9ae"/>
+            <stop offset=".46" stop-color="#ffc04f"/>
+            <stop offset=".68" stop-color="#f2873a"/>
+            <stop offset=".86" stop-color="#ffd98c"/>
+            <stop offset="1" stop-color="#fff6e0"/>
+          </linearGradient>
+        </defs>
+        <text class="chinroutou-callout__word-text" x="65" y="67">清</text>
+      </svg>
+      <svg class="chinroutou-callout__word" viewBox="0 0 130 130"><text class="chinroutou-callout__word-text" x="65" y="67">老</text></svg>
+      <svg class="chinroutou-callout__word" viewBox="0 0 130 130"><text class="chinroutou-callout__word-text" x="65" y="67">头</text></svg>
+    </div>
+  </div>
+
+  <div class="shousuushii-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="shousuushii-callout__tiles" aria-label="小四喜牌型">
+      <img class="shousuushii-callout__tile is-side" style="--from-x:-62vw;--from-y:0vh;--from-rotate:-16deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6m.png" alt="六万">
+      <img class="shousuushii-callout__tile is-side" style="--from-x:-62vw;--from-y:0vh;--from-rotate:-12deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7m.png" alt="七万">
+      <img class="shousuushii-callout__tile is-side" style="--from-x:-62vw;--from-y:0vh;--from-rotate:-8deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8m.png" alt="八万">
+      <img class="shousuushii-callout__tile is-middle is-group-start" style="--from-x:0vw;--from-y:-58vh;--from-rotate:-11deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:-58vh;--from-rotate:-6deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:58vh;--from-rotate:8deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="shousuushii-callout__tile is-middle is-group-start" style="--from-x:0vw;--from-y:58vh;--from-rotate:9deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2z.png" alt="南">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:-58vh;--from-rotate:-7deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2z.png" alt="南">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:58vh;--from-rotate:7deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2z.png" alt="南">
+      <img class="shousuushii-callout__tile is-middle is-group-start" style="--from-x:0vw;--from-y:-58vh;--from-rotate:-9deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:58vh;--from-rotate:10deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="shousuushii-callout__tile is-middle" style="--from-x:0vw;--from-y:-58vh;--from-rotate:-8deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="shousuushii-callout__tile is-side is-group-start" style="--from-x:62vw;--from-y:0vh;--from-rotate:12deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北">
+      <img class="shousuushii-callout__tile is-side" style="--from-x:62vw;--from-y:0vh;--from-rotate:16deg" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北">
+
+    </div>
+    <div class="shousuushii-callout__title" aria-label="小四喜">
+      <svg class="shousuushii-callout__word" viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="shousuushii-phoenix" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fffdf2"/>
+            <stop offset=".22" stop-color="#ffeab4"/>
+            <stop offset=".47" stop-color="#ffb545"/>
+            <stop offset=".7" stop-color="#ef6a2c"/>
+            <stop offset=".88" stop-color="#ffcf84"/>
+            <stop offset="1" stop-color="#fff5dc"/>
+          </linearGradient>
+        </defs>
+        <text class="shousuushii-callout__word-text" x="65" y="67">小</text>
+      </svg>
+      <svg class="shousuushii-callout__word" viewBox="0 0 130 130"><text class="shousuushii-callout__word-text" x="65" y="67">四</text></svg>
+      <svg class="shousuushii-callout__word" viewBox="0 0 130 130"><text class="shousuushii-callout__word-text" x="65" y="67">喜</text></svg>
+    </div>
+  </div>
+
+  <div class="tsuuiisou-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="tsuuiisou-callout__tiles" aria-label="字一色牌型">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:0" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:1" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:2" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1z.png" alt="东">
+      <img class="tsuuiisou-callout__tile is-group-start" style="--sweep-index:3" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:4" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:5" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3z.png" alt="西">
+      <img class="tsuuiisou-callout__tile is-group-start" style="--sweep-index:6" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:7" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:8" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6z.png" alt="发">
+      <img class="tsuuiisou-callout__tile is-group-start" style="--sweep-index:9" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:10" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:11" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7z.png" alt="中">
+      <img class="tsuuiisou-callout__tile is-group-start" style="--sweep-index:12" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北">
+      <img class="tsuuiisou-callout__tile" style="--sweep-index:13" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北">
+    </div>
+    <div class="tsuuiisou-callout__title" aria-label="字一色">
+      <svg class="tsuuiisou-callout__word" viewBox="0 0 130 130">
+        <defs>
+          <linearGradient id="tsuuiisou-dragon" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff6a2b"/>
+            <stop offset=".2" stop-color="#f68b2c"/>
+            <stop offset=".42" stop-color="#ffc052"/>
+            <stop offset=".54" stop-color="#ffe195"/>
+            <stop offset=".7" stop-color="#fff5d2"/>
+            <stop offset=".88" stop-color="#fffef4"/>
+            <stop offset="1" stop-color="#ffffff"/>
+          </linearGradient>
+        </defs>
+        <text class="tsuuiisou-callout__word-text" x="65" y="67">字</text>
+      </svg>
+      <svg class="tsuuiisou-callout__word" viewBox="0 0 130 130"><text class="tsuuiisou-callout__word-text" x="65" y="67">一</text></svg>
+      <svg class="tsuuiisou-callout__word" viewBox="0 0 130 130"><text class="tsuuiisou-callout__word-text" x="65" y="67">色</text></svg>
+    </div>
+  </div>
+
+  <div class="chuuren-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="chuuren-callout__tiles" aria-label="九莲宝灯牌型">
+      <img class="chuuren-callout__tile" style="--chuuren-index:0" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:1" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:2" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:3" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/1p.png" alt="一筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:4" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2p.png" alt="二筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:5" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3p.png" alt="三筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:6" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4p.png" alt="四筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:7" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/5p.png" alt="五筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:8" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/6p.png" alt="六筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:9" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/7p.png" alt="七筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:10" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/8p.png" alt="八筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:11" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:12" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+      <img class="chuuren-callout__tile" style="--chuuren-index:13" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9p.png" alt="九筒">
+    </div>
+    <svg class="chuuren-callout__word is-nine" viewBox="0 0 130 130">
+      <defs>
+        <linearGradient id="chuuren-flame" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fffbd5"/>
+          <stop offset=".22" stop-color="#ffd765"/>
+          <stop offset=".46" stop-color="#f5b646"/>
+          <stop offset=".7" stop-color="#d8f0c2"/>
+          <stop offset="1" stop-color="#faffed"/>
+        </linearGradient>
+      </defs>
+      <text class="chuuren-callout__word-text" x="65" y="67">九</text>
+    </svg>
+    <svg class="chuuren-callout__word is-lotus" viewBox="0 0 130 130"><text class="chuuren-callout__word-text" x="65" y="67">莲</text></svg>
+    <svg class="chuuren-callout__word is-treasure" viewBox="0 0 130 130"><text class="chuuren-callout__word-text" x="65" y="67">宝</text></svg>
+    <svg class="chuuren-callout__word is-lamp" viewBox="0 0 130 130"><text class="chuuren-callout__word-text" x="65" y="67">灯</text></svg>
+  </div>
+
+
+  <div class="draw-callout" role="dialog" aria-live="assertive" aria-modal="true" aria-label="荒牌流局提示" aria-hidden="true">
+    <svg class="draw-callout__title" viewBox="0 0 720 160" aria-label="荒牌流局" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="draw-title-gradient" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b490b8" />
+          <stop offset=".3" stop-color="#cdb0ce" />
+          <stop offset=".65" stop-color="#e2cfe2" />
+          <stop offset="1" stop-color="#f4eef4" />
+        </linearGradient>
+      </defs>
+      <text class="draw-callout__title-text" x="360" y="83">荒牌流局</text>
+    </svg>
+    <button class="draw-confirm-button" type="button">确定</button>
+  </div>
+
+  <div class="tenpai-tag" role="status" aria-live="polite" aria-hidden="true" aria-label="听牌">
+    <div class="tenpai-tag__banner">
+      <span class="tenpai-tag__text">听牌</span>
+    </div>
+    <div class="tenpai-tag__frame">
+      <div class="tenpai-tag__tiles">
+        <img class="tenpai-tag__tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3m.png" alt="三万">
+      </div>
+    </div>
+  </div>
+
+  <p class="preview-hint">点击画布重新播放</p>
+  <div class="preview-tests" aria-label="动作特效测试">
+    <button class="preview-test" type="button" data-action="吃">测试「吃」</button>
+    <button class="preview-test" type="button" data-action="碰">测试「碰」</button>
+    <button class="preview-test" type="button" data-action="杠">测试「杠」</button>
+    <button class="preview-test" type="button" data-action="立直">测试「立直」</button>
+    <button class="preview-test" type="button" data-action="自摸">测试「自摸」</button>
+    <button class="preview-test" type="button" data-action="和">测试「和」</button>
+    <button class="preview-test" type="button" data-action="拔北">测试「拔北」</button>
+    <button class="preview-test" type="button" data-special="kokushi">测试「国士无双」</button>
+    <button class="preview-test" type="button" data-special="suuankou">测试「四暗刻」</button>
+    <button class="preview-test" type="button" data-special="daisangen">测试「大三元」</button>
+    <button class="preview-test" type="button" data-special="ryuuiisou">测试「绿一色」</button>
+    <button class="preview-test" type="button" data-special="chinroutou">测试「清老头」</button>
+    <button class="preview-test" type="button" data-special="shousuushii">测试「小四喜」</button>
+    <button class="preview-test" type="button" data-special="tsuuiisou">测试「字一色」</button>
+    <button class="preview-test" type="button" data-special="chuuren">测试「九莲宝灯」</button>
+    <button class="preview-test" type="button" data-special="draw">测试「荒牌流局」</button>
+    <button class="preview-test" type="button" data-special="tenpai">测试「听牌」</button>
+  </div>
+
+  <script>
+    const canvas = document.querySelector('#canvas');
+    const context = canvas.getContext('2d');
+    const callout = document.querySelector('.chi-callout');
+    const kokushiCallout = document.querySelector('.kokushi-callout');
+    const suuankouCallout = document.querySelector('.suuankou-callout');
+    const daisangenCallout = document.querySelector('.daisangen-callout');
+    const ryuuiisouCallout = document.querySelector('.ryuuiisou-callout');
+    const chinroutouCallout = document.querySelector('.chinroutou-callout');
+    const shousuushiiCallout = document.querySelector('.shousuushii-callout');
+    const tsuuiisouCallout = document.querySelector('.tsuuiisou-callout');
+    const chuurenCallout = document.querySelector('.chuuren-callout');
+    const drawCallout = document.querySelector('.draw-callout');
+    const drawConfirmButton = document.querySelector('.draw-confirm-button');
+    const tenpaiTag = document.querySelector('.tenpai-tag');
+    const actionGraphic = callout.querySelector('.chi-callout__action');
+    const actionText = callout.querySelector('.chi-callout__action-text');
+    const testButtons = document.querySelectorAll('.preview-test');
+    const timers = [];
+    let currentAction = '吃';
+
+    // 行动播报统一使用 JinXiHaoLong 的普通字号，不再按单字做视觉校准。
+    const ACTION_TEXT_LAYOUT = {
+      吃: { viewBox: '0 0 120 120', x: 60, y: 62, fontSize: 88, spacing: '0' },
+      碰: { viewBox: '0 0 120 120', x: 60, y: 62, fontSize: 96, spacing: '0' },
+      杠: { viewBox: '0 0 120 120', x: 60, y: 62, fontSize: 88, spacing: '0' },
+      和: { viewBox: '0 0 120 120', x: 60, y: 62, fontSize: 88, spacing: '0' },
+      立直: { viewBox: '0 0 210 120', x: 105, y: 62, fontSize: 75, spacing: '-4px' },
+      自摸: { viewBox: '0 0 210 120', x: 105, y: 62, fontSize: 75, spacing: '-4px' },
+      拔北: { viewBox: '0 0 210 120', x: 105, y: 62, fontSize: 75, spacing: '-3px' },
+    };
+
+    function resizeCanvas() {
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(window.innerWidth * pixelRatio);
+      canvas.height = Math.round(window.innerHeight * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    }
+
+    function clearPlayback() {
+      while (timers.length) {
+        clearTimeout(timers.pop());
+      }
+      callout.classList.remove('is-entering', 'is-holding', 'is-leaving');
+      callout.setAttribute('aria-hidden', 'true');
+      kokushiCallout.classList.remove('is-active', 'is-leaving');
+      kokushiCallout.setAttribute('aria-hidden', 'true');
+      suuankouCallout.classList.remove('is-active', 'is-leaving');
+      suuankouCallout.setAttribute('aria-hidden', 'true');
+      daisangenCallout.classList.remove('is-active', 'is-spinning', 'is-leaving');
+      daisangenCallout.setAttribute('aria-hidden', 'true');
+      ryuuiisouCallout.classList.remove('is-active', 'is-leaving');
+      ryuuiisouCallout.setAttribute('aria-hidden', 'true');
+      chinroutouCallout.classList.remove('is-active', 'is-leaving');
+      chinroutouCallout.setAttribute('aria-hidden', 'true');
+      shousuushiiCallout.classList.remove('is-active', 'is-leaving');
+      shousuushiiCallout.setAttribute('aria-hidden', 'true');
+      tsuuiisouCallout.classList.remove('is-active', 'is-leaving');
+      tsuuiisouCallout.setAttribute('aria-hidden', 'true');
+      chuurenCallout.classList.remove('is-active', 'is-leaving');
+      chuurenCallout.setAttribute('aria-hidden', 'true');
+      drawCallout.classList.remove('is-active');
+      drawCallout.setAttribute('aria-hidden', 'true');
+      tenpaiTag.classList.remove('is-active');
+      tenpaiTag.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-playing');
+    }
+
+    function showDrawCallout() {
+      clearPlayback();
+      drawCallout.setAttribute('aria-hidden', 'false');
+      void drawCallout.offsetWidth;
+      drawCallout.classList.add('is-active');
+    }
+
+    function hideDrawCallout() {
+      drawCallout.classList.remove('is-active');
+      drawCallout.setAttribute('aria-hidden', 'true');
+    }
+
+    function showTenpaiTag() {
+      clearPlayback();
+      tenpaiTag.setAttribute('aria-hidden', 'false');
+      void tenpaiTag.offsetWidth;
+      tenpaiTag.classList.add('is-active');
+    }
+
+    function playKokushiCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      kokushiCallout.setAttribute('aria-hidden', 'false');
+      void kokushiCallout.offsetWidth;
+      kokushiCallout.classList.add('is-active');
+
+      timers.push(setTimeout(() => {
+        kokushiCallout.classList.add('is-leaving');
+      // 最后一个“重击字”约在 1.95 秒完成，完整定格后保持 5 秒。
+      }, 6950));
+
+      timers.push(setTimeout(() => {
+        kokushiCallout.classList.remove('is-active', 'is-leaving');
+        kokushiCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 7190));
+    }
+
+    function playSuuankouCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      suuankouCallout.setAttribute('aria-hidden', 'false');
+      void suuankouCallout.offsetWidth;
+      suuankouCallout.classList.add('is-active');
+
+      // 最后一个字约在 2.69 秒完成，完整定格后保持 5 秒。
+      timers.push(setTimeout(() => {
+        suuankouCallout.classList.add('is-leaving');
+      }, 7690));
+
+      timers.push(setTimeout(() => {
+        suuankouCallout.classList.remove('is-active', 'is-leaving');
+        suuankouCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 7930));
+    }
+
+    function playDaisangenCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      daisangenCallout.setAttribute('aria-hidden', 'false');
+      void daisangenCallout.offsetWidth;
+      daisangenCallout.classList.add('is-active');
+
+      // 最后一张牌完成圆环后立刻切换为稳定的逐牌绕心旋转。
+      timers.push(setTimeout(() => {
+        daisangenCallout.classList.add('is-spinning');
+      }, 1780));
+
+      // 最后一个字约在 2.75 秒完成，完整定格后保持 5 秒。
+      timers.push(setTimeout(() => {
+        daisangenCallout.classList.add('is-leaving');
+      }, 7750));
+
+      timers.push(setTimeout(() => {
+        daisangenCallout.classList.remove('is-active', 'is-spinning', 'is-leaving');
+        daisangenCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 7990));
+    }
+
+    function playRyuuiisouCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      ryuuiisouCallout.setAttribute('aria-hidden', 'false');
+      void ryuuiisouCallout.offsetWidth;
+      ryuuiisouCallout.classList.add('is-active');
+
+      // 最后一个字约在 2.95 秒完成，完整定格后保持 5 秒。
+      timers.push(setTimeout(() => {
+        ryuuiisouCallout.classList.add('is-leaving');
+      }, 7950));
+
+      timers.push(setTimeout(() => {
+        ryuuiisouCallout.classList.remove('is-active', 'is-leaving');
+        ryuuiisouCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 8190));
+    }
+    function playChinroutouCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      chinroutouCallout.setAttribute('aria-hidden', 'false');
+      void chinroutouCallout.offsetWidth;
+      chinroutouCallout.classList.add('is-active');
+
+      // 牌排与牌名依次整体滑入，约 1.19 秒完成，完整定格后保持 5 秒。
+      timers.push(setTimeout(() => {
+        chinroutouCallout.classList.add('is-leaving');
+      }, 6190));
+
+      timers.push(setTimeout(() => {
+        chinroutouCallout.classList.remove('is-active', 'is-leaving');
+        chinroutouCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 6430));
+    }
+
+    function playShousuushiiCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      shousuushiiCallout.setAttribute('aria-hidden', 'false');
+      void shousuushiiCallout.offsetWidth;
+      shousuushiiCallout.classList.add('is-active');
+
+      // 中间牌与两侧牌分两段进入，三字约 2.49 秒完成，完整定格后保持 5 秒。
+      timers.push(setTimeout(() => {
+        shousuushiiCallout.classList.add('is-leaving');
+      }, 7490));
+
+      timers.push(setTimeout(() => {
+        shousuushiiCallout.classList.remove('is-active', 'is-leaving');
+        shousuushiiCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 7730));
+    }
+
+    function playTsuuiisouCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      tsuuiisouCallout.setAttribute('aria-hidden', 'false');
+      void tsuuiisouCallout.offsetWidth;
+      tsuuiisouCallout.classList.add('is-active');
+
+      // 牌列掠入约 2.19 秒完成，三字残影收缩约 3.16 秒完成，随后保持 5 秒。
+      timers.push(setTimeout(() => {
+        tsuuiisouCallout.classList.add('is-leaving');
+      }, 8160));
+
+      timers.push(setTimeout(() => {
+        tsuuiisouCallout.classList.remove('is-active', 'is-leaving');
+        tsuuiisouCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 8400));
+    }
+
+    function playChuurenCallout() {
+      clearPlayback();
+      document.body.classList.add('is-playing');
+      chuurenCallout.setAttribute('aria-hidden', 'false');
+      void chuurenCallout.offsetWidth;
+      chuurenCallout.classList.add('is-active');
+
+      // 最后一字约 1.71 秒完成，完整构图保持 5 秒。
+      timers.push(setTimeout(() => {
+        chuurenCallout.classList.add('is-leaving');
+      }, 6710));
+
+      timers.push(setTimeout(() => {
+        chuurenCallout.classList.remove('is-active', 'is-leaving');
+        chuurenCallout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 6950));
+    }
+
+
+
+    function playActionCallout(action = currentAction) {
+      clearPlayback();
+      currentAction = action;
+      actionText.textContent = action;
+      actionGraphic.setAttribute('aria-label', action);
+      actionGraphic.classList.toggle('is-pon', action === '碰');
+      actionGraphic.classList.toggle('is-kan', action === '杠');
+      actionGraphic.classList.toggle('is-riichi', action === '立直');
+      actionGraphic.classList.toggle('is-tsumo', action === '自摸');
+      actionGraphic.classList.toggle('is-ron', action === '和');
+      actionGraphic.classList.toggle('is-kita', action === '拔北');
+      actionGraphic.classList.toggle('is-wide', action.length > 1);
+      actionGraphic.classList.toggle('is-emphasis-wide', action === '立直' || action === '自摸');
+      actionGraphic.classList.toggle('is-emphasis-single', action === '和');
+      const layout = ACTION_TEXT_LAYOUT[action] ?? ACTION_TEXT_LAYOUT.吃;
+      actionGraphic.setAttribute('viewBox', layout.viewBox);
+      actionText.setAttribute('x', String(layout.x));
+      actionText.setAttribute('y', String(layout.y));
+      actionText.style.setProperty('--action-font-size', `${layout.fontSize}px`);
+      actionText.style.setProperty('--action-letter-spacing', layout.spacing);
+      document.body.classList.add('is-playing');
+      callout.setAttribute('aria-hidden', 'false');
+
+      // 强制回流，确保连续点击时入场动画能从左侧重新开始。
+      void callout.offsetWidth;
+      callout.classList.add('is-entering');
+
+      timers.push(setTimeout(() => {
+        callout.classList.remove('is-entering');
+        callout.classList.add('is-holding');
+      }, 330));
+
+      timers.push(setTimeout(() => {
+        callout.classList.remove('is-holding');
+        void callout.offsetWidth;
+        callout.classList.add('is-leaving');
+      }, 1260));
+
+      timers.push(setTimeout(() => {
+        callout.classList.remove('is-leaving');
+        callout.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-playing');
+      }, 1440));
+    }
+
+    drawCallout.addEventListener('click', (event) => {
+      event.stopPropagation();
+    });
+
+    drawConfirmButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      hideDrawCallout();
+    });
+
+    drawConfirmButton.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        hideDrawCallout();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    document.body.addEventListener('click', () => playActionCallout());
+    testButtons.forEach((button) => {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (button.dataset.special === 'kokushi') {
+          playKokushiCallout();
+          return;
+        }
+        if (button.dataset.special === 'suuankou') {
+          playSuuankouCallout();
+          return;
+        }
+        if (button.dataset.special === 'daisangen') {
+          playDaisangenCallout();
+          return;
+        }
+        if (button.dataset.special === 'ryuuiisou') {
+          playRyuuiisouCallout();
+          return;
+        }
+        if (button.dataset.special === 'chinroutou') {
+          playChinroutouCallout();
+          return;
+        }
+        if (button.dataset.special === 'shousuushii') {
+          playShousuushiiCallout();
+          return;
+        }
+        if (button.dataset.special === 'tsuuiisou') {
+          playTsuuiisouCallout();
+          return;
+        }
+        if (button.dataset.special === 'chuuren') {
+          playChuurenCallout();
+          return;
+        }
+        if (button.dataset.special === 'draw') {
+          showDrawCallout();
+          return;
+        }
+        if (button.dataset.special === 'tenpai') {
+          showTenpaiTag();
+          return;
+        }
+        playActionCallout(button.dataset.action);
+      });
+    });
+    resizeCanvas();
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "mahjong-characters",
+  "status": "imported",
+  "note": "麻将限定角色包入口。已从 素材/角色 的 majsoul_* 与 portraits_* 压缩包导入；不引用既有哈利波特图片或旧语音包。",
+  "characters": [
+    "akagi",
+    "gintoki",
+    "katsura",
+    "kirari",
+    "mary",
+    "midari",
+    "sakamoto",
+    "takasugi",
+    "washizu",
+    "yumeko"
+  ],
+  "defaultTable": [
+    "gintoki",
+    "katsura",
+    "sakamoto",
+    "takasugi"
+  ]
+}

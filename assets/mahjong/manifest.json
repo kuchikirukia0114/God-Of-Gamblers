@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "kind": "mahjong-assets",
+  "frozen": true,
+  "note": "已固化的正式素材，不再由烘焙器生成。原始 PBR 源图（Fabric030 / hotel_room_1k.hdr / Wood092）已删除，本目录即母版，删除不可恢复。source 字段仅作历史溯源。",
+  "bakedAt": "2026-09-09T18:17:02.071Z",
+  "textures": [
+    {
+      "id": "wood-008",
+      "label": "木材 008 · ambientCG",
+      "usage": ["table"],
+      "size": 1024,
+      "hasNormal": true,
+      "averageColor": "#521e1b",
+      "files": {
+        "color": "textures/wood-008/color.webp",
+        "normal": "textures/wood-008/normal.webp",
+        "arm": "textures/wood-008/arm.webp"
+      },
+      "source": { "dir": "素材/麻将相关素材/材质/桌子/Wood008_1K-PNG", "normalConvention": "GL" }
+    },
+    {
+      "id": "wood-026",
+      "label": "木材 026 · ambientCG",
+      "usage": ["table"],
+      "size": 1024,
+      "hasNormal": true,
+      "averageColor": "#683917",
+      "files": {
+        "color": "textures/wood-026/color.webp",
+        "normal": "textures/wood-026/normal.webp",
+        "arm": "textures/wood-026/arm.webp"
+      },
+      "source": { "dir": "素材/麻将相关素材/材质/桌子/Wood026_1K-PNG", "normalConvention": "GL" }
+    },
+    {
+      "id": "mat-fabric-030",
+      "label": "桌垫 · Fabric030（含 AO）",
+      "usage": ["mat"],
+      "size": 512,
+      "hasNormal": true,
+      "averageColor": "#5b5a5b",
+      "files": {
+        "color": "textures/mat-fabric-030/color.webp",
+        "normal": "textures/mat-fabric-030/normal.webp",
+        "arm": "textures/mat-fabric-030/arm.webp"
+      },
+      "source": { "dir": "素材/麻将相关素材/桌布素材/Fabric030（源图已删除）", "normalConvention": "GL" }
+    }
+  ],
+  "byUsage": {
+    "table": ["wood-008", "wood-026"],
+    "mat": ["mat-fabric-030"]
+  },
+  "env": [
+    {
+      "id": "hotel-room",
+      "label": "室内暖光 · hotel_room_1k",
+      "file": "env/hotel-room.hdr",
+      "role": "reflection",
+      "meanLuminance": 1.148,
+      "source": "素材/麻将相关素材/材质/hotel_room_1k.hdr（源图已删除）"
+    },
+    {
+      "id": "ninomaru-teien",
+      "label": "庭院天光 · ninomaru_teien_2k",
+      "file": "env/ninomaru-teien.hdr",
+      "role": "sky",
+      "size": [2048, 1024],
+      "meanLuminance": 0.775,
+      "sunU": 0.599,
+      "sunElevation": 20,
+      "source": "素材/新建文件夹/ninomaru_teien_2k.hdr"
+    }
+  ],
+  "models": [
+    { "id": "room", "label": "和室", "file": "models/japanese_traditional_room.glb", "usedBy": "layout.js ROOM_MODEL" },
+    { "id": "zabuton", "label": "座布団", "file": "models/pillowcushions.glb", "usedBy": "layout.js PROPS.zabuton" },
+    { "id": "teacup", "label": "湯呑", "file": "models/japanese_tea_cup.glb", "usedBy": "layout.js PROPS.teacup" },
+    { "id": "scroll", "label": "掛け軸", "file": "models/japanese_traditional_wall_scroll.glb", "usedBy": "layout.js PROPS.scroll" }
+  ],
+  "tiles": {
+    "id": "faces",
+    "label": "牌面图集",
+    "file": "tiles/faces.webp",
+    "meta": "tiles/faces.json",
+    "generator": "tools/bake-tile-faces.py",
+    "source": "素材/麻将相关素材/mahjong_graphic-main（M+ 字型授权）",
+    "usedBy": "view3d/tile-mesh.js"
+  },
+  "audio": {
+    "manifest": "audio/manifest.json",
+    "readme": "audio/README.md",
+    "status": "connected",
+    "usedBy": "js/mahjong/audio.js"
+  },
+  "characters": {
+    "manifest": "characters/manifest.json",
+    "status": "imported",
+    "usedBy": "future mahjong character system"
+  }
+}

@@ -1,0 +1,136 @@
+/* 役满全屏3D舞台的公共覆盖规则。 */
+.mj-effect-flight-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  display: none;
+  pointer-events: none;
+  touch-action: none;
+  background: transparent;
+}
+.mj-effect-flight-blocker.is-active {
+  display: block;
+  pointer-events: auto;
+}
+
+/*
+ * 演出根层默认允许点击穿透，便于未播放时完全不干扰牌局；一旦进入
+ * is-active，就由全屏根层接管鼠标与触摸事件，禁止操作后方麻将画布。
+ */
+.mj-chiihou-fx.is-active,
+.mj-chinroutou-fx.is-active,
+.mj-chuuren-fx.is-active,
+.mj-daisangen-fx.is-active,
+.mj-daisuushii-fx.is-active,
+.mj-kokushi-fx.is-active,
+.mj-ryuuiisou-fx.is-active,
+.mj-shousuushii-fx.is-active,
+.mj-suuankou-fx.is-active,
+.mj-suuankou-tanki-fx.is-active,
+.mj-suukantsu-fx.is-active,
+.mj-tenhou-fx.is-active,
+.mj-tsuuiisou-fx.is-active {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/*
+ * 结束时直接关闭：移除 is-active 后不执行各文件基础规则中的 opacity transition。
+ * 入场时仍可沿用各效果自己的淡入；这里只约束已经回到非活动态的根层。
+ */
+.mj-chiihou-fx:not(.is-active),
+.mj-chinroutou-fx:not(.is-active),
+.mj-chuuren-fx:not(.is-active),
+.mj-daisangen-fx:not(.is-active),
+.mj-daisuushii-fx:not(.is-active),
+.mj-kokushi-fx:not(.is-active),
+.mj-ryuuiisou-fx:not(.is-active),
+.mj-shousuushii-fx:not(.is-active),
+.mj-suuankou-fx:not(.is-active),
+.mj-suuankou-tanki-fx:not(.is-active),
+.mj-suukantsu-fx:not(.is-active),
+.mj-tenhou-fx:not(.is-active),
+.mj-tsuuiisou-fx:not(.is-active) {
+  transition: none !important;
+}
+
+.mj-chiihou-stage-visible .mj-live-hud,
+.mj-chiihou-stage-visible .mj-panel,
+.mj-chiihou-stage-visible .mj-fps,
+.mj-chiihou-stage-visible .mj-dora-fx,
+.mj-chiihou-stage-visible .mj-camera-help,
+.mj-chiihou-stage-visible .mj-back,
+.mj-tenhou-stage-visible .mj-live-hud,
+.mj-tenhou-stage-visible .mj-panel,
+.mj-tenhou-stage-visible .mj-fps,
+.mj-tenhou-stage-visible .mj-dora-fx,
+.mj-tenhou-stage-visible .mj-camera-help,
+.mj-tenhou-stage-visible .mj-back,
+.mj-kokushi-stage-visible .mj-live-hud,
+.mj-kokushi-stage-visible .mj-panel,
+.mj-kokushi-stage-visible .mj-fps,
+.mj-kokushi-stage-visible .mj-dora-fx,
+.mj-kokushi-stage-visible .mj-camera-help,
+.mj-kokushi-stage-visible .mj-back,
+.mj-suuankou-tanki-stage-visible .mj-live-hud,
+.mj-suuankou-tanki-stage-visible .mj-panel,
+.mj-suuankou-tanki-stage-visible .mj-fps,
+.mj-suuankou-tanki-stage-visible .mj-dora-fx,
+.mj-suuankou-tanki-stage-visible .mj-camera-help,
+.mj-suuankou-tanki-stage-visible .mj-back,
+.mj-suuankou-stage-visible .mj-live-hud,
+.mj-suuankou-stage-visible .mj-panel,
+.mj-suuankou-stage-visible .mj-fps,
+.mj-suuankou-stage-visible .mj-dora-fx,
+.mj-suuankou-stage-visible .mj-camera-help,
+.mj-suuankou-stage-visible .mj-back,
+.mj-daisangen-stage-visible .mj-live-hud,
+.mj-daisangen-stage-visible .mj-panel,
+.mj-daisangen-stage-visible .mj-fps,
+.mj-daisangen-stage-visible .mj-dora-fx,
+.mj-daisangen-stage-visible .mj-camera-help,
+.mj-daisangen-stage-visible .mj-back,
+.mj-ryuuiisou-stage-visible .mj-live-hud,
+.mj-ryuuiisou-stage-visible .mj-panel,
+.mj-ryuuiisou-stage-visible .mj-fps,
+.mj-ryuuiisou-stage-visible .mj-dora-fx,
+.mj-ryuuiisou-stage-visible .mj-camera-help,
+.mj-ryuuiisou-stage-visible .mj-back,
+.mj-chinroutou-stage-visible .mj-live-hud,
+.mj-chinroutou-stage-visible .mj-panel,
+.mj-chinroutou-stage-visible .mj-fps,
+.mj-chinroutou-stage-visible .mj-dora-fx,
+.mj-chinroutou-stage-visible .mj-camera-help,
+.mj-chinroutou-stage-visible .mj-back,
+.mj-daisuushii-stage-visible .mj-live-hud,
+.mj-daisuushii-stage-visible .mj-panel,
+.mj-daisuushii-stage-visible .mj-fps,
+.mj-daisuushii-stage-visible .mj-dora-fx,
+.mj-daisuushii-stage-visible .mj-camera-help,
+.mj-daisuushii-stage-visible .mj-back,
+.mj-shousuushii-stage-visible .mj-live-hud,
+.mj-shousuushii-stage-visible .mj-panel,
+.mj-shousuushii-stage-visible .mj-fps,
+.mj-shousuushii-stage-visible .mj-dora-fx,
+.mj-shousuushii-stage-visible .mj-camera-help,
+.mj-shousuushii-stage-visible .mj-back,
+.mj-tsuuiisou-stage-visible .mj-live-hud,
+.mj-tsuuiisou-stage-visible .mj-panel,
+.mj-tsuuiisou-stage-visible .mj-fps,
+.mj-tsuuiisou-stage-visible .mj-dora-fx,
+.mj-tsuuiisou-stage-visible .mj-camera-help,
+.mj-tsuuiisou-stage-visible .mj-back,
+.mj-suukantsu-stage-visible .mj-live-hud,
+.mj-suukantsu-stage-visible .mj-panel,
+.mj-suukantsu-stage-visible .mj-fps,
+.mj-suukantsu-stage-visible .mj-dora-fx,
+.mj-suukantsu-stage-visible .mj-camera-help,
+.mj-suukantsu-stage-visible .mj-back,
+.mj-chuuren-stage-visible .mj-live-hud,
+.mj-chuuren-stage-visible .mj-panel,
+.mj-chuuren-stage-visible .mj-fps,
+.mj-chuuren-stage-visible .mj-dora-fx,
+.mj-chuuren-stage-visible .mj-camera-help,
+.mj-chuuren-stage-visible .mj-back {
+  visibility: hidden;
+}

@@ -1,0 +1,76 @@
+/* 自动生成：python tools/build-fonts.py。不要手改。
+   除文件名带 -panel 的桌心显示窗子集外，其余 WOFF2 均保留源字体的
+   完整字形与 Unicode 映射。 */
+
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("../assets/fonts/bebas-neue.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Garamond Bold";
+  src: url("../assets/fonts/garamond-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Octin Sports";
+  src: url("../assets/fonts/octin-sports.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Octin Sports Bold";
+  src: url("../assets/fonts/octin-sports-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Hapna Slab";
+  src: url("../assets/fonts/hapna-slab-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "FZFW Zhu";
+  src: url("../assets/fonts/fzfw-zhu.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Aa Shenye Shitang Panel";
+  src: url("../assets/fonts/aa-shenye-shitang-panel.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Han Sans SC Backup";
+  src: url("../assets/fonts/source-han-sans-sc-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+@font-face {
+  font-family: "HY ShangWei ShouShu HUD";
+  src: url("../assets/fonts/hy-shangwei-shoushu-hud.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

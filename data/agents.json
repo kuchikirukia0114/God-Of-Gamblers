@@ -1,0 +1,72 @@
+[
+  {
+    "id": "agent-default",
+    "name": "默认",
+    "defaultName": "默认",
+    "avatar": "",
+    "bio": "",
+    "isDefault": true,
+    "apiId": "default-api",
+    "presetId": ""
+  },
+  {
+    "id": "npc-hermione",
+    "name": "赫敏",
+    "defaultName": "赫敏",
+    "avatar": "hermione",
+    "seat": "1",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  },
+  {
+    "id": "npc-ron",
+    "name": "罗恩",
+    "defaultName": "罗恩",
+    "avatar": "ron",
+    "seat": "2",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  },
+  {
+    "id": "npc-draco",
+    "name": "德拉科",
+    "defaultName": "德拉科",
+    "avatar": "draco",
+    "seat": "3",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  },
+  {
+    "id": "npc-luna",
+    "name": "卢娜",
+    "defaultName": "卢娜",
+    "avatar": "luna",
+    "seat": "4",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  },
+  {
+    "id": "npc-ginny",
+    "name": "金妮",
+    "defaultName": "金妮",
+    "avatar": "ginny",
+    "seat": "5",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  },
+  {
+    "id": "npc-arthur",
+    "name": "亚瑟",
+    "defaultName": "亚瑟",
+    "avatar": "arthur",
+    "seat": "6",
+    "bio": "",
+    "apiId": "",
+    "presetId": ""
+  }
+]

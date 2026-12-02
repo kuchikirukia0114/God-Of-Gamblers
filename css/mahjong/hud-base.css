@@ -1,0 +1,89 @@
+/* 麻将 HUD 主题基座
+ *
+ * 视觉规范见 DESIGN.md：
+ *   - 禁止半透明底色与渐变色，所有面板/按钮用 100% 不透明纯色；
+ *   - 大边框统一 2px 实线 (#2b2926)；
+ *   - 切角用 polygon 手绘折线，不用圆角。
+ *
+ * 由于 clip-path 会把 border 一起裁掉，八角面板统一用两层实现：
+ *   外层：底色 = 边框色 #2b2926
+ *   内层：::before inset 2px，底色 = 面板色 #141618
+ * 这样切角处也能保持 2px 描边。
+ */
+
+.mj-live-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  color: #dedbd0;
+  font:
+    14px/1.5 'Microsoft YaHei',
+    sans-serif;
+
+  /* ── 标准色板（与设置弹窗同一套） ── */
+  --mj-ink: #090a0b;        /* 弹窗级深墨底 */
+  --mj-panel: #141618;      /* 卡片/面板底 */
+  --mj-slot: #050606;       /* 凹槽、贴片底 */
+  --mj-line: #2b2926;       /* 2px 边框 */
+  --mj-line-hover: #3d3a35; /* 边框 hover / 选中底 */
+  --mj-chalk: #f7f4e9;      /* 粉笔白：主文字、白按钮 */
+  --mj-ink-text: #121515;   /* 粉笔白底上的浓墨黑字 */
+  --mj-red: #be473b;        /* 朱砂红：主操作、和牌 */
+  --mj-red-hover: #d15345;
+  --mj-green: #3a6b4c;      /* 赌桌绿：吃碰杠、无役标记 */
+  --mj-stone: #dedbd0;      /* 石灰白：正文 */
+  --mj-ash: #8f8a82;        /* 灰烬：弱化文字 */
+
+  /* ── 八角切角 ── */
+  --mj-cut: 12px;
+  --mj-oct: polygon(
+    var(--mj-cut) 0,
+    calc(100% - var(--mj-cut)) 0,
+    100% var(--mj-cut),
+    100% calc(100% - var(--mj-cut)),
+    calc(100% - var(--mj-cut)) 100%,
+    var(--mj-cut) 100%,
+    0 calc(100% - var(--mj-cut)),
+    0 var(--mj-cut)
+  );
+}
+
+.mj-live-hud [hidden] {
+  display: none !important;
+}
+.mj-live-hud button,
+.mj-live-hud input {
+  font: inherit;
+}
+
+/* 基础按钮：实心粉笔白 / 实心朱砂红两档，2px 碳墨黑边，无阴影叠层 */
+.mj-live-hud .mj-button {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 2px solid var(--mj-line);
+  border-radius: 0;
+  padding: 8px 18px;
+  background: var(--mj-chalk);
+  color: var(--mj-ink-text);
+  font: 400 17px/1 'FZFW Zhu', 'Source Han Sans SC Backup', sans-serif;
+  letter-spacing: 0.08em;
+  box-shadow: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+.mj-live-hud .mj-button:hover {
+  background: #ffffff;
+  border-color: var(--mj-line-hover);
+}
+.mj-live-hud .mj-button:focus-visible {
+  outline: 2px solid var(--mj-chalk);
+  outline-offset: 3px;
+}
+.mj-live-hud .is-primary {
+  background: var(--mj-red);
+  color: var(--mj-chalk);
+  font-weight: 700;
+}
+.mj-live-hud .is-primary:hover {
+  background: var(--mj-red-hover);
+}

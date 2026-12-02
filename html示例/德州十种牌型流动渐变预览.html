@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>德州十种牌型 · 流动渐变预览</title>
+  <style>
+    @font-face {
+      font-family: "Octin Sports Bold";
+      src: url("../../素材/字体/Octin Sports Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "FZFW Zhu";
+      src: url("../../素材/字体/FZFWZhuZGDLHJW.TTF") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Source Han Sans SC Backup";
+      src: url("../../素材/字体/SourceHanSansSC-Bold-2.otf") format("opentype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --paper: #f6f2e8;
+      --line: rgba(233, 203, 122, .28);
+      --shadow: rgba(0, 0, 0, .76);
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      color: var(--paper);
+      background:
+        radial-gradient(circle at 24% 18%, rgba(75, 111, 106, .25), transparent 35%),
+        radial-gradient(circle at 76% 72%, rgba(111, 66, 47, .22), transparent 42%),
+        linear-gradient(145deg, #20292a, #111718 52%, #070909);
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+    }
+
+    .preview {
+      width: min(850px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0 64px;
+    }
+
+    .preview__title {
+      margin: 0;
+      color: #eee9dc;
+      font-size: 23px;
+      font-weight: 400;
+      letter-spacing: .14em;
+      text-align: center;
+      text-shadow: 1px 2px 0 var(--shadow);
+    }
+
+    .preview__note {
+      margin: 8px 0 30px;
+      color: rgba(222, 219, 208, .58);
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-align: center;
+    }
+
+    .hand-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .hand {
+      --tone-a: #79d7c5;
+      --tone-b: #82bced;
+      --duration: 3.8s;
+      --flow-size: 180px;
+      position: relative;
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: 42px minmax(190px, .78fr) minmax(280px, 1.22fr);
+      align-items: center;
+      gap: 20px;
+      padding: 9px 24px 10px;
+      overflow: hidden;
+      background: linear-gradient(90deg, rgba(255, 255, 255, .025), transparent 72%);
+    }
+
+    .hand::after {
+      content: "";
+      position: absolute;
+      right: 8%;
+      bottom: 0;
+      left: 8%;
+      height: 2px;
+      opacity: .76;
+      background: repeating-linear-gradient(90deg, var(--tone-a) 0, var(--tone-b) 45px, var(--tone-a) 90px);
+      background-size: var(--flow-size) 100%;
+      animation: hand-gradient-flow var(--duration) linear infinite;
+    }
+
+    .hand__rank {
+      color: rgba(238, 234, 222, .46);
+      font-family: "Octin Sports Bold", Impact, sans-serif;
+      font-size: 15px;
+      letter-spacing: .04em;
+      text-align: center;
+    }
+
+    .hand__cn {
+      color: #f2eee4;
+      font-size: 21px;
+      letter-spacing: .08em;
+      text-shadow: 1px 2px 0 var(--shadow);
+      white-space: nowrap;
+    }
+
+    .hand__en {
+      position: relative;
+      justify-self: start;
+      color: var(--tone-a);
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--tone-a) 0,
+        var(--tone-b) 45px,
+        var(--tone-a) 90px
+      );
+      background-size: var(--flow-size) 100%;
+      background-position: 0 50%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: "Octin Sports Bold", Impact, sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .035em;
+      white-space: nowrap;
+      filter: drop-shadow(2px 3px 0 var(--shadow));
+      animation: hand-gradient-flow var(--duration) linear infinite;
+    }
+
+    /* 雾蓝 + 蜜桃：柔和但仍然是两种明确色相。 */
+    .hand--high-card {
+      --tone-a: #b9d7ee;
+      --tone-b: #f2bea5;
+      --duration: 5.2s;
+    }
+
+    /* 薄荷 + 天蓝。 */
+    .hand--one-pair {
+      --tone-a: #79d7c5;
+      --tone-b: #82bced;
+      --duration: 4.9s;
+    }
+
+    /* 翡翠绿 + 青柠黄。 */
+    .hand--two-pair {
+      --tone-a: #64cc8a;
+      --tone-b: #d2db69;
+      --duration: 4.6s;
+    }
+
+    /* 珊瑚红 + 琥珀橙。 */
+    .hand--trips {
+      --tone-a: #ef6c68;
+      --tone-b: #f2b65d;
+      --duration: 4.3s;
+    }
+
+    /* 湖蓝 + 长春花紫。 */
+    .hand--straight {
+      --tone-a: #55c2df;
+      --tone-b: #8587ea;
+      --duration: 4s;
+    }
+
+    /* 紫罗兰 + 玫瑰粉。 */
+    .hand--flush {
+      --tone-a: #9b75e7;
+      --tone-b: #e574b4;
+      --duration: 3.8s;
+    }
+
+    /* 夕阳电波：取自复古棕榈落日的珊瑚粉与玫红粉。 */
+    .hand--full-house {
+      --tone-a: #fd9596;
+      --tone-b: #f269b6;
+      --duration: 3.6s;
+    }
+
+    /* 灿金 + 洋红。 */
+    .hand--quads {
+      --tone-a: #f4cf58;
+      --tone-b: #e770a5;
+      --duration: 3.3s;
+    }
+
+    /* 极光青 + 星云紫。 */
+    .hand--straight-flush {
+      --tone-a: #6fddcf;
+      --tone-b: #cc8dec;
+      --duration: 3s;
+    }
+
+    /* 皇家同花顺使用独立的彩色流动带。 */
+    .hand--royal {
+      --tone-a: #f7d85c;
+      --tone-b: #ef6e55;
+      --duration: 4s;
+      --flow-size: 360px;
+      background:
+        linear-gradient(90deg, rgba(247, 216, 92, .075), rgba(118, 91, 197, .05), transparent 78%);
+    }
+
+    .hand--royal .hand__rank,
+    .hand--royal .hand__cn {
+      color: #fff4cf;
+    }
+
+    .hand--royal .hand__en {
+      color: #f7d85c;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #f8d85b 0,
+        #ef6b51 60px,
+        #d45fa4 120px,
+        #826bd1 180px,
+        #52b8d0 240px,
+        #62c880 300px,
+        #f8d85b 360px
+      );
+      background-size: var(--flow-size) 100%;
+      filter:
+        drop-shadow(2px 3px 0 rgba(0, 0, 0, .78))
+        drop-shadow(0 0 5px rgba(247, 216, 92, .17));
+    }
+
+    .hand--royal::after {
+      background: repeating-linear-gradient(
+        90deg,
+        #f8d85b 0,
+        #ef6b51 60px,
+        #d45fa4 120px,
+        #826bd1 180px,
+        #52b8d0 240px,
+        #62c880 300px,
+        #f8d85b 360px
+      );
+      background-size: var(--flow-size) 100%;
+    }
+
+    @keyframes hand-gradient-flow {
+      from { background-position: 0 50%; }
+      to { background-position: calc(-1 * var(--flow-size)) 50%; }
+    }
+
+    @media (max-width: 650px) {
+      .preview {
+        padding-top: 28px;
+      }
+
+      .hand {
+        grid-template-columns: 34px 1fr;
+        gap: 7px 12px;
+        padding-inline: 12px;
+      }
+
+      .hand__cn {
+        font-size: 18px;
+      }
+
+      .hand__en {
+        grid-column: 2;
+        font-size: 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hand__en,
+      .hand::after {
+        animation: none;
+        background-position: 0 50%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview">
+    <h1 class="preview__title">十种牌型 · 流动筹码色阶</h1>
+    <p class="preview__note">普通牌型采用双色流动渐变，皇家同花顺采用彩色流动渐变</p>
+
+    <section class="hand-list" aria-label="德州扑克十种牌型">
+      <article class="hand hand--royal">
+        <span class="hand__rank">10</span>
+        <span class="hand__cn">皇家同花顺</span>
+        <span class="hand__en">ROYAL FLUSH</span>
+      </article>
+      <article class="hand hand--straight-flush">
+        <span class="hand__rank">09</span>
+        <span class="hand__cn">同花顺</span>
+        <span class="hand__en">STRAIGHT FLUSH</span>
+      </article>
+      <article class="hand hand--quads">
+        <span class="hand__rank">08</span>
+        <span class="hand__cn">四条</span>
+        <span class="hand__en">FOUR OF A KIND</span>
+      </article>
+      <article class="hand hand--full-house">
+        <span class="hand__rank">07</span>
+        <span class="hand__cn">葫芦</span>
+        <span class="hand__en">FULL HOUSE</span>
+      </article>
+      <article class="hand hand--flush">
+        <span class="hand__rank">06</span>
+        <span class="hand__cn">同花</span>
+        <span class="hand__en">FLUSH</span>
+      </article>
+      <article class="hand hand--straight">
+        <span class="hand__rank">05</span>
+        <span class="hand__cn">顺子</span>
+        <span class="hand__en">STRAIGHT</span>
+      </article>
+      <article class="hand hand--trips">
+        <span class="hand__rank">04</span>
+        <span class="hand__cn">三条</span>
+        <span class="hand__en">THREE OF A KIND</span>
+      </article>
+      <article class="hand hand--two-pair">
+        <span class="hand__rank">03</span>
+        <span class="hand__cn">两对</span>
+        <span class="hand__en">TWO PAIR</span>
+      </article>
+      <article class="hand hand--one-pair">
+        <span class="hand__rank">02</span>
+        <span class="hand__cn">一对</span>
+        <span class="hand__en">ONE PAIR</span>
+      </article>
+      <article class="hand hand--high-card">
+        <span class="hand__rank">01</span>
+        <span class="hand__cn">高牌</span>
+        <span class="hand__en">HIGH CARD</span>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

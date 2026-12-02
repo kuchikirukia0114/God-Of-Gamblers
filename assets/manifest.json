@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "bakedAt": "2026-09-02T19:53:03.290Z",
+  "cards": {
+    "deck": "opendecks",
+    "atlas": "cards/3d-atlas/card-faces.webp",
+    "meta": "cards/3d-atlas/card-atlas.json",
+    "backs": {
+      "red": "cards/3d-atlas/card-back-red.webp",
+      "blue": "cards/3d-atlas/card-back-blue.webp"
+    }
+  },
+  "textures": {
+    "felt": {
+      "color": "textures/felt/color.webp",
+      "normal": "textures/felt/normal.webp",
+      "arm": "textures/felt/arm.webp"
+    },
+    "wood": {
+      "color": "textures/wood/color.webp",
+      "normal": "textures/wood/normal.webp",
+      "arm": "textures/wood/arm.webp"
+    },
+    "floor": {
+      "color": "textures/floor/color.webp",
+      "normal": "textures/floor/normal.webp",
+      "arm": "textures/floor/arm.webp"
+    },
+    "panel": {
+      "color": "textures/panel/color.webp",
+      "normal": "textures/panel/normal.webp",
+      "arm": "textures/panel/arm.webp"
+    },
+    "carpet": {
+      "color": "textures/carpet/color.webp",
+      "normal": "textures/carpet/normal.webp",
+      "arm": "textures/carpet/arm.webp"
+    },
+    "wallpaper": {
+      "color": "textures/wallpaper/color.webp",
+      "normal": "textures/wallpaper/normal.webp",
+      "arm": "textures/wallpaper/arm.webp"
+    },
+    "wood-table-001": {
+      "color": "textures/wood-table-001/color.webp",
+      "normal": "textures/wood-table-001/normal.webp",
+      "arm": "textures/wood-table-001/arm.webp"
+    }
+  },
+  "portraits": {
+    "size": {
+      "width": 320,
+      "height": 315
+    },
+    "dir": "portraits",
+    "ext": ".webp",
+    "list": [],
+    "temporary": true
+  },
+  "sound": {
+    "dir": "sound",
+    "ext": ".ogg",
+    "map": {
+      "card.deal": [
+        "cards/card-slide-1",
+        "cards/card-slide-2",
+        "cards/card-slide-3",
+        "cards/card-slide-4"
+      ],
+      "card.slide": [
+        "cards/card-slide-5",
+        "cards/card-slide-6",
+        "cards/card-slide-7",
+        "cards/card-slide-8"
+      ],
+      "card.place": [
+        "cards/card-place-1",
+        "cards/card-place-2",
+        "cards/card-place-3",
+        "cards/card-place-4"
+      ],
+      "card.shove": [
+        "cards/card-shove-1",
+        "cards/card-shove-2",
+        "cards/card-shove-3",
+        "cards/card-shove-4"
+      ],
+      "card.fan": [
+        "cards/card-fan-1",
+        "cards/card-fan-2"
+      ],
+      "card.shuffle": [
+        "cards/card-shuffle"
+      ],
+      "deck.open": [
+        "cards/cards-pack-open-1",
+        "cards/cards-pack-open-2"
+      ],
+      "deck.take": [
+        "cards/cards-pack-take-out-1",
+        "cards/cards-pack-take-out-2"
+      ],
+      "chip.table": ["chips/chip-lay-3"],
+      "chip.stack": ["chips/chip-lay-1"],
+      "chip.multi": ["chips/chip-lay-2"],
+      "chip.collide": [
+        "chips/chips-collide-1",
+        "chips/chips-collide-2",
+        "chips/chips-collide-3",
+        "chips/chips-collide-4"
+      ],
+      "chip.handle": [
+        "chips/chips-handle-1",
+        "chips/chips-handle-2",
+        "chips/chips-handle-3",
+        "chips/chips-handle-4",
+        "chips/chips-handle-5",
+        "chips/chips-handle-6"
+      ],
+      "dice.grab": [
+        "dice/dice-grab-1",
+        "dice/dice-grab-2"
+      ],
+      "dice.shake": [
+        "dice/dice-shake-1",
+        "dice/dice-shake-2",
+        "dice/dice-shake-3"
+      ],
+      "dice.throw": [
+        "dice/dice-throw-1",
+        "dice/dice-throw-2",
+        "dice/dice-throw-3"
+      ],
+      "die.throw": [
+        "dice/die-throw-1",
+        "dice/die-throw-2",
+        "dice/die-throw-3",
+        "dice/die-throw-4"
+      ],
+      "ui.click": [
+        "ui/click_001",
+        "ui/click_002",
+        "ui/click_003",
+        "ui/click_004"
+      ],
+      "ui.hover": [
+        "ui/rollover1",
+        "ui/rollover2",
+        "ui/rollover3",
+        "ui/rollover4"
+      ],
+      "ui.confirm": [
+        "ui/confirmation_001",
+        "ui/confirmation_002",
+        "ui/confirmation_003"
+      ],
+      "ui.cancel": [
+        "ui/back_001",
+        "ui/back_002",
+        "ui/close_001",
+        "ui/close_002"
+      ],
+      "ui.error": [
+        "ui/error_001",
+        "ui/error_002",
+        "ui/error_003"
+      ],
+      "ui.select": [
+        "ui/select_001",
+        "ui/select_002",
+        "ui/select_003",
+        "ui/select_004"
+      ],
+      "ui.toggle": [
+        "ui/toggle_001",
+        "ui/toggle_002",
+        "ui/toggle_003",
+        "ui/toggle_004"
+      ],
+      "ui.open": [
+        "ui/open_001",
+        "ui/open_002",
+        "ui/open_003"
+      ],
+      "ui.close": [
+        "ui/close_003",
+        "ui/close_004"
+      ],
+      "ui.tick": [
+        "ui/tick_001",
+        "ui/tick_002",
+        "ui/tick_004"
+      ],
+      "ui.scroll": [
+        "ui/scroll_001",
+        "ui/scroll_002",
+        "ui/scroll_003"
+      ],
+      "ui.question": [
+        "ui/question_001",
+        "ui/question_002"
+      ],
+      "game.win": [
+        "game-results/maximize_001",
+        "game-results/maximize_003",
+        "game-results/maximize_006"
+      ],
+      "game.lose": [
+        "game-results/minimize_001",
+        "game-results/minimize_003",
+        "game-results/minimize_006"
+      ],
+      "game.bust": [
+        "game-results/error_004",
+        "game-results/error_005",
+        "game-results/error_006"
+      ],
+      "game.blackjack": [
+        "game-results/glass_001",
+        "game-results/glass_002",
+        "game-results/glass_003"
+      ],
+      "game.allin": [
+        "callouts/all-in-western-showdown.mp3"
+      ]
+    }
+  },
+  "hud": {
+    "manifest": "hud/manifest.json"
+  },
+  "env": {
+    "hdri": "env/room.hdr",
+    "minTier": "medium"
+  },
+  "mahjong": {
+    "status": "final",
+    "manifest": "mahjong/manifest.json",
+    "notes": "mahjong/素材说明.txt",
+    "files": 18,
+    "bytes": 2508410
+  },
+  "stats": {
+    "files": 139,
+    "bytes": 6761187,
+    "byGroup": {
+      "cards": {
+        "files": 4,
+        "bytes": 1654554
+      },
+      "textures": {
+        "files": 18,
+        "bytes": 2223363
+      },
+      "portraits": {
+        "files": 0,
+        "bytes": 0
+      },
+      "sound": {
+        "files": 106,
+        "bytes": 1019604
+      },
+      "env": {
+        "files": 1,
+        "bytes": 1733523
+      }
+    }
+  }
+}

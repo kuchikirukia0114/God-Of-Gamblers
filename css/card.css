@@ -1,0 +1,154 @@
+/* ═══════════════════════════════════════════════════════════
+   card.css —— 扑克牌
+
+   【为什么牌面能比旧 3D 版更清晰】
+   旧版走 WebGL：贴图会生成 mipmap（自动缩小版），斜视角下采样到小图；
+   再加上为保帧率把渲染分辨率压到 0.9×，等于先缩小再放大。
+   现在是浏览器直接画位图，有多少像素显多少像素，还自动走 2× 屏。
+
+   【切图原理】
+   整张 4096² 图集只下载、解码一次；每张牌用 Canvas 按 atlas.json
+   精确裁出原始 448×627 像素。浏览器不需要处理负背景坐标，
+   在不同缩放比例下都能稳定显示，同时保留原素材清晰度。
+   ═══════════════════════════════════════════════════════════ */
+
+.card {
+  position: absolute;
+  width: var(--cw, 96px);
+  height: var(--ch, 134.36px);
+  /* 坐标由 JS 写 --x / --y，单位是设计像素 */
+  left: 0;
+  top: 0;
+  transform:
+    translate(calc(var(--x, 0) * 1px - 50%), calc(var(--y, 0) * 1px - 50%))
+    rotate(var(--rot, 0deg))
+    scale(var(--sc, 1));
+  /* 翻牌靠压缩宽度，不需要 3D 变换 */
+  transition:
+    transform var(--t-move, .38s) cubic-bezier(.22, .68, .3, 1),
+    filter .18s ease;
+  will-change: transform;
+}
+
+/* 牌的两面共用这个壳。翻牌时只压它的 scaleX */
+.card__inner {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-piece);
+  transform: scaleX(var(--flip, 1));
+  transition: transform .16s linear;
+  background-color: #f2ece0;
+  overflow: hidden;
+}
+
+/* ── 牌面：从图集切 ── */
+.card__face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+}
+
+/* ── 牌背 ── */
+.card__back {
+  position: absolute;
+  inset: 0;
+  background-image: var(--img-card-back);
+  background-size: 100% 100%;
+  /* 默认隐藏，翻到背面时才显 */
+  opacity: 0;
+}
+
+/* 背面朝上：隐牌面、显牌背 */
+.card.is-down .card__face { opacity: 0; }
+.card.is-down .card__back { opacity: 1; }
+
+/* 牌面上那层暖光（牌也在灯下） */
+.card__inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(150deg,
+      rgba(255, 240, 210, .16) 0%,
+      transparent 38%,
+      transparent 70%,
+      rgba(0, 0, 0, .12) 100%);
+  pointer-events: none;
+}
+
+/* ═════ 手牌交互 ═════ */
+
+.card.is-hand {
+  cursor: pointer;
+}
+
+/* 悬停：抬起来 */
+.card.is-hand:hover {
+  --lift: 18;
+  filter: brightness(1.06);
+  z-index: 50;
+}
+
+/* 选中：抬得更高，并且不会因为鼠标移开而落下。
+
+   【必须带上 :hover 那条】
+   .card.is-hand:hover 的优先级(0,3,0) 高于 .card.is-picked(0,2,0)，
+   不写的话「悬停在已选中的牌上」会把它从 34 压回 18，牌会往下一沉。 */
+.card.is-picked,
+.card.is-hand.is-picked:hover {
+  --lift: 34;
+}
+
+.card.is-picked .card__inner {
+  box-shadow: var(--shadow-lift);
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* 抬起量参与位移计算 */
+.card {
+  --lift: 0;
+}
+
+.card.is-hand {
+  transform:
+    translate(calc(var(--x, 0) * 1px - 50%),
+              calc((var(--y, 0) - var(--lift, 0)) * 1px - 50%))
+    rotate(var(--rot, 0deg))
+    scale(var(--sc, 1));
+}
+
+/* 不可出的牌变灰 */
+.card.is-disabled {
+  filter: grayscale(.55) brightness(.72);
+  cursor: not-allowed;
+}
+
+/* ═════ 发牌飞行 ═════
+   从牌堆位置飞到目标位，靠的就是改 --x/--y 后的 transition。
+   这里只提供“刚出牌堆时略小一点”的初始态。 */
+
+.card.is-dealing {
+  --sc: .82;
+}
+
+/* 牌堆：堆在一起的几张牌背 */
+.deck {
+  position: absolute;
+  width: var(--cw, 96px);
+  height: var(--ch, 134.36px);
+  transform: translate(calc(var(--x) * 1px - 50%), calc(var(--y) * 1px - 50%));
+  border-radius: var(--card-radius);
+  background-image: var(--img-card-back);
+  background-size: 100% 100%;
+  /* 叠得很厚：多层阴影向右下递增 */
+  box-shadow:
+    2px 2px 0 rgba(0, 0, 0, .22),
+    4px 4px 0 rgba(0, 0, 0, .18),
+    6px 6px 0 rgba(0, 0, 0, .14),
+    8px 8px 0 rgba(0, 0, 0, .10),
+    var(--shadow-piece);
+}

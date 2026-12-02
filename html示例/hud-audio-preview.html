@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HUD 互动音效全景清单与新旧对比试听面板</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #14110e;
+      color: #eee5d7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% -15%, rgba(186, 124, 52, .25), transparent 46%),
+        linear-gradient(180deg, #1b1612, #0d0b09);
+    }
+    main {
+      width: min(1160px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 72px;
+    }
+    header {
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(230, 190, 120, .16);
+    }
+    h1 {
+      margin: 0 0 8px;
+      color: #f4d99f;
+      font: 700 30px/1.25 Georgia, "Microsoft YaHei", serif;
+    }
+    .intro {
+      margin: 0;
+      color: #bfb3a2;
+      line-height: 1.72;
+      font-size: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(230, 190, 120, .32);
+      border-radius: 9px;
+      color: #f4e2c1;
+      background: linear-gradient(180deg, #5d3b20, #342112);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: filter .15s, transform .08s;
+    }
+    button:hover { filter: brightness(1.18); }
+    button:active { transform: translateY(1px); }
+    button.secondary {
+      background: #2b2621;
+      border-color: rgba(255, 255, 255, .14);
+      color: #dcd1c2;
+    }
+    button.sim-btn {
+      background: linear-gradient(180deg, #2d4c3b, #192b21);
+      border-color: rgba(116, 204, 152, .36);
+      color: #d6f5e2;
+    }
+    .category-header {
+      margin: 30px 0 14px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .category-header h2 {
+      margin: 0;
+      font-size: 21px;
+      color: #f3d28e;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .03em;
+    }
+    .badge--active {
+      background: rgba(65, 160, 102, .22);
+      border: 1px solid rgba(98, 209, 140, .42);
+      color: #98f0b8;
+    }
+    .badge--unused {
+      background: rgba(140, 130, 120, .18);
+      border: 1px solid rgba(180, 168, 155, .28);
+      color: #bdb2a4;
+    }
+    .badge--pack {
+      background: rgba(72, 132, 206, .22);
+      border: 1px solid rgba(110, 172, 245, .42);
+      color: #a8d4ff;
+    }
+    section.sound-group {
+      margin: 0 0 18px;
+      padding: 18px 20px;
+      border: 1px solid rgba(230, 190, 120, .16);
+      border-radius: 15px;
+      background: rgba(26, 22, 18, .86);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+    }
+    .group-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .group-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0;
+      font-size: 18px;
+      color: #edd09c;
+    }
+    code {
+      color: #f3be74;
+      background: rgba(0, 0, 0, .34);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+    }
+    .where-box {
+      margin: 0 0 14px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .03);
+      border-left: 3px solid #c58b43;
+      color: #cfc4b4;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .where-box strong { color: #f2e2c6; }
+    .sub-label {
+      margin: 12px 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #bfa882;
+      letter-spacing: .04em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+    }
+    .sound {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      align-items: center;
+      padding: 11px 12px;
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .035);
+      transition: border-color .15s, background .15s;
+    }
+    .sound.is-new {
+      border-color: rgba(102, 208, 145, .42);
+      background: rgba(42, 92, 64, .18);
+    }
+    .sound.is-legacy {
+      opacity: .68;
+      border-style: dashed;
+    }
+    .sound button {
+      grid-row: 1 / 3;
+      width: 64px;
+    }
+    .filename {
+      color: #f3e8d8;
+      font: 700 13px/1.3 Consolas, monospace;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag-pill {
+      font: 700 10px/1.2 "Microsoft YaHei", sans-serif;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .tag-pill--new {
+      background: rgba(74, 185, 120, .28);
+      color: #9ef5be;
+    }
+    .tag-pill--keep {
+      background: rgba(218, 165, 74, .28);
+      color: #ffe09e;
+    }
+    .tag-pill--old {
+      background: rgba(160, 150, 140, .2);
+      color: #b8ada0;
+    }
+    .desc {
+      color: #a49a8d;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .is-playing {
+      border-color: #df9b49 !important;
+      background: rgba(150, 90, 34, .32) !important;
+      opacity: 1 !important;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>HUD 互动音效全景清单（已换装 Cocos 写实包 + Mechanical 机械风）</h1>
+    <p class="intro">
+      已按你的方案将 <code>双击试听面板.html</code> 中的精选音效导入 <code>casino2d/assets/sound/</code> 并更新 <code>core/audio.js</code>：<br>
+      • <strong>主操作确认音 (<code>ui.confirm</code>)</strong>：换为 <strong>Cocos 官方21点写实赌场包</strong> 的按钮点击 <code>ui/cocos-button.mp3</code><br>
+      • <strong>轻量界面点击音 (<code>ui.click</code>)</strong>：换为 <strong>Mechanical 清脆机械风</strong> 的按钮按下 <code>ui/mechanical-press.mp3</code><br>
+      • <strong>黑杰克天胡 (<code>game.blackjack</code>)</strong>：换为 <strong>Mechanical 清脆机械风</strong> 的大赢奖励音 <code>callouts/mechanical-reward.mp3</code><br>
+      • <strong>获胜与失败 (<code>game.win</code> / <code>game.lose</code>)</strong>：保留 <strong><code>maximize_006.ogg</code> / <code>minimize_006.ogg</code> 主题</strong>，并加入 <strong>Mechanical 清脆机械风</strong> 音效，淘汰旧版 001/003。
+    </p>
+    <div class="toolbar">
+      <button type="button" class="secondary" id="stop-all">■ 停止全部正在播放的音效</button>
+    </div>
+  </header>
+
+  <div id="content"></div>
+</main>
+
+<script>
+  const categories = [
+    {
+      title: '一、正在使用的 HUD 按钮与面板音效（ui.*）',
+      badge: { text: '已升级并启用', cls: 'badge--active' },
+      groups: [
+        {
+          id: 'ui.confirm',
+          title: '主操作按钮确认音（Cocos 官方21点写实赌场包）',
+          gameVolume: 0.55,
+          where: '<strong>当前触发位置：</strong><br>1. 德州底部操作栏：点击「弃牌 FOLD」「过牌 CHECK」「开始发牌」「下一局」「重新买码」<br>2. 21点底部操作栏：点击「要牌 HIT」「停牌 STAND」「加倍 DOUBLE」「分牌 SPLIT」「买保险」<br>3. 21点押注弹窗：点击「确认押注」按钮',
+          activeFiles: [
+            { path: 'ui/cocos-button.mp3', tag: 'new', tagText: '新启用 · Cocos写实', desc: 'Cocos 官方21点写实赌场包：厚实干脆的按钮点击音' },
+          ],
+          legacyFiles: [
+            { path: 'ui/confirmation_001.ogg', desc: '旧版确认音 1（已替换）' },
+            { path: 'ui/confirmation_002.ogg', desc: '旧版确认音 2（已替换）' },
+            { path: 'ui/confirmation_003.ogg', desc: '旧版确认音 3（已替换）' },
+          ],
+        },
+        {
+          id: 'ui.click',
+          title: '轻量界面点击音（Mechanical 清脆机械风）',
+          gameVolume: 0.40,
+          where: '<strong>当前触发位置：</strong><br>右侧抽屉侧边栏（<code>js/ui/panel.js</code>）：展开/收起侧边栏按钮、切换「牌局日志 / 规则说明」标签页。',
+          activeFiles: [
+            { path: 'ui/mechanical-press.mp3', tag: 'new', tagText: '新启用 · Mechanical', desc: 'Mechanical 清脆机械风：干脆利落的微动按键声' },
+          ],
+          legacyFiles: [
+            { path: 'ui/click_001.ogg', desc: '旧版点击 1（已替换）' },
+            { path: 'ui/click_002.ogg', desc: '旧版点击 2（已替换）' },
+            { path: 'ui/click_003.ogg', desc: '旧版点击 3（已替换）' },
+            { path: 'ui/click_004.ogg', desc: '旧版点击 4（已替换）' },
+          ],
+        },
+      ],
+    },
+    {
+      title: '二、牌局中央横幅与结果反馈音效（game.*）',
+      badge: { text: '已升级并启用', cls: 'badge--active' },
+      groups: [
+        {
+          id: 'game.blackjack',
+          title: 'BLACKJACK 21点天胡中央横幅音效（Mechanical 清脆机械风）',
+          gameVolume: 1.0,
+          where: '<strong>当前触发位置：</strong><br>21点中央关键提示 HUD（<code>game-callout.js</code> → <code>showBlackjack()</code>）：发牌出现自然 21 点弹出 BLACKJACK 标题时触发。',
+          activeFiles: [
+            { path: 'callouts/mechanical-reward.mp3', tag: 'new', tagText: '新启用 · Mechanical', desc: 'Mechanical 清脆机械风：大赢 / Blackjack 奖励音' },
+          ],
+          legacyFiles: [
+            { path: 'game-results/glass_001.ogg', desc: '旧版玻璃叮声 1（已替换）' },
+            { path: 'game-results/glass_002.ogg', desc: '旧版玻璃叮声 2（已替换）' },
+            { path: 'game-results/glass_003.ogg', desc: '旧版玻璃叮声 3（已替换）' },
+          ],
+        },
+        {
+          id: 'game.win',
+          title: '主角获胜反馈音（maximize_006 主题 + Mechanical 机械风）',
+          gameVolume: 1.0,
+          where: '<strong>当前触发位置：</strong><br>1. 德州扑克：主角（“您”）赢得底池时播放<br>2. 21点：主角手牌结算为赢（Win / Blackjack）时播放',
+          activeFiles: [
+            { path: 'game-results/maximize_006.ogg', tag: 'keep', tagText: '保留主力 · 006主题', desc: '原版最受欢迎的上扬胜利反馈音 (maximize_006)' },
+            { path: 'game-results/mechanical-streak.mp3', tag: 'new', tagText: '新启用 · Mechanical', desc: 'Mechanical 清脆机械风：小赢 / 连胜清脆上扬音' },
+            { path: 'game-results/mechanical-achievement.mp3', tag: 'new', tagText: '候选 · Mechanical', desc: 'Mechanical 清脆机械风：成就 / 大牌获胜音（可随时加入轮换）' },
+            { path: 'game-results/mechanical-success.mp3', tag: 'new', tagText: '候选 · Mechanical', desc: 'Mechanical 清脆机械风：干净利落的成功提示音' },
+          ],
+          legacyFiles: [
+            { path: 'game-results/maximize_001.ogg', desc: '旧版胜利音 001（已淘汰）' },
+            { path: 'game-results/maximize_003.ogg', desc: '旧版胜利音 003（已淘汰）' },
+          ],
+        },
+        {
+          id: 'game.lose',
+          title: '主角失利 / 对手赢池反馈音（minimize_006 主题 + Mechanical 机械风）',
+          gameVolume: 1.0,
+          where: '<strong>当前触发位置：</strong><br>1. 德州扑克：NPC 赢得底池（主角未赢）时播放<br>2. 21点：主角手牌结算为负（Lose）时播放',
+          activeFiles: [
+            { path: 'game-results/minimize_006.ogg', tag: 'keep', tagText: '保留主力 · 006主题', desc: '原版与 maximize_006 同套的下沉失利反馈音 (minimize_006)' },
+            { path: 'game-results/mechanical-error.mp3', tag: 'new', tagText: '新启用 · Mechanical', desc: 'Mechanical 清脆机械风：爆牌 / 失利低沉机械反馈音' },
+          ],
+          legacyFiles: [
+            { path: 'game-results/minimize_001.ogg', desc: '旧版失利音 001（已淘汰）' },
+            { path: 'game-results/minimize_003.ogg', desc: '旧版失利音 003（已淘汰）' },
+          ],
+        },
+        {
+          id: 'game.allin',
+          title: 'ALL IN 全押中央横幅音效',
+          gameVolume: 1.0,
+          where: '<strong>当前触发位置：</strong><br>中央关键提示 HUD（<code>game-callout.js</code> → <code>showAllIn(name)</code>）：任意玩家全押弹出全屏 ALL IN 横幅时触发（展示 5.2 秒）。',
+          activeFiles: [
+            { path: 'callouts/all-in-western-showdown.mp3', tag: 'keep', tagText: '当前使用 · 西部决斗', desc: '西部决斗风格全押登场音效 (MP3)' },
+          ],
+          legacyFiles: [],
+        },
+      ],
+    },
+    {
+      title: '三、已升级为 Mechanical 机械风的预留 HUD 音效（随时可绑定到静音按钮）',
+      badge: { text: 'Mechanical 机械风候选库', cls: 'badge--pack' },
+      groups: [
+        {
+          id: 'ui.select',
+          title: '档位选择 / 过牌 Check 音效',
+          gameVolume: 0.55,
+          where: '<strong>推荐绑定位置：</strong>加注/押注弹窗里的「最小 / 1/4 / 1/2 / 全下」快捷按钮，或德州的「过牌 CHECK」按钮。',
+          activeFiles: [
+            { path: 'ui/mechanical-select.mp3', tag: 'new', tagText: 'Mechanical', desc: 'Mechanical 机械风：档位/选项切换音 (select)' },
+            { path: 'ui/mechanical-check.mp3', tag: 'new', tagText: 'Mechanical', desc: 'Mechanical 机械风：专用于过牌 Check 的清脆双敲音' },
+          ],
+          legacyFiles: [
+            { path: 'ui/select_001.ogg', desc: '旧版 select_001' },
+          ],
+        },
+        {
+          id: 'ui.cancel',
+          title: '弃牌 Fold / 取消 / 关闭浮层音效',
+          gameVolume: 0.55,
+          where: '<strong>推荐绑定位置：</strong>关闭加注面板、点击押注弹窗「取消」、或点击「弃牌 FOLD」时区分于普通确认音。',
+          activeFiles: [
+            { path: 'ui/mechanical-cancel.mp3', tag: 'new', tagText: 'Mechanical', desc: 'Mechanical 机械风：弃牌 / 取消动作音 (cancel)' },
+            { path: 'ui/mechanical-back.mp3', tag: 'new', tagText: 'Mechanical', desc: 'Mechanical 机械风：返回 / 收起面板音 (back)' },
+          ],
+          legacyFiles: [
+            { path: 'ui/back_001.ogg', desc: '旧版 back_001' },
+          ],
+        },
+        {
+          id: 'ui.hover',
+          title: '按钮悬停 / 滑杆拖动音效',
+          gameVolume: 0.45,
+          where: '<strong>推荐绑定位置：</strong>鼠标掠过底部操作按钮，或拖动 3D 筹码滑杆时的机械刻度感。',
+          activeFiles: [
+            { path: 'ui/mechanical-hover.mp3', tag: 'new', tagText: 'Mechanical', desc: 'Mechanical 机械风：极短促干净的微动悬停音' },
+          ],
+          legacyFiles: [],
+        },
+      ],
+    },
+  ];
+
+  const active = new Set();
+  const lastIdxMap = new Map();
+  const contentRoot = document.querySelector('#content');
+  const GLOBAL_VOLUME = 0.7;
+
+  function stopAll() {
+    for (const audio of active) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.closestCard?.classList.remove('is-playing');
+    }
+    active.clear();
+  }
+
+  function playAudioFile(relPath, card, { pitchJitter = false, volume = 1 } = {}) {
+    const audio = new Audio(`../assets/sound/${relPath}`);
+    audio.closestCard = card;
+    audio.volume = Math.max(0, Math.min(1, volume));
+    if (pitchJitter) {
+      audio.playbackRate = 0.94 + Math.random() * 0.12;
+    }
+    active.add(audio);
+    card?.classList.add('is-playing');
+    const finish = () => {
+      active.delete(audio);
+      card?.classList.remove('is-playing');
+    };
+    audio.addEventListener('ended', finish, { once: true });
+    audio.addEventListener('error', finish, { once: true });
+    audio.play();
+    return new Promise((resolve) => {
+      audio.addEventListener('ended', resolve, { once: true });
+      audio.addEventListener('error', resolve, { once: true });
+    });
+  }
+
+  function createSoundCard(item, isLegacy = false) {
+    const card = document.createElement('div');
+    card.className = `sound ${isLegacy ? 'is-legacy' : 'is-new'}`;
+    const pillClass = item.tag === 'keep' ? 'tag-pill--keep' : (isLegacy ? 'tag-pill--old' : 'tag-pill--new');
+    const pillText = isLegacy ? '已淘汰旧版' : (item.tagText || '新启用');
+    card.innerHTML = `
+      <button type="button" class="${isLegacy ? 'secondary' : ''}">试听</button>
+      <div class="filename">
+        <span>${item.path}</span>
+        <span class="tag-pill ${pillClass}">${pillText}</span>
+      </div>
+      <div class="desc">${item.desc}</div>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      playAudioFile(item.path, card, { pitchJitter: false, volume: 0.85 });
+    });
+    return card;
+  }
+
+  for (const cat of categories) {
+    const catHeader = document.createElement('div');
+    catHeader.className = 'category-header';
+    catHeader.innerHTML = `
+      <h2>${cat.title}</h2>
+      <span class="badge ${cat.badge.cls}">${cat.badge.text}</span>
+    `;
+    contentRoot.appendChild(catHeader);
+
+    for (const group of cat.groups) {
+      const section = document.createElement('section');
+      section.className = 'sound-group';
+      section.innerHTML = `
+        <div class="group-top">
+          <h3 class="group-title">${group.title} <code>${group.id}</code></h3>
+          <div class="toolbar" style="margin-top:0">
+            <button type="button" class="sim-btn" data-sim-game>🎲 模拟游戏随机触发 (音量×${group.gameVolume})</button>
+            <button type="button" data-play-group>▶ 顺序试听当前启用组 (${group.activeFiles.length})</button>
+          </div>
+        </div>
+        <div class="where-box">${group.where}</div>
+        <div class="sub-label">当前启用 / 候选音效：</div>
+        <div class="grid active-grid"></div>
+        ${group.legacyFiles?.length ? '<div class="sub-label">已替换的旧版音效（留存对比）：</div><div class="grid legacy-grid"></div>' : ''}
+      `;
+
+      const activeGrid = section.querySelector('.active-grid');
+      group.activeFiles.forEach((item) => {
+        activeGrid.appendChild(createSoundCard(item, false));
+      });
+
+      if (group.legacyFiles?.length) {
+        const legacyGrid = section.querySelector('.legacy-grid');
+        group.legacyFiles.forEach((item) => {
+          legacyGrid.appendChild(createSoundCard(item, true));
+        });
+      }
+
+      section.querySelector('[data-sim-game]').addEventListener('click', () => {
+        const cards = [...activeGrid.querySelectorAll('.sound')];
+        let idx = Math.floor(Math.random() * group.activeFiles.length);
+        if (group.activeFiles.length > 1 && idx === lastIdxMap.get(group.id)) {
+          idx = (idx + 1) % group.activeFiles.length;
+        }
+        lastIdxMap.set(group.id, idx);
+        playAudioFile(group.activeFiles[idx].path, cards[idx], {
+          pitchJitter: true,
+          volume: GLOBAL_VOLUME * group.gameVolume,
+        });
+      });
+
+      section.querySelector('[data-play-group]').addEventListener('click', async () => {
+        stopAll();
+        const cards = [...activeGrid.querySelectorAll('.sound')];
+        for (let i = 0; i < group.activeFiles.length; i += 1) {
+          await playAudioFile(group.activeFiles[i].path, cards[i], { pitchJitter: false, volume: 0.85 });
+          await new Promise((r) => setTimeout(r, 160));
+        }
+      });
+
+      contentRoot.appendChild(section);
+    }
+  }
+
+  document.querySelector('#stop-all').addEventListener('click', stopAll);
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "id": "template",
+  "name": "角色名",
+  "enabled": false,
+  "assets": {
+    "avatar": "images/avatar.webp",
+    "portrait": "images/portrait.png",
+    "fullBody": "images/full.png"
+  },
+  "voice": {
+    "enabled": false,
+    "actions": {
+      "chi": "voice/actions/chi.mp3",
+      "pon": "voice/actions/pon.mp3",
+      "kan": "voice/actions/kan.mp3",
+      "riichi": "voice/actions/riichi.mp3",
+      "double-riichi": "voice/actions/double-riichi.mp3",
+      "ron": "voice/actions/ron.mp3",
+      "tsumo": "voice/actions/tsumo.mp3"
+    },
+    "fanDir": "voice/fan",
+    "gameEndDir": "voice/gameend"
+  },
+  "ai": {
+    "style": "balanced"
+  }
+}

@@ -1,0 +1,2066 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>大镖客 & Organic 音效交互选配工作台（29 槽位 · AI 实时可见）</title>
+  <link rel="stylesheet" href="../css/fonts.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: rgba(6, 7, 7, .9);
+      --ink-soft: rgba(16, 18, 18, .88);
+      --chalk: #f7f4e9;
+      --stone: #dedbd0;
+      --ash: #96948c;
+      --charcoal: #3d3a35;
+      --crimson: #be473b;
+      --forest: #379159;
+      font-family: "FZFW Zhu", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(45, 76, 58, .26) 0%, rgba(10, 13, 12, .98) 68%),
+        #090b0a;
+      color: var(--chalk);
+      padding: 20px 20px 96px;
+    }
+
+    .app {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+    }
+
+    /* ─── 顶部横幅与保存状态栏 ─── */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: var(--ink);
+      border-left: 4px solid var(--crimson);
+      margin-bottom: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .55);
+    }
+
+    .top-bar__title {
+      margin: 0 0 6px;
+      font-size: 25px;
+      font-weight: 400;
+      letter-spacing: .05em;
+    }
+
+    .top-bar__desc {
+      margin: 0;
+      font: 500 13px/1.6 "Microsoft YaHei", sans-serif;
+      color: var(--stone);
+      opacity: .9;
+    }
+
+    .top-bar__desc code {
+      color: #fff;
+      background: rgba(255, 255, 255, .1);
+      padding: 2px 6px;
+    }
+
+    .top-bar__right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .save-badge {
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, .05);
+      border-left: 3px solid var(--ash);
+      font: 600 12px/1.35 "Microsoft YaHei", sans-serif;
+      color: var(--stone);
+    }
+
+    .save-badge.is-ok {
+      border-left-color: var(--forest);
+      color: #a6f3bf;
+      background: rgba(55, 145, 89, .14);
+    }
+
+    .save-badge.is-warn {
+      border-left-color: var(--crimson);
+      color: #f7c7c2;
+      background: rgba(190, 71, 59, .16);
+    }
+
+    /* ─── 通用按钮 ─── */
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border: 0;
+      background: var(--charcoal);
+      color: var(--chalk);
+      font: 400 15px/1 "FZFW Zhu", "Microsoft YaHei", sans-serif;
+      letter-spacing: .06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      clip-path: polygon(
+        2px 0, calc(100% - 2px) 0,
+        100% 22%, calc(100% - 2px) 80%, calc(100% - 3px) 100%,
+        2px 100%, 0 78%, 2px 20%
+      );
+      transition: background .12s ease, transform .08s ease, color .12s ease;
+    }
+
+    .btn:hover {
+      background: #524e47;
+      color: #fff;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn--crimson {
+      background: var(--crimson);
+    }
+
+    .btn--crimson:hover {
+      background: #d45346;
+    }
+
+    .btn--forest {
+      background: #2b7548;
+    }
+
+    .btn--forest:hover {
+      background: var(--forest);
+    }
+
+    .btn--sm {
+      height: 30px;
+      padding: 0 10px;
+      font: 600 12px/1 "Microsoft YaHei", sans-serif;
+      letter-spacing: .02em;
+    }
+
+    /* ─── 双栏工作台布局 ─── */
+    .workbench {
+      display: grid;
+      grid-template-columns: 445px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ─── 左栏：29 个游戏音效槽位配置表（吸顶滚动） ─── */
+    .slots-panel {
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 110px);
+      display: flex;
+      flex-direction: column;
+      background: var(--ink);
+      border: 1px solid rgba(222, 219, 208, .15);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .5);
+    }
+
+    .slots-panel__head {
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, .03);
+      border-bottom: 1px solid rgba(222, 219, 208, .12);
+    }
+
+    .slots-panel__title {
+      margin: 0 0 4px;
+      font-size: 19px;
+      font-weight: 400;
+      letter-spacing: .05em;
+    }
+
+    .slots-panel__hint {
+      margin: 0;
+      font: 500 12px/1.45 "Microsoft YaHei", sans-serif;
+      color: var(--ash);
+    }
+
+    .slots-panel__active-banner {
+      margin-top: 9px;
+      padding: 7px 10px;
+      background: rgba(190, 71, 59, .18);
+      border-left: 3px solid var(--crimson);
+      font: 600 12px/1.35 "Microsoft YaHei", sans-serif;
+      color: #f7dbd7;
+    }
+
+    .slots-list {
+      overflow-y: auto;
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slots-list::-webkit-scrollbar {
+      width: 5px;
+    }
+    .slots-list::-webkit-scrollbar-thumb {
+      background: rgba(222, 219, 208, .22);
+    }
+
+    .slot-item {
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, .03);
+      border-left: 3px solid var(--charcoal);
+      cursor: pointer;
+      transition: background .12s ease, border-color .12s ease;
+    }
+
+    .slot-item.is-new {
+      border-left-color: #379159;
+    }
+
+    .slot-item:hover {
+      background: rgba(255, 255, 255, .06);
+    }
+
+    .slot-item.is-active {
+      background: rgba(190, 71, 59, .13);
+      border-left-color: var(--crimson);
+      outline: 1px solid rgba(190, 71, 59, .38);
+    }
+
+    .slot-item__row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .slot-item__name {
+      font-size: 15px;
+      color: var(--chalk);
+      letter-spacing: .03em;
+    }
+
+    .slot-item__key {
+      font: 700 11px/1 "Octin Sports", monospace;
+      color: var(--ash);
+      letter-spacing: .06em;
+    }
+
+    .slot-item__current {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font: 600 12px/1.35 "Microsoft YaHei", sans-serif;
+      color: #b7e8c6;
+      margin-bottom: 6px;
+    }
+
+    .slot-item__current.is-empty {
+      color: var(--ash);
+    }
+
+    .slot-item__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(222, 219, 208, .1);
+      font: 500 11px/1 "Microsoft YaHei", sans-serif;
+      color: var(--stone);
+    }
+
+    .slot-item__controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .slot-item__controls input[type="range"] {
+      width: 64px;
+      accent-color: var(--crimson);
+      cursor: pointer;
+    }
+
+    .slot-item__note {
+      width: 100%;
+      margin-top: 6px;
+      padding: 5px 8px;
+      background: rgba(0, 0, 0, .42);
+      border: 1px solid rgba(222, 219, 208, .14);
+      color: var(--chalk);
+      font: 500 12px/1.3 "Microsoft YaHei", sans-serif;
+    }
+
+    .slot-item__note::placeholder {
+      color: rgba(222, 219, 208, .35);
+    }
+
+    /* ─── 右栏：音效库与筛选工具条 ─── */
+    .library-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--ink);
+      border: 1px solid rgba(222, 219, 208, .14);
+      margin-bottom: 16px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-tab {
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid rgba(222, 219, 208, .18);
+      background: rgba(255, 255, 255, .03);
+      color: var(--stone);
+      font: 600 12px/1 "Microsoft YaHei", sans-serif;
+      cursor: pointer;
+    }
+
+    .filter-tab.is-on {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #fff;
+    }
+
+    .cat-section {
+      margin-bottom: 24px;
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid rgba(222, 219, 208, .14);
+    }
+
+    .cat-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: .04em;
+    }
+
+    .cat-count {
+      font: 700 12px/1 "Octin Sports", monospace;
+      color: var(--ash);
+      letter-spacing: .08em;
+    }
+
+    .sound-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+      gap: 11px;
+    }
+
+    .sound-card {
+      padding: 13px 15px;
+      background: var(--ink);
+      border-left: 3px solid var(--charcoal);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background .12s ease, border-color .12s ease;
+    }
+
+    .sound-card.is-playing {
+      border-left-color: var(--crimson);
+      background: rgba(34, 17, 15, .94);
+    }
+
+    .sound-card.tag-like {
+      border-left-color: var(--forest);
+    }
+
+    .sound-card.tag-dislike {
+      opacity: .52;
+    }
+
+    .sound-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sound-card__id-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sound-card__num {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      background: var(--charcoal);
+      color: var(--chalk);
+      font: 700 12px/1.2 "Octin Sports", monospace;
+      letter-spacing: .06em;
+    }
+
+    .sound-card.is-playing .sound-card__num {
+      background: var(--crimson);
+    }
+
+    .sound-card__title {
+      font-size: 17px;
+      color: var(--chalk);
+      letter-spacing: .03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sound-card__dur {
+      flex: 0 0 auto;
+      font: 700 11px/1 "Octin Sports", monospace;
+      color: var(--ash);
+    }
+
+    .sound-card__meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font: 500 12.5px/1.5 "Microsoft YaHei", sans-serif;
+    }
+
+    .sound-card__desc {
+      color: var(--stone);
+    }
+
+    .sound-card__origin {
+      color: var(--ash);
+      font-size: 12px;
+    }
+
+    .sound-card__fit {
+      align-self: flex-start;
+      padding: 2px 7px;
+      background: rgba(190, 71, 59, .15);
+      border-left: 2px solid var(--crimson);
+      color: #f2d0cb;
+      font: 600 11.5px/1.35 "Microsoft YaHei", sans-serif;
+    }
+
+    .sound-card__used-by {
+      font: 600 11.5px/1.35 "Microsoft YaHei", sans-serif;
+      color: #9ef0b8;
+      min-height: 16px;
+    }
+
+    .sound-card__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(222, 219, 208, .08);
+    }
+
+    .assign-select {
+      height: 30px;
+      max-width: 155px;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(222, 219, 208, .18);
+      color: var(--stone);
+      font: 500 11.5px/1 "Microsoft YaHei", sans-serif;
+      padding: 0 6px;
+      cursor: pointer;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tag-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tag-btn {
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid rgba(222, 219, 208, .16);
+      background: transparent;
+      color: var(--ash);
+      font: 500 11px/1 "Microsoft YaHei", sans-serif;
+      cursor: pointer;
+    }
+
+    .tag-btn.is-on-like {
+      background: rgba(55, 145, 89, .24);
+      border-color: var(--forest);
+      color: #a9f5c1;
+    }
+
+    .tag-btn.is-on-maybe {
+      background: rgba(212, 162, 76, .22);
+      border-color: #c8963e;
+      color: #f5dca8;
+    }
+
+    .tag-btn.is-on-dislike {
+      background: rgba(190, 71, 59, .22);
+      border-color: var(--crimson);
+      color: #f3b8b2;
+    }
+
+    .sound-note-input {
+      flex: 1 1 120px;
+      height: 24px;
+      padding: 0 7px;
+      background: rgba(0, 0, 0, .38);
+      border: 1px solid rgba(222, 219, 208, .14);
+      color: var(--chalk);
+      font: 500 11.5px/1 "Microsoft YaHei", sans-serif;
+    }
+
+    .sound-note-input::placeholder {
+      color: rgba(222, 219, 208, .32);
+    }
+
+    /* ─── 底部固定保存栏 ─── */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: rgba(6, 7, 7, .96);
+      border-top: 2px solid var(--charcoal);
+      padding: 10px 22px;
+      box-shadow: 0 -10px 28px rgba(0, 0, 0, .7);
+    }
+
+    .bottom-dock__inner {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .global-note {
+      flex: 1 1 360px;
+      height: 34px;
+      padding: 0 12px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(222, 219, 208, .2);
+      color: var(--chalk);
+      font: 500 13px/1 "Microsoft YaHei", sans-serif;
+    }
+
+    .global-note::placeholder {
+      color: rgba(222, 219, 208, .4);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div>
+        <h1 class="top-bar__title">大镖客 & Organic 音效 · 26 槽位选配工作台</h1>
+        <p class="top-bar__desc">
+          左栏包含 <strong>前 18 格 + 19~23 牌局节奏格 + 24~26 21点专属按钮格（取消押注、押保险注、拒绝保险）</strong>。<br>
+          右栏已加入 <strong>Organic 原木实体风扑克与筹码全套</strong> + <strong>Cocos 写实发牌筹码</strong> + <strong>现有内置扑克筹码音效</strong>，点顶部的筛选标签可一键直达！
+        </p>
+      </div>
+      <div class="top-bar__right">
+        <div class="save-badge" id="save-status">状态：正在同步已保存配置...</div>
+        <button class="btn btn--forest" type="button" id="btn-save-top">💾 保存配置（让 AI 直接看到）</button>
+      </div>
+    </header>
+
+    <div class="workbench">
+      <!-- 左栏：26 个游戏音效槽位 -->
+      <aside class="slots-panel">
+        <div class="slots-panel__head">
+          <h2 class="slots-panel__title">一、 我们赌桌的 26 个音效格子</h2>
+          <p class="slots-panel__hint">绿边为新增的 19~26 号格子；点击任意一行即可从右侧为它选声音</p>
+          <div class="slots-panel__active-banner" id="active-slot-banner">
+            正在为：【19. 下一局开始 / 新牌局开局】挑音效
+          </div>
+        </div>
+        <div class="slots-list" id="slots-list"></div>
+      </aside>
+
+      <!-- 右栏：全量候选音效 -->
+      <main>
+        <div class="library-toolbar">
+          <div class="filter-tabs" id="filter-tabs">
+            <button class="filter-tab is-on" type="button" data-filter="all">全部音效 (72)</button>
+            <button class="filter-tab" type="button" data-filter="organic">只看 Organic 木质 + 扑克筹码 (25)</button>
+            <button class="filter-tab" type="button" data-filter="rdr2">只看大镖客 Mod 包 (33)</button>
+            <button class="filter-tab" type="button" data-filter="current">只看现有内置 UI 音效 (14)</button>
+            <button class="filter-tab" type="button" data-filter="used">只看已选入格子的</button>
+            <button class="filter-tab" type="button" data-filter="like">只看 👍 好听保留</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn btn--sm" type="button" id="btn-stop">■ 停止播放</button>
+          </div>
+        </div>
+
+        <div id="catalog-container"></div>
+      </main>
+    </div>
+  </div>
+
+  <footer class="bottom-dock">
+    <div class="bottom-dock__inner">
+      <input
+        id="global-note-input"
+        class="global-note"
+        type="text"
+        placeholder="给 AI 的总体留言（比如：扑克发牌可以多个变体轮换 / 某个槽位还想换...）"
+      />
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="btn btn--forest" type="button" id="btn-save-bottom">💾 保存我的选择（写入 音效配装选择.json）</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const RAW_BASE = location.protocol === 'file:' ? '../../素材/Audio/' : '/raw-audio/';
+    const CURRENT_BASE = '../assets/sound/';
+    const API_URLS = [
+      '/api/sound-picks',
+      'http://127.0.0.1:8890/api/sound-picks',
+    ];
+    const STORAGE_KEY = 'casino2d_rdr2_sound_workbench_v4';
+
+    // ─── 1. 我们游戏里的 26 个真实音效槽位定义 ───
+    const GAME_SLOTS = [
+      {
+        key: 'nav.switch',
+        name: '1. 左上角：切换游戏玩法（21点 / 德州 / 麻将）',
+        defaultSound: '#22',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'nav.sound',
+        name: '2. 左上角：开关静音按钮',
+        defaultSound: '#06',
+        defaultVol: 0.7,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'nav.settings',
+        name: '3. 左上角：打开/关闭设置按钮',
+        defaultSound: '#32',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'chat.send',
+        name: '4. 右下角聊天：点击红色「发送 ↵」或回车',
+        defaultSound: '现有#03',
+        defaultVol: 0.8,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.hover',
+        name: '6. 通用：鼠标悬停在操作按钮上',
+        defaultSound: '#03',
+        defaultVol: 0.45,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.click',
+        name: '7. 普通按钮：过牌 Check / 要牌 Hit / 停牌 Stand',
+        defaultSound: '#01',
+        defaultVol: 0.8,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.confirm',
+        name: '8. 确认下注：跟注 Call / 下注 Bet / 21点发牌 Deal',
+        defaultSound: '写实#02',
+        defaultVol: 0.5,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.raiseConfirm',
+        name: '9. 强力进攻：点击红色「加注 RAISE」拍下筹码',
+        defaultSound: '#14',
+        defaultVol: 0.85,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.cancel',
+        name: '10. 放弃/退回：弃牌 Fold / 取消下注 / 收起面板',
+        defaultSound: '#15',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.RaiserOpen',
+        name: '11. 德州加注：展开加注抽屉面板',
+        defaultSound: '#04',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.presetSelect',
+        name: '12. 德州加注：点击 MIN / POT / MAX 快捷倍率',
+        defaultSound: '#18',
+        defaultVol: 0.7,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'ui.sliderTick',
+        name: '13. 德州加注：拖动加注滑杆时的连续刻度声',
+        defaultSound: '#03',
+        defaultVol: 0.5,
+        defaultRate: 1.05,
+      },
+      {
+        key: 'ui.blocked',
+        name: '14. 受阻提示：筹码不足或当前不可点击',
+        defaultSound: '现有#08',
+        defaultVol: 0.7,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'callout.allIn',
+        name: '15. 全下宣示：玩家或对手 ALL-IN 决战时刻',
+        defaultSound: '现有#09',
+        defaultVol: 0.9,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'game.win',
+        name: '16. 牌局结算：普通赢牌（Victory）',
+        defaultSound: '#23',
+        defaultVol: 0.85,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'game.bigWin',
+        name: '17. 牌局结算：大牌暴击（Blackjack / 同花顺）',
+        defaultSound: '#25',
+        defaultVol: 0.9,
+        defaultRate: 1.0,
+      },
+      {
+        key: 'game.lose',
+        name: '18. 牌局结算：普通输牌（Lose）',
+        defaultSound: '#24',
+        defaultVol: 0.85,
+        defaultRate: 1.0,
+      },
+      // ─── 以下为本次新增的 19 ~ 23 格子 ───
+      {
+        key: 'round.next',
+        name: '19. 【新增】下一局开始 / 新牌局开局',
+        defaultSound: '#11',
+        defaultVol: 0.8,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'round.yourTurn',
+        name: '20. 【新增】轮到玩家操作提醒（Your Turn）',
+        defaultSound: '#11',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'game.bust',
+        name: '21. 【新增】21点专属：要牌当场爆牌（Bust!）',
+        defaultSound: '#26',
+        defaultVol: 0.85,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'game.bankrupt',
+        name: '22. 【新增】筹码输光破产 / 清台惨败（Bankrupt）',
+        defaultSound: '#30',
+        defaultVol: 0.9,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'holdem.winnerPayout',
+        name: '23. 【新增】德州结算面板：赢家加钱入账音效',
+        defaultSound: '#09',
+        defaultVol: 0.8,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'blackjack.betCancel',
+        name: '24. 【21点专属】押注面板：点击「取消」',
+        defaultSound: '#02',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'blackjack.insuranceAccept',
+        name: '25. 【21点专属】保险阶段：押保险注 / 等额赔付',
+        defaultSound: '#13',
+        defaultVol: 0.8,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+      {
+        key: 'blackjack.insuranceDecline',
+        name: '26. 【21点专属】保险阶段：点击「拒绝」保险',
+        defaultSound: '#33',
+        defaultVol: 0.75,
+        defaultRate: 1.0,
+        isNew: true,
+      },
+    ];
+
+    // ─── 2. 全量音效库（含 Organic 原木扑克/筹码 + Cocos 写实 + 现有扑克筹码 + 大镖客 33 个） ───
+    const SOUND_GROUPS = [
+      {
+        title: '★ 新增精选：Organic 原木实体风 · 扑克、筹码与赢家加钱（16 个）',
+        source: 'organic',
+        items: [
+          {
+            id: 'Organic#01',
+            title: 'Organic 发牌滑出 (swipe)',
+            path: '新建文件夹/organic/swipe.mp3',
+            base: 'raw',
+            desc: '听感：温润厚实的纸牌从牌靴擦过呢绒桌面的滑出声，不飘不刺耳。',
+            origin: '位置：素材/Audio/新建文件夹/organic/swipe.mp3',
+            fit: '极力推荐：25. 扑克牌：发牌滑出音效',
+          },
+          {
+            id: 'Organic#02',
+            title: 'Organic 落牌定牌 (snap)',
+            path: '新建文件夹/organic/snap.mp3',
+            base: 'raw',
+            desc: '听感：纸牌啪地贴合在木质绒布牌桌上的脆韧落定声，质感极佳。',
+            origin: '位置：素材/Audio/新建文件夹/organic/snap.mp3',
+            fit: '极力推荐：26. 扑克牌：落牌定牌 / 翻开牌面',
+          },
+          {
+            id: 'Organic#03',
+            title: 'Organic 理牌/洗牌 (reorder)',
+            path: '新建文件夹/organic/reorder.mp3',
+            base: 'raw',
+            desc: '听感：多张扑克牌快速交错整理的原木纸张摩擦声。',
+            origin: '位置：素材/Audio/新建文件夹/organic/reorder.mp3',
+            fit: '极力推荐：27. 扑克牌：洗牌 / 理牌音效',
+          },
+          {
+            id: 'Organic#04',
+            title: 'Organic 下注筹码落桌 (purchase)',
+            path: '新建文件夹/organic/purchase.mp3',
+            base: 'raw',
+            desc: '听感：厚重温润的粘土/木质筹码磕在桌面上的声音，很有高档私局分量。',
+            origin: '位置：素材/Audio/新建文件夹/organic/purchase.mp3',
+            fit: '极力推荐：28. 筹码：普通下注落桌 / 8. 确认下注',
+          },
+          {
+            id: 'Organic#05',
+            title: 'Organic 加注收池/赢家结账 (checkout)',
+            path: '新建文件夹/organic/checkout.mp3',
+            base: 'raw',
+            desc: '听感：一摞筹码哗啦推入底池或赢家收钱入袋的饱满质感声！',
+            origin: '位置：素材/Audio/新建文件夹/organic/checkout.mp3',
+            fit: '极力推荐：23. 德州结算面板赢家加钱 / 29. 大额推池收底池',
+          },
+          {
+            id: 'Organic#06',
+            title: 'Organic 退回/平局分筹码 (refund)',
+            path: '新建文件夹/organic/refund.mp3',
+            base: 'raw',
+            desc: '听感：轻巧往回拨动筹码的声音。',
+            origin: '位置：素材/Audio/新建文件夹/organic/refund.mp3',
+            fit: '适合：平局退回筹码 / 取消下注退筹码',
+          },
+          {
+            id: 'Organic#07',
+            title: 'Organic 添一枚筹码 (add-to-cart)',
+            path: '新建文件夹/organic/add-to-cart.mp3',
+            base: 'raw',
+            desc: '听感：单颗筹码轻巧叠加上去的清脆叩击声。',
+            origin: '位置：素材/Audio/新建文件夹/organic/add-to-cart.mp3',
+            fit: '适合：28. 单枚筹码下注 / 点击筹码面额',
+          },
+          {
+            id: 'Organic#08',
+            title: 'Organic 抓起筹码 (drag-start)',
+            path: '新建文件夹/organic/drag-start.mp3',
+            base: 'raw',
+            desc: '听感：手指从桌面拈起筹码的微弱木质摩擦音。',
+            origin: '位置：素材/Audio/新建文件夹/organic/drag-start.mp3',
+            fit: '适合：20. 轮到玩家提醒 / 拿起筹码',
+          },
+          {
+            id: 'Organic#09',
+            title: 'Organic 筹码沉稳落定 (drop)',
+            path: '新建文件夹/organic/drop.mp3',
+            base: 'raw',
+            desc: '听感：沉甸甸的一颗重筹码落在桌心。',
+            origin: '位置：素材/Audio/新建文件夹/organic/drop.mp3',
+            fit: '适合：28. 筹码下注落桌 / 8. 确认下注',
+          },
+          {
+            id: 'Organic#10',
+            title: 'Organic 赢家加钱跳字音 (bonus)',
+            path: '新建文件夹/organic/bonus.mp3',
+            base: 'raw',
+            desc: '听感：温润木琴/原木共鸣的加分入账声，不俗气、无电子味。',
+            origin: '位置：素材/Audio/新建文件夹/organic/bonus.mp3',
+            fit: '极力推荐：23. 德州结算面板：赢家加钱入账音效',
+          },
+          {
+            id: 'Organic#11',
+            title: 'Organic 丰厚奖金入袋 (reward)',
+            path: '新建文件夹/organic/reward.mp3',
+            base: 'raw',
+            desc: '听感：比 bonus 更丰满一档的赢家收钱正反馈音。',
+            origin: '位置：素材/Audio/新建文件夹/organic/reward.mp3',
+            fit: '极力推荐：23. 德州结算面板：赢家加钱入账音效',
+          },
+          {
+            id: 'Organic#12',
+            title: 'Organic 连胜/小赢入账 (streak)',
+            path: '新建文件夹/organic/streak.mp3',
+            base: 'raw',
+            desc: '听感：干净利落的上扬木质和弦。',
+            origin: '位置：素材/Audio/新建文件夹/organic/streak.mp3',
+            fit: '适合：23. 赢家加钱 / 20. 轮到玩家操作提醒',
+          },
+          {
+            id: 'Organic#13',
+            title: 'Organic 锁定全下 (lock)',
+            path: '新建文件夹/organic/lock.mp3',
+            base: 'raw',
+            desc: '听感：木栓咔哒锁死的扎实声音。',
+            origin: '位置：素材/Audio/新建文件夹/organic/lock.mp3',
+            fit: '适合：20. 轮到玩家提醒 / 锁定赌注',
+          },
+          {
+            id: 'Organic#14',
+            title: 'Organic 原木过牌敲桌 (check)',
+            path: '新建文件夹/organic/check.mp3',
+            base: 'raw',
+            desc: '听感：指关节轻敲木质牌桌两下的「过牌 Check」质感。',
+            origin: '位置：素材/Audio/新建文件夹/organic/check.mp3',
+            fit: '适合：7. 普通按钮（过牌 Check）或 20. 轮到玩家提醒',
+          },
+          {
+            id: 'Organic#15',
+            title: 'Organic 爆牌/失误沉闷音 (error)',
+            path: '新建文件夹/organic/error.mp3',
+            base: 'raw',
+            desc: '听感：短促低沉的原木闷响，表示爆牌或失利。',
+            origin: '位置：素材/Audio/新建文件夹/organic/error.mp3',
+            fit: '适合：21. 21点当场爆牌（Bust!）',
+          },
+          {
+            id: 'Organic#16',
+            title: 'Organic 警告轻震 (warning)',
+            path: '新建文件夹/organic/warning.mp3',
+            base: 'raw',
+            desc: '听感：双连音木质警醒声。',
+            origin: '位置：素材/Audio/新建文件夹/organic/warning.mp3',
+            fit: '适合：20. 轮到玩家操作提醒 / 24. 后续通用提示弹窗',
+          },
+        ],
+      },
+      {
+        title: '★ 新增对照：Cocos 写实赌场 & 项目现有扑克/筹码音效（9 个）',
+        source: 'organic',
+        items: [
+          {
+            id: '写实#01',
+            title: 'Cocos 写实发牌声 (card_deal)',
+            path: '新建文件夹/cocos_blackjack_real/card_deal.mp3',
+            base: 'raw',
+            desc: '听感：真实录制的单张扑克快速抽出声，干脆响亮。',
+            origin: '位置：素材/Audio/新建文件夹/cocos_blackjack_real/card_deal.mp3',
+            fit: '适合：25. 扑克牌：发牌滑出音效',
+          },
+          {
+            id: '写实#02',
+            title: 'Cocos 写实下筹码声 (chips_place)',
+            path: '新建文件夹/cocos_blackjack_real/chips_place.mp3',
+            base: 'raw',
+            desc: '听感：真实陶瓷筹码清脆碰撞落桌声。',
+            origin: '位置：素材/Audio/新建文件夹/cocos_blackjack_real/chips_place.mp3',
+            fit: '适合：28. 筹码下注落桌 / 29. 大额推池',
+          },
+          {
+            id: '写实#03',
+            title: 'Cocos 写实爆牌失败 (fail)',
+            path: '新建文件夹/cocos_blackjack_real/fail.mp3',
+            base: 'raw',
+            desc: '听感：21点写实包的爆牌失利音效。',
+            origin: '位置：素材/Audio/新建文件夹/cocos_blackjack_real/fail.mp3',
+            fit: '适合：21. 21点专属：当场爆牌（Bust!）',
+          },
+          {
+            id: '内置牌#01',
+            title: '现有发牌滑出 (card-slide-1~4)',
+            path: 'cards/card-slide-1.ogg',
+            base: 'current',
+            desc: '听感：当前项目正在使用的发牌滑出声（共4个变体自动轮换）。',
+            origin: '现有路径：assets/sound/cards/card-slide-1.ogg',
+            fit: '当前用于：25. 扑克牌发牌滑出',
+          },
+          {
+            id: '内置牌#02',
+            title: '现有落牌贴桌 (card-place-1~4)',
+            path: 'cards/card-place-1.ogg',
+            base: 'current',
+            desc: '听感：当前项目正在使用的落牌声（共4个变体自动轮换）。',
+            origin: '现有路径：assets/sound/cards/card-place-1.ogg',
+            fit: '当前用于：26. 扑克牌落牌定牌',
+          },
+          {
+            id: '内置牌#03',
+            title: '现有洗牌声 (card-shuffle)',
+            path: 'cards/card-shuffle.ogg',
+            base: 'current',
+            desc: '听感：当前项目内置的整副扑克交错洗牌声。',
+            origin: '现有路径：assets/sound/cards/card-shuffle.ogg',
+            fit: '当前用于：27. 扑克牌洗牌音效',
+          },
+          {
+            id: '内置筹码#01',
+            title: '现有单枚筹码落桌 (chip-lay-3)',
+            path: 'chips/chip-lay-3.ogg',
+            base: 'current',
+            desc: '听感：当前项目内置的单枚筹码落桌声。',
+            origin: '现有路径：assets/sound/chips/chip-lay-3.ogg',
+            fit: '当前用于：28. 单枚筹码落桌',
+          },
+          {
+            id: '内置筹码#02',
+            title: '现有多枚筹码叠放 (chip-lay-2)',
+            path: 'chips/chip-lay-2.ogg',
+            base: 'current',
+            desc: '听感：当前项目内置的多枚筹码碰撞声。',
+            origin: '现有路径：assets/sound/chips/chip-lay-2.ogg',
+            fit: '当前用于：29. 多枚筹码推池',
+          },
+          {
+            id: '内置筹码#03',
+            title: '现有抓摞筹码哗啦声 (chips-handle-1~6)',
+            path: 'chips/chips-handle-1.ogg',
+            base: 'current',
+            desc: '听感：抓起一大把筹码碰撞的哗啦声（共6个变体）。',
+            origin: '现有路径：assets/sound/chips/chips-handle-1.ogg',
+            fit: '适合：23. 德州赢家加钱收池 / 29. 大额推池',
+          },
+        ],
+      },
+      {
+        title: 'A. 大镖客 · 菜单与按键核心交互（7 个）',
+        source: 'rdr2',
+        items: [
+          {
+            id: '#01',
+            title: '菜单确认声（厚木块+墨印敲击）',
+            path: 'sound/fx/UI/menu/ui_menu_ok.wav',
+            base: 'raw',
+            desc: '听感：低频扎实、像手指重按老式木桌机关或盖下木章，短促有力、不刺耳。',
+            origin: '原包位置：ui_menu_ok.wav（大镖客主菜单点击「确定/接受」的原版音）',
+            fit: '极力推荐：7. 普通按钮（过牌/要牌/停牌）或 8. 确认下注',
+          },
+          {
+            id: '#02',
+            title: '菜单取消/退回声（低沉回弹）',
+            path: 'sound/fx/UI/menu/ui_menu_cancel.wav',
+            base: 'raw',
+            desc: '听感：音调往下沉的两段式短促木栓回落声，天然带有“收手、放弃、关上”的心理暗示。',
+            origin: '原包位置：ui_menu_cancel.wav（大镖客按 Esc/返回键退回上一层的原版音）',
+            fit: '极力推荐：10. 弃牌 Fold / 取消下注 / 收起加注面板',
+          },
+          {
+            id: '#03',
+            title: '焦点移动声（极轻纸片/拨片擦过）',
+            path: 'sound/fx/UI/menu/ui_menu_focus.wav',
+            base: 'raw',
+            desc: '听感：非常短促轻柔的干摩擦声，哪怕一秒钟连响十几次也完全不会吵耳朵。',
+            origin: '原包位置：ui_menu_focus.wav（大镖客上下移动菜单高亮条时的游标音）',
+            fit: '极力推荐：6. 鼠标悬停按钮 / 13. 拖动加注滑杆刻度声',
+          },
+          {
+            id: '#04',
+            title: '左右翻页声（厚账本翻页/皮革摩擦）',
+            path: 'sound/fx/UI/menu/ui_menu_prevnext.wav',
+            base: 'raw',
+            desc: '听感：像翻开杂货店惠勒劳森目录账本的一页，带真实的纸张与皮革滑动质感。',
+            origin: '原包位置：ui_menu_prevnext.wav（大镖客 Q/E 左右切换菜单大页签）',
+            fit: '极力推荐：1. 左上角切换游戏玩法 / 11. 展开加注抽屉',
+          },
+          {
+            id: '#05',
+            title: '列表游标轻点（微脆拨片声）',
+            path: 'sound/fx/UI/pipboy/ui_pipboy_highlight.wav',
+            base: 'raw',
+            desc: '听感：比 #03 稍微亮一点点的微弱咔哒声，干脆利落。',
+            origin: '原包位置：ui_pipboy_highlight.wav（背包物品栏游标移动）',
+            fit: '适合：6. 按钮悬停 / 12. 快捷倍率按钮点击',
+          },
+          {
+            id: '#06',
+            title: '子页签卡位切换（机械拨杆咔哒）',
+            path: 'sound/fx/UI/pipboy/ui_pipboy_tab.wav',
+            base: 'raw',
+            desc: '听感：中频清晰的单次机械卡扣到位声，手感很像拨动老式相机或怀表按钮。',
+            origin: '原包位置：ui_pipboy_tab.wav（切换子分类页签）',
+            fit: '极力推荐：2. 开关静音按钮 / 3. 设置按钮 / 切换筹码面额',
+          },
+          {
+            id: '#07',
+            title: '功能模块切换（浑厚金属卡位）',
+            path: 'sound/fx/UI/pipboy/ui_pipboy_mode.wav',
+            base: 'raw',
+            desc: '听感：比 #06 更厚重一点的机械旋钮/卡匣打开声。',
+            origin: '原包位置：ui_pipboy_mode.wav（打开大面板或切换模式）',
+            fit: '极力推荐：20. 轮到玩家操作提醒 / 24. 后续通用提示弹窗',
+          },
+        ],
+      },
+      {
+        title: 'B. 大镖客 · 弹窗、消息与阶段印章（6 个）',
+        source: 'rdr2',
+        items: [
+          {
+            id: '#08',
+            title: '消息窗口浮现（柔和墨迹弹窗音）',
+            path: 'sound/fx/UI/popup/ui_popup_messagewindow.wav',
+            base: 'raw',
+            desc: '听感：大镖客画面角落弹出黑底白字提示框时的标志性低沉墨印声，温和又有存在感。',
+            origin: '原包位置：ui_popup_messagewindow.wav（游戏内弹出对话框/提示条）',
+            fit: '极力推荐：24. 后续通用提示弹窗 / 5. NPC 弹出新聊天气泡',
+          },
+          {
+            id: '#09',
+            title: '经验/筹码入账（轻快上扬提示）',
+            path: 'sound/fx/UI/popup/ui_popup_experienceup.wav',
+            base: 'raw',
+            desc: '听感：短促正面的西部拨弦/铜铃余音，听着让人心情愉悦。',
+            origin: '原包位置：ui_popup_experienceup.wav（右上角经验值增加提示）',
+            fit: '极力推荐：23. 德州结算面板：赢家加钱入账音效',
+          },
+          {
+            id: '#10',
+            title: '新事件开启（深沉西部叙事重音）',
+            path: 'sound/fx/UI/popup/ui_popup_questnew.wav',
+            base: 'raw',
+            desc: '听感：大镖客新任务标题浮现时的低沉鼓点+荒野共鸣，氛围感极强（约2~3秒）。',
+            origin: '原包位置：ui_popup_questnew.wav（新任务开启横幅）',
+            fit: '极力推荐：19. 下一局开始 / 新牌局开局定场音',
+          },
+          {
+            id: '#11',
+            title: '阶段推进印章（短促鼓点推进）',
+            path: 'sound/fx/UI/popup/ui_popup_questupdate.wav',
+            base: 'raw',
+            desc: '听感：比 #10 短促紧凑的西部印章敲击声，带一点点低音余韵。',
+            origin: '原包位置：ui_popup_questupdate.wav（任务目标更新）',
+            fit: '适合：19. 下一局开始 / 20. 轮到玩家提醒',
+          },
+          {
+            id: '#12',
+            title: '大章完成印记（饱满西部胜利余韵）',
+            path: 'sound/fx/UI/popup/ui_popup_questcomplete.wav',
+            base: 'raw',
+            desc: '听感：重印章砸下后伴随悠扬的西部金属/琴弦共鸣，非常有成就感！',
+            origin: '原包位置：ui_popup_questcomplete.wav（任务完成大章盖下）',
+            fit: '极力推荐：17. 大牌暴击（Blackjack / 同花顺）或 23. 赢家加钱',
+          },
+          {
+            id: '#13',
+            title: '地图标点落定（「啪」一声干脆墨印盖章）',
+            path: 'sound/fx/UI/popup/ui_popupmapmarkeradded.wav',
+            base: 'raw',
+            desc: '听感：极其干脆利落的「啪！」一下纸面盖章声，没有任何拖泥带水。',
+            origin: '原包位置：ui_popupmapmarkeradded.wav（在纸质地图上戳下红标点）',
+            fit: '极力推荐：20. 轮到玩家提醒 / 24. 提示弹窗出现',
+          },
+        ],
+      },
+      {
+        title: 'C. 大镖客 · 死眼（Dead Eye）与机械落锁（9 个）',
+        source: 'rdr2',
+        items: [
+          {
+            id: '#14',
+            title: '开启死眼（心跳骤停+西部金属共鸣）',
+            path: 'sound/fx/UI/VATS/ui_vats_enter.wav',
+            base: 'raw',
+            desc: '听感：亚瑟开启死眼瞬间的标志性声效！瞬间拉满决斗压迫感与肾上腺素。',
+            origin: '原包位置：ui_vats_enter.wav（进入死眼瞄准模式）',
+            fit: '已选用于：9. 点击红色「加注 RAISE」',
+          },
+          {
+            id: '#15',
+            title: '退出死眼（低沉收束回落）',
+            path: 'sound/fx/UI/VATS/ui_vats_exit.wav',
+            base: 'raw',
+            desc: '听感：死眼结束时的深沉吸气回落声。',
+            origin: '原包位置：ui_vats_exit.wav（退出死眼模式）',
+            fit: '已选用于：10. 弃牌 Fold / 取消下注 / 收起面板',
+          },
+          {
+            id: '#16',
+            title: '死眼游标移动（紧迫感刻度声）',
+            path: 'sound/fx/UI/VATS/ui_vats_move.wav',
+            base: 'raw',
+            desc: '听感：比普通菜单 #03 更有紧迫感和颗粒度的游标移动音。',
+            origin: '原包位置：ui_vats_move.wav（死眼中切换瞄准目标）',
+            fit: '适合：12. 快捷加注档位切换 / 13. 加注滑杆刻度',
+          },
+          {
+            id: '#17',
+            title: '死眼打红叉锁定（脆利重击「咔！」）',
+            path: 'sound/fx/UI/VATS/ui_vats_selecttarget.wav',
+            base: 'raw',
+            desc: '听感：死眼瞄准时打上红色「X」标记的声音！短促、凶狠、打击感极强！',
+            origin: '原包位置：ui_vats_selecttarget.wav（死眼锁定目标打红叉）',
+            fit: '适合：20. 轮到玩家提醒 / 21. 当场爆牌瞬间',
+          },
+          {
+            id: '#18',
+            title: '死眼细部选定（精悍机械微调）',
+            path: 'sound/fx/UI/VATS/ui_vats_selecttargetpart.wav',
+            base: 'raw',
+            desc: '听感：比 #17 稍轻一档的清脆锁定咔哒声。',
+            origin: '原包位置：ui_vats_selecttargetpart.wav（切换瞄准部位）',
+            fit: '已选用于：12. 点击 MIN / POT / MAX 快捷倍率按钮',
+          },
+          {
+            id: '#19',
+            title: '死眼蓄力就绪（低沉金属嗡鸣）',
+            path: 'sound/fx/UI/VATS/ui_vats_ready.wav',
+            base: 'raw',
+            desc: '听感：短促的低音提示，像枪械或机关准备就绪。',
+            origin: '原包位置：ui_vats_ready.wav（死眼槽蓄满就绪）',
+            fit: '极力推荐：20. 轮到玩家操作提醒（Your Turn）',
+          },
+          {
+            id: '#20',
+            title: '死眼变体音效 A（0x16DA5FCE）',
+            path: 'sound/fx/UI/VATS/0x16DA5FCE.wav',
+            base: 'raw',
+            desc: '听感：死眼目录下的特殊机械/气息过渡音 A。',
+            origin: '原包位置：VATS/0x16DA5FCE.wav',
+            fit: '备选特殊动作音效',
+          },
+          {
+            id: '#21',
+            title: '死眼变体音效 B（0x1C640FCC）',
+            path: 'sound/fx/UI/VATS/0x1C640FCC.wav',
+            base: 'raw',
+            desc: '听感：死眼目录下的特殊机械/气息过渡音 B。',
+            origin: '原包位置：VATS/0x1C640FCC.wav',
+            fit: '备选特殊动作音效',
+          },
+          {
+            id: '#22',
+            title: '金属锁舌弹开（纯物理清脆落锁「咔哒」）',
+            path: 'sound/fx/UI/lockpicking/unlock/ui_lockpicking_unlock.wav',
+            base: 'raw',
+            desc: '听感：纯正的铁锁簧片弹开声，金属机械质感拉满。',
+            origin: '原包位置：ui_lockpicking_unlock.wav（开锁成功瞬间）',
+            fit: '已选用于：1. 左上角切换游戏玩法',
+          },
+        ],
+      },
+      {
+        title: 'D. 大镖客 · 荣誉值、声望与胜负结算短章（8 个）',
+        source: 'rdr2',
+        items: [
+          {
+            id: '#23',
+            title: '高荣誉值共鸣（大镖客经典加荣誉声）',
+            path: 'sound/fx/UI/ui_karma_up.wav',
+            base: 'raw',
+            desc: '听感：大镖客灵魂音效！清亮、沧桑又充满正反馈的西部高荣誉共鸣声。',
+            origin: '原包位置：ui_karma_up.wav（Honor Up 荣誉值提升）',
+            fit: '已选用于：16. 牌局结算：普通赢牌（Victory）',
+          },
+          {
+            id: '#24',
+            title: '低荣誉值轰鸣（大镖客经典扣荣誉声）',
+            path: 'sound/fx/UI/ui_karma_down.wav',
+            base: 'raw',
+            desc: '听感：大镖客灵魂音效！阴沉、肃杀的西部低音下坠声，输牌氛围感绝了。',
+            origin: '原包位置：ui_karma_down.wav（Honor Down 荣誉值降低）',
+            fit: '已选用于：18. 牌局结算：普通输牌（Lose）',
+          },
+          {
+            id: '#25',
+            title: '声望好感提升（温暖西部和弦）',
+            path: 'sound/fx/UI/reputation/ui_rep_good.wav',
+            base: 'raw',
+            desc: '听感：比 #23 更温和舒缓的正面提示音。',
+            origin: '原包位置：ui_rep_good.wav（阵营声望上升）',
+            fit: '已选用于：17. 大牌暴击（Blackjack / 同花顺）',
+          },
+          {
+            id: '#26',
+            title: '声望恶化警告（冷峻低沉弦音）',
+            path: 'sound/fx/UI/reputation/ui_rep_bad.wav',
+            base: 'raw',
+            desc: '听感：短促阴冷的警告弦音。',
+            origin: '原包位置：ui_rep_bad.wav（阵营声望恶化）',
+            fit: '极力推荐：21. 21点专属：要牌当场爆牌（Bust!）',
+          },
+          {
+            id: '#27',
+            title: '等级晋升主题音（饱满西部号角/吉他）',
+            path: 'sound/fx/UI/ui_levelup.wav',
+            base: 'raw',
+            desc: '听感：厚重恢弘的晋升音效，比普通赢牌更有分量。',
+            origin: '原包位置：ui_levelup.wav（角色升级主音效）',
+            fit: '适合：17. 大牌暴击 或 23. 德州赢家大额入账',
+          },
+          {
+            id: '#28',
+            title: '升级文字砸下（重锤印章声）',
+            path: 'sound/fx/UI/ui_leveluptext.wav',
+            base: 'raw',
+            desc: '听感：大字标题砸在屏幕上的沉重印章声。',
+            origin: '原包位置：ui_leveluptext.wav（升级文字弹出）',
+            fit: '适合：21. 当场爆牌重锤 / 19. 下一局开局',
+          },
+          {
+            id: '#29',
+            title: '胜利配乐短章（完整西部吉他小曲）',
+            path: 'sound/fx/mus/mus_success.ogg',
+            base: 'raw',
+            desc: '听感：一整段西部胜利小曲（较长），适合大结局或清台。',
+            origin: '原包位置：mus_success.ogg（大胜配乐）',
+            fit: '适合：把对手全清台时的终极胜利',
+          },
+          {
+            id: '#30',
+            title: '败北/破产乐章（大镖客 DEAD 画面低音）',
+            path: 'sound/fx/mus/mus_death.ogg',
+            base: 'raw',
+            desc: '听感：大镖客死亡红字画面的标志性肃杀长尾音。',
+            origin: '原包位置：mus_death.ogg（死亡/破产配乐）',
+            fit: '极力推荐：22. 筹码输光破产 / 清台惨败（Bankrupt）',
+          },
+        ],
+      },
+      {
+        title: 'E. 大镖客 · 状态消退与机关音效（3 个）',
+        source: 'rdr2',
+        items: [
+          {
+            id: '#31',
+            title: '状态消退低鸣（内敛暗哑回落声）',
+            path: 'sound/fx/UI/health/ui_health_chems_wearoff.wav',
+            base: 'raw',
+            desc: '听感：低调沉闷的消退音，很像“点不动、没筹码了”或“彻底弃权”的反馈。',
+            origin: '原包位置：ui_health_chems_wearoff.wav（补剂状态结束）',
+            fit: '适合：21. 当场爆牌 / 14. 筹码不足受阻',
+          },
+          {
+            id: '#32',
+            title: '重型木铁门栓开启（厚重机关声）',
+            path: 'sound/fx/drs/drs_rivetcity_small_01_open.wav',
+            base: 'raw',
+            desc: '听感：老旧重门/大木柜推开的声音。',
+            origin: '原包位置：drs_rivetcity_small_01_open.wav',
+            fit: '已选用于：3. 左上角设置按钮',
+          },
+          {
+            id: '#33',
+            title: '弹簧发射机关（机械弹射声）',
+            path: 'sound/fx/trp/trp_pitchingmachine_fire.wav',
+            base: 'raw',
+            desc: '听感：弹簧蓄力弹射的机械声。',
+            origin: '原包位置：trp_pitchingmachine_fire.wav',
+            fit: '备选彩蛋音效',
+          },
+        ],
+      },
+      {
+        title: 'F. 现有项目内置 UI 音效（14 个，可混搭保留）',
+        source: 'current',
+        items: [
+          {
+            id: '现有#01',
+            title: 'Cocos 经典圆润按键 (cocos-button)',
+            path: 'ui/cocos-button.mp3',
+            base: 'current',
+            desc: '听感：我们之前用的主按钮音，偏现代棋牌的脆亮按键声。',
+            origin: '现有路径：assets/sound/ui/cocos-button.mp3',
+            fit: '已选用于：8. 确认下注（50%音量）',
+          },
+          {
+            id: '现有#02',
+            title: '机械微动按下 (mechanical-press)',
+            path: 'ui/mechanical-press.mp3',
+            base: 'current',
+            desc: '听感：短促干净的现代机械微动按压声。',
+            origin: '现有路径：assets/sound/ui/mechanical-press.mp3',
+            fit: '原用于：次要按钮点击',
+          },
+          {
+            id: '现有#03',
+            title: '机械轻触悬停 (mechanical-hover)',
+            path: 'ui/mechanical-hover.mp3',
+            base: 'current',
+            desc: '听感：极短的微动轻擦声。',
+            origin: '现有路径：assets/sound/ui/mechanical-hover.mp3',
+            fit: '已选用于：4. 右下角点击发送消息',
+          },
+          {
+            id: '现有#05',
+            title: '机械勾选确认 (mechanical-check)',
+            path: 'ui/mechanical-check.mp3',
+            base: 'current',
+            desc: '听感：偏清脆的勾选确认音。',
+            origin: '现有路径：assets/sound/ui/mechanical-check.mp3',
+            fit: '原用于：确认动作备选',
+          },
+          {
+            id: '现有#06',
+            title: '机械取消退回 (mechanical-cancel)',
+            path: 'ui/mechanical-cancel.mp3',
+            base: 'current',
+            desc: '听感：双音下行的机械取消声。',
+            origin: '现有路径：assets/sound/ui/mechanical-cancel.mp3',
+            fit: '原用于：弃牌 / 取消下注',
+          },
+          {
+            id: '现有#07',
+            title: '机械返回收起 (mechanical-back)',
+            path: 'ui/mechanical-back.mp3',
+            base: 'current',
+            desc: '听感：轻巧的收起面板声。',
+            origin: '现有路径：assets/sound/ui/mechanical-back.mp3',
+            fit: '原用于：收起加注抽屉',
+          },
+          {
+            id: '现有#08',
+            title: '机械受阻闷响 (mechanical-blocked)',
+            path: 'ui/mechanical-blocked.mp3',
+            base: 'current',
+            desc: '听感：按不动时的短促闷响。',
+            origin: '现有路径：assets/sound/ui/mechanical-blocked.mp3',
+            fit: '已选用于：14. 筹码不足受阻',
+          },
+          {
+            id: '现有#09',
+            title: '西部决战口哨/吉他 (all-in-western-showdown)',
+            path: 'callouts/all-in-western-showdown.mp3',
+            base: 'current',
+            desc: '听感：现有项目里的西部决斗戏剧性音效。',
+            origin: '现有路径：assets/sound/callouts/all-in-western-showdown.mp3',
+            fit: '已选用于：15. ALL-IN 全下宣示',
+          },
+          {
+            id: '现有#10',
+            title: 'Kenney 上扬赢牌音 (maximize_006)',
+            path: 'game-results/maximize_006.ogg',
+            base: 'current',
+            desc: '听感：轻巧的双音上扬合成音。',
+            origin: '现有路径：assets/sound/game-results/maximize_006.ogg',
+            fit: '原用于：16. 普通赢牌',
+          },
+          {
+            id: '现有#11',
+            title: 'Kenney 下沉输牌音 (minimize_006)',
+            path: 'game-results/minimize_006.ogg',
+            base: 'current',
+            desc: '听感：轻巧的双音下沉合成音。',
+            origin: '现有路径：assets/sound/game-results/minimize_006.ogg',
+            fit: '原用于：18. 输牌/爆牌',
+          },
+          {
+            id: '现有#12',
+            title: '成就解锁音效 (mechanical-achievement)',
+            path: 'game-results/mechanical-achievement.mp3',
+            base: 'current',
+            desc: '听感：清亮的和弦成就提示音。',
+            origin: '现有路径：assets/sound/game-results/mechanical-achievement.mp3',
+            fit: '适合：23. 德州赢家加钱 / 17. 大牌暴击',
+          },
+          {
+            id: '现有#13',
+            title: 'Kenney 经典木块点击 (click_002)',
+            path: 'ui/click_002.ogg',
+            base: 'current',
+            desc: '听感：极简短促的木块轻叩声。',
+            origin: '现有路径：assets/sound/ui/click_002.ogg',
+            fit: '适合：轻量级按钮点击',
+          },
+          {
+            id: '现有#14',
+            title: 'Kenney 刻度轻响 (tick_001)',
+            path: 'ui/tick_001.ogg',
+            base: 'current',
+            desc: '听感：极短促的拨轮刻度声。',
+            origin: '现有路径：assets/sound/ui/tick_001.ogg',
+            fit: '适合：13. 滑杆刻度备选',
+          },
+        ],
+      },
+    ];
+
+    // 扁平化索引表
+    const SOUND_MAP = new Map();
+    SOUND_GROUPS.forEach((g) => {
+      g.items.forEach((it) => {
+        SOUND_MAP.set(it.id, { ...it, source: g.source });
+      });
+    });
+
+    // 默认聚焦到第 19 号新增格子，方便你接着往下挑
+    let activeSlotKey = 'round.next';
+    let currentFilter = 'all';
+    let activeAudio = null;
+    let savedFileHandle = null;
+
+    function createDefaultState() {
+      const slots = {};
+      GAME_SLOTS.forEach((s) => {
+        slots[s.key] = {
+          slotName: s.name,
+          soundId: s.defaultSound,
+          volume: s.defaultVol,
+          rate: s.defaultRate,
+          note: '',
+        };
+      });
+      return {
+        updatedAt: new Date().toLocaleString('zh-CN'),
+        globalNote: '',
+        slots,
+        soundFeedback: {
+          '#07': {
+            title: '功能模块切换（浑厚金属卡位）',
+            filePath: 'sound/fx/UI/pipboy/ui_pipboy_mode.wav',
+            tag: 'like',
+            note: '',
+          },
+        },
+      };
+    }
+
+    let state = createDefaultState();
+
+    function resolveSoundUrl(soundId) {
+      const item = SOUND_MAP.get(soundId);
+      if (!item) return null;
+      return (item.base === 'raw' ? RAW_BASE : CURRENT_BASE) + item.path;
+    }
+
+    function stopAudio() {
+      if (activeAudio) {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+        activeAudio = null;
+      }
+      document.querySelectorAll('.sound-card.is-playing').forEach((el) => {
+        el.classList.remove('is-playing');
+      });
+    }
+
+    function playSoundById(soundId, volume = 0.8, rate = 1.0) {
+      stopAudio();
+      const url = resolveSoundUrl(soundId);
+      if (!url) return;
+      const audio = new Audio(url);
+      audio.volume = Math.max(0.05, Math.min(1, Number(volume) || 0.8));
+      audio.playbackRate = Math.max(0.5, Math.min(2, Number(rate) || 1.0));
+      activeAudio = audio;
+
+      const cardEl = document.querySelector(`[data-sound-card="${CSS.escape(soundId)}"]`);
+      if (cardEl) cardEl.classList.add('is-playing');
+
+      audio.addEventListener('ended', () => {
+        if (activeAudio === audio) activeAudio = null;
+        if (cardEl) cardEl.classList.remove('is-playing');
+      });
+      audio.play().catch((err) => console.warn('播放失败:', url, err));
+    }
+
+    function buildExportPayload() {
+      state.updatedAt = new Date().toLocaleString('zh-CN');
+      const detailedSlots = {};
+      GAME_SLOTS.forEach((s) => {
+        const cfg = state.slots[s.key] || {};
+        const sInfo = SOUND_MAP.get(cfg.soundId);
+        detailedSlots[s.key] = {
+          slotName: s.name,
+          soundId: cfg.soundId || '未选',
+          soundTitle: sInfo ? sInfo.title : '未选',
+          filePath: sInfo ? (sInfo.base === 'raw' ? `素材/Audio/${sInfo.path}` : `casino2d/assets/sound/${sInfo.path}`) : '',
+          volume: cfg.volume ?? 0.75,
+          rate: cfg.rate ?? 1.0,
+          note: cfg.note || '',
+        };
+      });
+
+      const nonEmptyFeedback = {};
+      Object.entries(state.soundFeedback || {}).forEach(([id, fb]) => {
+        if ((fb.tag && fb.tag !== 'none') || (fb.note && fb.note.trim())) {
+          const sInfo = SOUND_MAP.get(id);
+          nonEmptyFeedback[id] = {
+            title: sInfo ? sInfo.title : id,
+            filePath: sInfo ? sInfo.path : '',
+            tag: fb.tag || 'none',
+            note: fb.note || '',
+          };
+        }
+      });
+
+      return {
+        updatedAt: state.updatedAt,
+        globalNote: state.globalNote || '',
+        slots: detailedSlots,
+        soundFeedback: nonEmptyFeedback,
+      };
+    }
+
+    function setSaveStatus(text, mode = 'normal') {
+      const el = document.getElementById('save-status');
+      el.textContent = text;
+      el.classList.remove('is-ok', 'is-warn');
+      if (mode === 'ok') el.classList.add('is-ok');
+      if (mode === 'warn') el.classList.add('is-warn');
+    }
+
+    async function tryPostToServer(payload) {
+      for (const url of API_URLS) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) return true;
+        } catch {
+          // ignore
+        }
+      }
+      return false;
+    }
+
+    async function saveAll(isManualClick = false) {
+      const payload = buildExportPayload();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // ignore
+      }
+
+      const serverOk = await tryPostToServer(payload);
+      if (serverOk) {
+        setSaveStatus(`✓ 已自动写入 音效配装选择.json（${new Date().toLocaleTimeString('zh-CN')}，AI 可直接查看）`, 'ok');
+        return;
+      }
+
+      if (isManualClick && window.showSaveFilePicker) {
+        try {
+          if (!savedFileHandle) {
+            savedFileHandle = await window.showSaveFilePicker({
+              suggestedName: '音效配装选择.json',
+              types: [{
+                description: 'JSON 音效配装方案',
+                accept: { 'application/json': ['.json'] },
+              }],
+            });
+          }
+          const writable = await savedFileHandle.createWritable();
+          await writable.write(JSON.stringify(payload, null, 2) + '\n');
+          await writable.close();
+          setSaveStatus('✓ 已直接写入本地文件 音效配装选择.json（AI 可直接读取）', 'ok');
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+
+      if (isManualClick) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '音效配装选择.json';
+        a.click();
+        setSaveStatus('已暂存浏览器并导出 音效配装选择.json', 'warn');
+      } else {
+        setSaveStatus('已暂存浏览器（点右上角「💾 保存配置」可写入文件供 AI 读取）', 'warn');
+      }
+    }
+
+    async function loadInitialState() {
+      for (const url of API_URLS) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.slots) {
+              mergeLoadedData(data);
+              setSaveStatus('✓ 已加载 29 槽位配置（含你刚选好的前 18 格 + 新增 19~29 格）', 'ok');
+              renderAll();
+              return;
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.slots) {
+            mergeLoadedData(parsed);
+            setSaveStatus('已恢复 29 槽位记录（点「💾 保存配置」可写入文件让 AI 看到）', 'warn');
+            renderAll();
+            return;
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      setSaveStatus('已加载 29 槽位配置（前18格已保留你的选择，点保存即可同步给 AI）', 'normal');
+      renderAll();
+    }
+
+    function mergeLoadedData(data) {
+      if (typeof data.globalNote === 'string') {
+        state.globalNote = data.globalNote;
+      }
+      if (data.slots) {
+        GAME_SLOTS.forEach((s) => {
+          const incoming = data.slots[s.key];
+          if (incoming) {
+            state.slots[s.key] = {
+              slotName: s.name,
+              soundId: incoming.soundId || s.defaultSound,
+              volume: incoming.volume ?? s.defaultVol,
+              rate: incoming.rate ?? s.defaultRate,
+              note: incoming.note || '',
+            };
+          }
+        });
+      }
+      if (data.soundFeedback) {
+        state.soundFeedback = { ...state.soundFeedback, ...data.soundFeedback };
+      }
+    }
+
+    function renderSlots() {
+      const listEl = document.getElementById('slots-list');
+      listEl.innerHTML = '';
+
+      const activeSlotObj = GAME_SLOTS.find((s) => s.key === activeSlotKey) || GAME_SLOTS[0];
+      document.getElementById('active-slot-banner').textContent =
+        `当前正在挑：【${activeSlotObj.name}】 — 点击右侧任意音效的「+ 选入」即可替换`;
+
+      GAME_SLOTS.forEach((slot) => {
+        const cfg = state.slots[slot.key] || {};
+        const sInfo = SOUND_MAP.get(cfg.soundId);
+        const item = document.createElement('div');
+        item.className = `slot-item ${slot.isNew ? 'is-new' : ''} ${slot.key === activeSlotKey ? 'is-active' : ''}`;
+
+        const currentLabel = sInfo
+          ? `当前已选：${cfg.soundId} ${sInfo.title}`
+          : '当前未选（点击右侧指派）';
+
+        item.innerHTML = `
+          <div class="slot-item__row1">
+            <span class="slot-item__name">${slot.name}</span>
+            <span class="slot-item__key">${slot.key}</span>
+          </div>
+          <div class="slot-item__current ${sInfo ? '' : 'is-empty'}">
+            <span>${currentLabel}</span>
+            <button class="btn btn--sm btn--crimson" type="button" data-test-slot>▶ 试听</button>
+          </div>
+          <div class="slot-item__controls">
+            <label>
+              <span>音量</span>
+              <input type="range" min="0.1" max="1" step="0.05" value="${cfg.volume ?? 0.75}" data-vol />
+              <span data-vol-txt>${Math.round((cfg.volume ?? 0.75) * 100)}%</span>
+            </label>
+            <label>
+              <span>倍速</span>
+              <input type="range" min="0.7" max="1.4" step="0.05" value="${cfg.rate ?? 1}" data-rate />
+              <span data-rate-txt>${Number(cfg.rate ?? 1).toFixed(2)}x</span>
+            </label>
+          </div>
+          <input
+            class="slot-item__note"
+            type="text"
+            placeholder="这个格子的备注（如：想要多个变体轮换 / 声音再脆一点...）"
+            value="${(cfg.note || '').replace(/"/g, '&quot;')}"
+            data-slot-note
+          />
+        `;
+
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('button, input')) return;
+          activeSlotKey = slot.key;
+          renderSlots();
+          renderCatalog();
+        });
+
+        item.querySelector('[data-test-slot]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          activeSlotKey = slot.key;
+          renderSlots();
+          playSoundById(cfg.soundId, cfg.volume, cfg.rate);
+        });
+
+        const volInput = item.querySelector('[data-vol]');
+        const volTxt = item.querySelector('[data-vol-txt]');
+        volInput.addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          cfg.volume = v;
+          volTxt.textContent = `${Math.round(v * 100)}%`;
+          saveAll(false);
+        });
+
+        const rateInput = item.querySelector('[data-rate]');
+        const rateTxt = item.querySelector('[data-rate-txt]');
+        rateInput.addEventListener('input', (e) => {
+          const r = Number(e.target.value);
+          cfg.rate = r;
+          rateTxt.textContent = `${r.toFixed(2)}x`;
+          saveAll(false);
+        });
+
+        const noteInput = item.querySelector('[data-slot-note]');
+        noteInput.addEventListener('change', (e) => {
+          cfg.note = e.target.value;
+          saveAll(false);
+        });
+
+        listEl.appendChild(item);
+      });
+    }
+
+    function getUsedBySlots(soundId) {
+      const list = [];
+      GAME_SLOTS.forEach((s) => {
+        if (state.slots[s.key]?.soundId === soundId) {
+          list.push(s.name.split('：')[1] || s.name);
+        }
+      });
+      return list;
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalog-container');
+      container.innerHTML = '';
+
+      const activeSlotObj = GAME_SLOTS.find((s) => s.key === activeSlotKey) || GAME_SLOTS[0];
+      const shortSlotName = activeSlotObj.name.replace(/^\d+\.\s*(【新增】)?/, '');
+
+      SOUND_GROUPS.forEach((group) => {
+        const filteredItems = group.items.filter((item) => {
+          const fb = state.soundFeedback[item.id] || {};
+          const used = getUsedBySlots(item.id);
+          if (currentFilter === 'organic') return group.source === 'organic';
+          if (currentFilter === 'rdr2') return group.source === 'rdr2';
+          if (currentFilter === 'current') return group.source === 'current';
+          if (currentFilter === 'used') return used.length > 0;
+          if (currentFilter === 'like') return fb.tag === 'like';
+          return true;
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const sec = document.createElement('section');
+        sec.className = 'cat-section';
+        sec.innerHTML = `
+          <div class="cat-header">
+            <h3 class="cat-title">${group.title}</h3>
+            <span class="cat-count">${filteredItems.length} 项</span>
+          </div>
+          <div class="sound-grid"></div>
+        `;
+        const grid = sec.querySelector('.sound-grid');
+
+        filteredItems.forEach((item) => {
+          const fb = state.soundFeedback[item.id] || { tag: 'none', note: '' };
+          const usedBy = getUsedBySlots(item.id);
+          const isSelectedInActive = state.slots[activeSlotKey]?.soundId === item.id;
+
+          const card = document.createElement('article');
+          card.className = `sound-card ${fb.tag === 'like' ? 'tag-like' : ''} ${fb.tag === 'dislike' ? 'tag-dislike' : ''}`;
+          card.setAttribute('data-sound-card', item.id);
+
+          const selectOptions = [
+            `<option value="">直接放入其它格子...</option>`,
+            ...GAME_SLOTS.map((s) => `<option value="${s.key}">${s.name}</option>`),
+          ].join('');
+
+          card.innerHTML = `
+            <div class="sound-card__head">
+              <div class="sound-card__id-group">
+                <span class="sound-card__num">${item.id}</span>
+                <span class="sound-card__title" title="${item.title}">${item.title}</span>
+              </div>
+              <span class="sound-card__dur" data-dur>就绪</span>
+            </div>
+            <div class="sound-card__meta">
+              <div class="sound-card__desc">${item.desc}</div>
+              <div class="sound-card__origin">${item.origin}</div>
+              <div class="sound-card__fit">💡 ${item.fit}</div>
+            </div>
+            <div class="sound-card__used-by">
+              ${usedBy.length > 0 ? `✓ 当前已用于：【${usedBy.join('】、【')}】` : ''}
+            </div>
+            <div class="sound-card__actions">
+              <button class="btn btn--sm btn--crimson" type="button" data-play>▶ 试听</button>
+              <button class="btn btn--sm ${isSelectedInActive ? 'btn--forest' : ''}" type="button" data-assign-active>
+                ${isSelectedInActive ? `✓ 已在【${shortSlotName}】` : `+ 选入【${shortSlotName}】`}
+              </button>
+              <select class="assign-select" data-assign-any>${selectOptions}</select>
+            </div>
+            <div class="tag-row">
+              <div class="tag-btns">
+                <button class="tag-btn ${fb.tag === 'like' ? 'is-on-like' : ''}" type="button" data-tag="like">👍 好听</button>
+                <button class="tag-btn ${fb.tag === 'maybe' ? 'is-on-maybe' : ''}" type="button" data-tag="maybe">🤔 备选</button>
+                <button class="tag-btn ${fb.tag === 'dislike' ? 'is-on-dislike' : ''}" type="button" data-tag="dislike">❌ 淘汰</button>
+              </div>
+              <input
+                class="sound-note-input"
+                type="text"
+                placeholder="单条备注"
+                value="${(fb.note || '').replace(/"/g, '&quot;')}"
+                data-sound-note
+              />
+            </div>
+          `;
+
+          const probe = new Audio();
+          probe.preload = 'metadata';
+          probe.src = resolveSoundUrl(item.id);
+          const durEl = card.querySelector('[data-dur]');
+          probe.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(probe.duration)) {
+              durEl.textContent = probe.duration < 1
+                ? `${Math.round(probe.duration * 1000)} ms`
+                : `${probe.duration.toFixed(2)} s`;
+            }
+          });
+
+          card.querySelector('[data-play]').addEventListener('click', () => {
+            const slotCfg = state.slots[activeSlotKey];
+            playSoundById(item.id, slotCfg?.volume ?? 0.8, slotCfg?.rate ?? 1.0);
+          });
+
+          card.querySelector('[data-assign-active]').addEventListener('click', () => {
+            state.slots[activeSlotKey].soundId = item.id;
+            playSoundById(item.id, state.slots[activeSlotKey].volume, state.slots[activeSlotKey].rate);
+            renderSlots();
+            renderCatalog();
+            saveAll(false);
+          });
+
+          card.querySelector('[data-assign-any]').addEventListener('change', (e) => {
+            const targetKey = e.target.value;
+            if (!targetKey) return;
+            activeSlotKey = targetKey;
+            state.slots[targetKey].soundId = item.id;
+            playSoundById(item.id, state.slots[targetKey].volume, state.slots[targetKey].rate);
+            renderSlots();
+            renderCatalog();
+            saveAll(false);
+          });
+
+          card.querySelectorAll('[data-tag]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const tagVal = btn.getAttribute('data-tag');
+              const cur = state.soundFeedback[item.id] || { tag: 'none', note: '' };
+              cur.tag = cur.tag === tagVal ? 'none' : tagVal;
+              state.soundFeedback[item.id] = cur;
+              renderCatalog();
+              saveAll(false);
+            });
+          });
+
+          card.querySelector('[data-sound-note]').addEventListener('change', (e) => {
+            const cur = state.soundFeedback[item.id] || { tag: 'none', note: '' };
+            cur.note = e.target.value;
+            state.soundFeedback[item.id] = cur;
+            saveAll(false);
+          });
+
+          grid.appendChild(card);
+        });
+
+        container.appendChild(sec);
+      });
+    }
+
+    function renderAll() {
+      document.getElementById('global-note-input').value = state.globalNote || '';
+      renderSlots();
+      renderCatalog();
+    }
+
+    document.querySelectorAll('#filter-tabs .filter-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filter-tabs .filter-tab').forEach((el) => el.classList.remove('is-on'));
+        btn.classList.add('is-on');
+        currentFilter = btn.getAttribute('data-filter');
+        renderCatalog();
+      });
+    });
+
+    document.getElementById('btn-stop').addEventListener('click', stopAudio);
+
+    document.getElementById('global-note-input').addEventListener('change', (e) => {
+      state.globalNote = e.target.value;
+      saveAll(false);
+    });
+
+    document.getElementById('btn-save-top').addEventListener('click', () => saveAll(true));
+    document.getElementById('btn-save-bottom').addEventListener('click', () => saveAll(true));
+
+    loadInitialState();
+  </script>
+</body>
+</html>

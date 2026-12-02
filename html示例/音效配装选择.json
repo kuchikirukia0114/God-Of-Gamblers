@@ -1,0 +1,239 @@
+{
+  "updatedAt": "2026/10/18 01:16:00",
+  "globalNote": "",
+  "slots": {
+    "nav.switch": {
+      "slotName": "1. 左上角：切换游戏玩法（21点 / 德州 / 麻将）",
+      "soundId": "#22",
+      "soundTitle": "金属锁舌弹开（纯物理清脆落锁「咔哒」）",
+      "filePath": "素材/Audio/sound/fx/UI/lockpicking/unlock/ui_lockpicking_unlock.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "nav.sound": {
+      "slotName": "2. 左上角：开关静音按钮",
+      "soundId": "#06",
+      "soundTitle": "子页签卡位切换（机械拨杆咔哒）",
+      "filePath": "素材/Audio/sound/fx/UI/pipboy/ui_pipboy_tab.wav",
+      "volume": 0.7,
+      "rate": 1,
+      "note": ""
+    },
+    "nav.settings": {
+      "slotName": "3. 左上角：打开/关闭设置按钮",
+      "soundId": "#32",
+      "soundTitle": "重型木铁门栓开启（厚重机关声）",
+      "filePath": "素材/Audio/sound/fx/drs/drs_rivetcity_small_01_open.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "chat.send": {
+      "slotName": "4. 右下角聊天：点击红色「发送 ↵」或回车",
+      "soundId": "现有#03",
+      "soundTitle": "机械轻触悬停 (mechanical-hover)",
+      "filePath": "casino2d/assets/sound/ui/mechanical-hover.mp3",
+      "volume": 0.8,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.hover": {
+      "slotName": "6. 通用：鼠标悬停在操作按钮上",
+      "soundId": "#03",
+      "soundTitle": "焦点移动声（极轻纸片/拨片擦过）",
+      "filePath": "素材/Audio/sound/fx/UI/menu/ui_menu_focus.wav",
+      "volume": 0.45,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.click": {
+      "slotName": "7. 普通按钮：过牌 Check / 要牌 Hit / 停牌 Stand",
+      "soundId": "#01",
+      "soundTitle": "菜单确认声（厚木块+墨印敲击）",
+      "filePath": "素材/Audio/sound/fx/UI/menu/ui_menu_ok.wav",
+      "volume": 0.8,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.confirm": {
+      "slotName": "8. 确认下注：跟注 Call / 下注 Bet / 21点确认押注",
+      "soundId": "写实#02",
+      "soundTitle": "Cocos 写实下筹码声 (chips_place)",
+      "filePath": "素材/Audio/新建文件夹/cocos_blackjack_real/chips_place.mp3",
+      "volume": 0.5,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.raiseConfirm": {
+      "slotName": "9. 强力进攻：点击红色「加注 RAISE」/「双倍 DOUBLE」",
+      "soundId": "#14",
+      "soundTitle": "开启死眼（心跳骤停+西部金属共鸣）",
+      "filePath": "素材/Audio/sound/fx/UI/VATS/ui_vats_enter.wav",
+      "volume": 0.85,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.cancel": {
+      "slotName": "10. 德州放弃/退回：弃牌 Fold / 收起加注面板",
+      "soundId": "#15",
+      "soundTitle": "退出死眼（低沉收束回落）",
+      "filePath": "素材/Audio/sound/fx/UI/VATS/ui_vats_exit.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.RaiserOpen": {
+      "slotName": "11. 展开加注/押注抽屉面板",
+      "soundId": "#04",
+      "soundTitle": "左右翻页声（厚账本翻页/皮革摩擦）",
+      "filePath": "素材/Audio/sound/fx/UI/menu/ui_menu_prevnext.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.presetSelect": {
+      "slotName": "12. 点击快捷倍率（MIN / POT / 1/4 / 1/2 / MAX）",
+      "soundId": "#18",
+      "soundTitle": "死眼细部选定（精悍机械微调）",
+      "filePath": "素材/Audio/sound/fx/UI/VATS/ui_vats_selecttargetpart.wav",
+      "volume": 0.7,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.sliderTick": {
+      "slotName": "13. 拖动加注/押注滑杆时的连续刻度声",
+      "soundId": "现有#settings-value-change",
+      "soundTitle": "设置数值调节声 (settings-value-change)",
+      "filePath": "casino2d/assets/sound/ui/settings-value-change.wav",
+      "volume": 0.5,
+      "rate": 1,
+      "note": ""
+    },
+    "ui.blocked": {
+      "slotName": "14. 受阻提示：筹码不足或当前不可点击",
+      "soundId": "现有#08",
+      "soundTitle": "机械受阻闷响 (mechanical-blocked)",
+      "filePath": "casino2d/assets/sound/ui/mechanical-blocked.mp3",
+      "volume": 0.7,
+      "rate": 1,
+      "note": ""
+    },
+    "callout.allIn": {
+      "slotName": "15. 全下宣示：玩家或对手 ALL-IN 决战时刻",
+      "soundId": "现有#09",
+      "soundTitle": "西部决战口哨/吉他 (all-in-western-showdown)",
+      "filePath": "casino2d/assets/sound/callouts/all-in-western-showdown.mp3",
+      "volume": 0.9,
+      "rate": 1,
+      "note": ""
+    },
+    "game.win": {
+      "slotName": "16. 牌局结算：普通赢牌（Victory）",
+      "soundId": "#23",
+      "soundTitle": "高荣誉值共鸣（大镖客经典加荣誉声）",
+      "filePath": "素材/Audio/sound/fx/UI/ui_karma_up.wav",
+      "volume": 0.85,
+      "rate": 1,
+      "note": ""
+    },
+    "game.bigWin": {
+      "slotName": "17. 牌局结算：大牌暴击（Blackjack / 同花顺）",
+      "soundId": "#25",
+      "soundTitle": "声望好感提升（温暖西部和弦）",
+      "filePath": "素材/Audio/sound/fx/UI/reputation/ui_rep_good.wav",
+      "volume": 0.9,
+      "rate": 1,
+      "note": ""
+    },
+    "game.lose": {
+      "slotName": "18. 牌局结算：普通输牌（Lose）",
+      "soundId": "#24",
+      "soundTitle": "低荣誉值轰鸣（大镖客经典扣荣誉声）",
+      "filePath": "素材/Audio/sound/fx/UI/ui_karma_down.wav",
+      "volume": 0.85,
+      "rate": 1,
+      "note": ""
+    },
+    "round.next": {
+      "slotName": "19. 【新增】下一局开始 / 新牌局开局",
+      "soundId": "#11",
+      "soundTitle": "阶段推进印章（短促鼓点推进）",
+      "filePath": "素材/Audio/sound/fx/UI/popup/ui_popup_questupdate.wav",
+      "volume": 0.8,
+      "rate": 1,
+      "note": ""
+    },
+    "round.yourTurn": {
+      "slotName": "20. 【新增】轮到玩家操作提醒（Your Turn）",
+      "soundId": "#11",
+      "soundTitle": "阶段推进印章（短促鼓点推进）",
+      "filePath": "素材/Audio/sound/fx/UI/popup/ui_popup_questupdate.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "game.bust": {
+      "slotName": "21. 【新增】21点专属：要牌当场爆牌（Bust!）",
+      "soundId": "#26",
+      "soundTitle": "声望恶化警告（冷峻低沉弦音）",
+      "filePath": "素材/Audio/sound/fx/UI/reputation/ui_rep_bad.wav",
+      "volume": 0.85,
+      "rate": 1,
+      "note": ""
+    },
+    "game.bankrupt": {
+      "slotName": "22. 【新增】筹码输光破产 / 清台惨败（Bankrupt）",
+      "soundId": "#30",
+      "soundTitle": "败北/破产乐章（大镖客 DEAD 画面低音）",
+      "filePath": "素材/Audio/sound/fx/mus/mus_death.ogg",
+      "volume": 0.9,
+      "rate": 1,
+      "note": ""
+    },
+    "holdem.winnerPayout": {
+      "slotName": "23. 【新增】德州结算面板：赢家加钱入账音效",
+      "soundId": "#09",
+      "soundTitle": "经验/筹码入账（轻快上扬提示）",
+      "filePath": "素材/Audio/sound/fx/UI/popup/ui_popup_experienceup.wav",
+      "volume": 0.8,
+      "rate": 1,
+      "note": ""
+    },
+    "blackjack.betCancel": {
+      "slotName": "24. 【21点专属】押注面板：点击「取消」",
+      "soundId": "#02",
+      "soundTitle": "菜单取消/退回声（低沉回弹）",
+      "filePath": "素材/Audio/sound/fx/UI/menu/ui_menu_cancel.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    },
+    "blackjack.insuranceAccept": {
+      "slotName": "25. 【21点专属】保险阶段：押保险注 / 等额赔付",
+      "soundId": "#13",
+      "soundTitle": "地图标点落定（「啪」一声干脆墨印盖章）",
+      "filePath": "素材/Audio/sound/fx/UI/popup/ui_popupmapmarkeradded.wav",
+      "volume": 0.8,
+      "rate": 1,
+      "note": ""
+    },
+    "blackjack.insuranceDecline": {
+      "slotName": "26. 【21点专属】保险阶段：点击「拒绝」保险",
+      "soundId": "#33",
+      "soundTitle": "弹簧发射机关（机械弹射声）",
+      "filePath": "素材/Audio/sound/fx/trp/trp_pitchingmachine_fire.wav",
+      "volume": 0.75,
+      "rate": 1,
+      "note": ""
+    }
+  },
+  "soundFeedback": {
+    "#07": {
+      "title": "功能模块切换（浑厚金属卡位）",
+      "filePath": "sound/fx/UI/pipboy/ui_pipboy_mode.wav",
+      "tag": "like",
+      "note": ""
+    }
+  }
+}

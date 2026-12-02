@@ -1,0 +1,398 @@
+/* 行动区：立直 / 吃 / 碰 / 杠 / 和 / 跳過 / 流局
+ *
+ * 几何（168×64、zoom 0.78、梯形底板、五瓣暗花、字号微调）全部沿用旧设计，
+ * 只把四色渐变换成纯色，并按 DESIGN.md 统一 2px 碳墨黑描边。
+ *
+ * 每个动作只声明四个变量：
+ *   --face  底板实心色
+ *   --fill  字面颜色
+ *   --ink   字形描边颜色
+ *   --deco  花瓣颜色
+ */
+.mj-live-actions {
+  position: absolute;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.mj-action-hint {
+  color: var(--mj-stone);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* 一行最多4颗；row-reverse + 反向DOM：跳過锚定最右，新按钮向左生长；
+   wrap-reverse 让多出来的往上叠行（上行也靠右对齐）。
+   宽度上限 = 4×(168×0.78) + 3×12 ≈ 560px。 */
+.mj-action-buttons {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-start;
+  gap: 12px;
+  max-width: 566px;
+}
+
+/* ============ 候选选择面板（多候选吃/碰/杠时原位替换按钮行）============ */
+.mj-chi {
+  zoom: 0.78;
+  pointer-events: auto;
+  /* 脱离flex父容器，直接屏幕居中 */
+  position: fixed;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  z-index: 25;
+  min-width: 380px;
+}
+/* 标题条：朱砂红实心底 + 2px 碳墨黑边 */
+.mj-chi-title {
+  position: relative;
+  width: 280px;
+  /* 负值越大 = 标题条越往下压进主体框 */
+  margin: 0 auto -16px;
+  z-index: 2;
+  --mj-cut: 9px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-line);
+  padding: 2px;
+  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+}
+.mj-chi-title span {
+  position: relative;
+  display: block;
+  --mj-cut: 7px;
+  clip-path: var(--mj-oct);
+  padding: 5px 0 6px;
+  background: var(--mj-red);
+  text-align: center;
+  font: 400 17px/1.2 'FZFW Zhu', 'Source Han Sans SC Backup', sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--mj-chalk);
+}
+/* 主体八角框 */
+.mj-chi-box {
+  position: relative;
+  --mj-cut: 14px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-line);
+  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+}
+.mj-chi-box::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  --mj-cut: 12px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-panel);
+  box-shadow: inset 0 2px 0 var(--mj-slot);
+}
+/* 候选牌组 */
+.mj-chi-groups {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 34px;
+  padding: 18px 22px 16px;
+}
+.mj-chi-group {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mj-chi-group:hover {
+  transform: translateY(-3px);
+}
+.mj-chi-group:focus-visible {
+  outline: 2px solid var(--mj-chalk);
+  outline-offset: 4px;
+}
+.mj-chi-group img {
+  display: block;
+  width: 50px;
+  height: 71px;
+  object-fit: contain;
+}
+/* 右上返回按钮：不能塞进 .mj-chi-box，父级 clip-path 会把它裁掉 */
+.mj-chi-back {
+  position: absolute;
+  right: -14px;
+  top: 12px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  --mj-cut: 8px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-line);
+  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  -webkit-tap-highlight-color: transparent;
+}
+.mj-chi-back::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  --mj-cut: 6px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-panel);
+}
+.mj-chi-back svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 24px;
+  height: 24px;
+  color: var(--mj-chalk);
+}
+.mj-chi-back:hover {
+  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(1.12);
+}
+.mj-chi-back:active {
+  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(0.92);
+}
+.mj-chi-back:focus-visible {
+  outline: 2px solid var(--mj-chalk);
+  outline-offset: 3px;
+}
+
+.mj-riichi-back,
+.mj-riichi-back-preview {
+  position: fixed;
+  top: auto;
+  right: 24vw;
+  bottom: 16vh;
+  transform: none;
+  z-index: 90;
+}
+
+.mj-act {
+  /* 整颗按钮统一缩放，改这一个数就行（1 = 设计稿原尺寸 168×64） */
+  zoom: 0.78;
+  pointer-events: auto;
+  position: relative;
+  width: 168px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease;
+}
+
+/* 碰：赌桌绿 */
+.mj-act.is-call {
+  --face: var(--mj-green);
+  --fill: var(--mj-chalk);
+  --ink: #121515;
+  --deco: var(--mj-chalk);
+}
+/* 跳過：炭墨黑 */
+.mj-act.is-pass {
+  --face: #2b2926;
+  --fill: var(--mj-stone);
+  --ink: #050606;
+  --deco: var(--mj-ash);
+}
+/* 流局：深墨底，弱化处理 */
+.mj-act.is-draw {
+  --face: var(--mj-panel);
+  --fill: var(--mj-ash);
+  --ink: #050606;
+  --deco: var(--mj-ash);
+}
+/* 吃：赌桌绿 */
+.mj-act.is-chi {
+  --face: var(--mj-green);
+  --fill: var(--mj-chalk);
+  --ink: #121515;
+  --deco: var(--mj-chalk);
+}
+/* 自摸：朱砂红 */
+.mj-act.is-tsumo {
+  --face: var(--mj-red);
+  --fill: var(--mj-chalk);
+  --ink: #121515;
+  --deco: var(--mj-chalk);
+}
+/* 立直：实心粉笔白 + 浓墨黑字 */
+.mj-act.is-riichi {
+  --face: var(--mj-chalk);
+  --fill: var(--mj-ink-text);
+  --ink: var(--mj-chalk);
+  --deco: var(--mj-line);
+}
+/* 杠：赌桌绿 */
+.mj-act.is-kan {
+  --face: var(--mj-green);
+  --fill: var(--mj-chalk);
+  --ink: #121515;
+  --deco: var(--mj-chalk);
+}
+/* 和：朱砂红 */
+.mj-act.is-ron {
+  --face: var(--mj-red);
+  --fill: var(--mj-chalk);
+  --ink: #121515;
+  --deco: var(--mj-chalk);
+}
+
+/* 梯形底板：实心色 + 2px 内描边 + 硬投影 */
+.mj-act .plate {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(4% 64%, 88% 0%, 100% 88%, 12% 96%);
+  background: var(--face);
+  box-shadow: inset 0 0 0 2px var(--mj-line);
+  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+}
+.mj-act:hover .plate {
+  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(1.06);
+}
+/* 按下：整颗放大 */
+.mj-act:active {
+  transform: scale(1.12);
+}
+.mj-act:active .plate {
+  filter: drop-shadow(2px 4px 0 var(--mj-slot)) brightness(1.08);
+}
+.mj-act:focus-visible {
+  outline: 2px solid var(--mj-chalk);
+  outline-offset: 5px;
+}
+/* 五瓣暗花：左小右大 */
+.mj-act .petal {
+  position: absolute;
+  color: var(--deco);
+  pointer-events: none;
+  z-index: 1;
+  transform: rotate(20deg);
+}
+.mj-act .petal.s {
+  width: 28px;
+  height: 28px;
+  left: 16px;
+  bottom: 2px;
+}
+.mj-act .petal.b {
+  width: 42px;
+  height: 42px;
+  right: 2px;
+  bottom: 2px;
+}
+/* 文字：::before 打底描边，::after 实心字面 */
+.mj-act .label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-65%);
+  z-index: 2;
+  font-family: 'HY ShangWei ShouShu HUD', 'Microsoft YaHei', sans-serif;
+  font-size: 64px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+  color: transparent;
+}
+/* 各牌字号/位置微调，数值照设计稿 */
+.mj-act.is-pass .label {
+  font-size: 55px;
+}
+.mj-act.is-chi .label {
+  transform: translateY(-70%);
+}
+.mj-act.is-tsumo .label {
+  font-size: 65px;
+  transform: translateY(-72%);
+}
+.mj-act.is-riichi .label {
+  font-size: 65px;
+  transform: translateY(-70%);
+}
+.mj-act.is-kan .label {
+  font-size: 68px;
+  transform: translateY(-68%);
+}
+.mj-act.is-ron .label {
+  font-size: 78px;
+  transform: translateY(-70%);
+}
+.mj-act.is-draw .label {
+  font-size: 62px;
+  transform: translateY(-64%);
+}
+.mj-act .label::before,
+.mj-act .label::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+}
+.mj-act .label::before {
+  z-index: 0;
+  color: var(--ink);
+  text-shadow:
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 3px 0 var(--ink),
+    0 -3px 0 var(--ink),
+    2px 2px 0 var(--ink),
+    -2px 2px 0 var(--ink),
+    2px -2px 0 var(--ink),
+    -2px -2px 0 var(--ink);
+}
+.mj-act .label::after {
+  z-index: 1;
+  color: var(--fill);
+}
+@media (max-width: 1100px) {
+  .mj-live-actions {
+    bottom: 14% !important;
+  }
+  .mj-action-hint {
+    display: none;
+  }
+  .mj-act {
+    zoom: 0.6;
+  }
+  .mj-action-buttons {
+    max-width: 440px;
+  }
+}
+@media (max-width: 600px) {
+  .mj-live-actions {
+    bottom: 9% !important;
+    width: 96vw;
+    max-width: 96vw;
+  }
+  .mj-act {
+    zoom: 0.5;
+  }
+  .mj-action-buttons {
+    max-width: 370px;
+  }
+}
+@media (max-height: 760px) and (min-width: 1101px) {
+  .mj-act {
+    zoom: 0.64;
+  }
+  .mj-action-hint {
+    display: none;
+  }
+}

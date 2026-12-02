@@ -1,0 +1,70 @@
+/* 绿一色：上部淡绿标题；真实3D落牌与地面由效果模块绘制。 */
+.mj-ryuuiisou-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-ryuuiisou-fx.is-active { opacity: 1; }
+.mj-ryuuiisou-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-ryuuiisou-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(24px, 8vh, 78px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.5vw, 30px);
+  transform: translateX(-50%);
+}
+.mj-ryuuiisou-fx__word {
+  display: block;
+  width: 1.08em;
+  color: #eff8e8;
+  opacity: 0;
+  font: clamp(90px, 12vw, 132px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4.5px #165a31;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #fffef3 0%, #f3fbe9 20%, #dff4da 43%, #bce8c5 62%,
+    #7fcf9b 79%, #e0f1d8 91%, #fff8e7 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(6px 8px 0 rgba(7, 46, 24, .9))
+    drop-shadow(0 0 11px rgba(132, 240, 160, .34));
+  transform: translateY(-90px) scale(.72, 1.35);
+}
+.mj-ryuuiisou-fx.is-active .mj-ryuuiisou-fx__word {
+  animation: mj-ryuuiisou-word-drop 430ms cubic-bezier(.14,.72,.2,1) forwards;
+}
+.mj-ryuuiisou-fx__word:nth-child(1) { animation-delay: 3100ms !important; }
+.mj-ryuuiisou-fx__word:nth-child(2) { animation-delay: 3310ms !important; }
+.mj-ryuuiisou-fx__word:nth-child(3) { animation-delay: 3520ms !important; }
+
+@keyframes mj-ryuuiisou-word-drop {
+  0% { opacity: 0; transform: translateY(-90px) scale(.72, 1.35); }
+  48% { opacity: 1; transform: translateY(8px) scale(1.06, .96); }
+  72% { transform: translateY(-3px) scale(.98, 1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-ryuuiisou-fx__title { top: 7%; gap: 3px; }
+  .mj-ryuuiisou-fx__word {
+    font-size: clamp(58px, 18vw, 92px);
+    -webkit-text-stroke-width: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-ryuuiisou-fx__word { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}

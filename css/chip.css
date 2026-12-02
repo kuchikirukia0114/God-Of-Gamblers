@@ -1,0 +1,99 @@
+/* ═══════════════════════════════════════════════════════════
+   chip.css —— 筹码
+
+   伪立体做法：一枚筹码 = 一个圆 + 向下叠的多层阴影。
+   固定视角下，这与真 3D 圆柱几乎分辨不出来，
+   但一次摆一百枚也不卡。
+
+   筹码面图案是纯 CSS 画的（conic-gradient 做分割块），
+   不需要任何素材，换颜色只改一个变量。
+   ═══════════════════════════════════════════════════════════ */
+
+.chip {
+  position: absolute;
+  width: var(--size, 46px);
+  height: var(--size, 46px);
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x, 0) * 1px - 50%), calc(var(--y, 0) * 1px - 50%));
+  transition: transform .3s cubic-bezier(.22, .68, .3, 1);
+  border-radius: 50%;
+  will-change: transform;
+}
+
+/* 筹码面 */
+.chip__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    /* 中心圆盘 */
+    radial-gradient(circle at 50% 50%,
+      var(--chip-core) 0 38%,
+      transparent 38%),
+    /* 外圈分割块：八个白格 */
+    conic-gradient(from 0deg,
+      var(--chip-edge) 0deg 22.5deg,
+      #f2ece0 22.5deg 45deg,
+      var(--chip-edge) 45deg 67.5deg,
+      #f2ece0 67.5deg 90deg,
+      var(--chip-edge) 90deg 112.5deg,
+      #f2ece0 112.5deg 135deg,
+      var(--chip-edge) 135deg 157.5deg,
+      #f2ece0 157.5deg 180deg,
+      var(--chip-edge) 180deg 202.5deg,
+      #f2ece0 202.5deg 225deg,
+      var(--chip-edge) 225deg 247.5deg,
+      #f2ece0 247.5deg 270deg,
+      var(--chip-edge) 270deg 292.5deg,
+      #f2ece0 292.5deg 315deg,
+      var(--chip-edge) 315deg 337.5deg,
+      #f2ece0 337.5deg 360deg);
+  /* 伪厨度：多层阴影向下叠出厕度 */
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, .35),
+    inset 0 -2px 4px rgba(0, 0, 0, .4),
+    0 1px 0 rgba(0, 0, 0, .5),
+    0 2px 0 color-mix(in srgb, var(--chip-edge) 70%, #000),
+    0 3px 0 color-mix(in srgb, var(--chip-edge) 55%, #000),
+    var(--shadow-piece);
+}
+
+/* 面额数字 */
+.chip__value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--size, 46px) * .3);
+  font-weight: 800;
+  color: var(--chip-text, #2a2419);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+  pointer-events: none;
+}
+
+/* ═════ 面额配色（国际惯例） ═════ */
+
+.chip[data-v="1"]    { --chip-edge: #e8e2d4; --chip-core: #f7f3ea; --chip-text: #3a3428; }
+.chip[data-v="5"]    { --chip-edge: #b8352c; --chip-core: #d24a3f; --chip-text: #fff2e8; }
+.chip[data-v="25"]   { --chip-edge: #2c7a4a; --chip-core: #379159; --chip-text: #f0fff4; }
+.chip[data-v="100"]  { --chip-edge: #2b2926; --chip-core: #3d3a35; --chip-text: #f2ece0; }
+.chip[data-v="500"]  { --chip-edge: #6b3f9e; --chip-core: #8250bd; --chip-text: #f8f0ff; }
+.chip[data-v="1000"] { --chip-edge: #b8863a; --chip-core: #d4a94b; --chip-text: #2a2419; }
+
+/* 筹码堆：容器本身不可见，里面每枚向上偏移 */
+.chip-stack {
+  position: absolute;
+  transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px));
+}
+
+/* 落下弹一下 */
+@keyframes chip-drop {
+  0%   { transform: translate(calc(var(--x) * 1px - 50%), calc((var(--y) - 40) * 1px - 50%)); opacity: 0; }
+  60%  { transform: translate(calc(var(--x) * 1px - 50%), calc((var(--y) + 3) * 1px - 50%)); opacity: 1; }
+  100% { transform: translate(calc(var(--x) * 1px - 50%), calc(var(--y) * 1px - 50%)); }
+}
+
+.chip.is-dropping {
+  animation: chip-drop .26s cubic-bezier(.3, 1.4, .5, 1) both;
+}

@@ -1,0 +1,211 @@
+/* ═══════════════════════════════════════════════════════════
+   table.css —— 牌桌
+
+   结构（从外到内）：
+     .room      房间底色，铺满窗口
+       .table   桌子本体，固定 16:9 设计尺寸，整体缩放
+         .table__rail   木沿（边框）
+         .table__felt   绿呢台面
+         .table__light  中央暖光
+         .table__vig    四周压暗
+         .layer-*       牌/筹码/HUD 各自一层
+
+   【关键设计】固定设计尺寸 + 整体 scale
+   桌子内部永远是 1200×700 这个坐标系，所有布局数字写死。
+   窗口变化时只改一个 scale 变量，整桌等比缩放。
+   这样完全不用写响应式布局，也不会出现“牌跑到框外”。
+   ═══════════════════════════════════════════════════════════ */
+
+.room {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  display: grid;
+  place-items: center;
+}
+
+/* ═════ 桌子 ═════ */
+
+.table {
+  position: relative;
+  /* 设计尺寸，JS 会改 --scale */
+  width: var(--design-w, 1200px);
+  height: var(--design-h, 700px);
+  transform: scale(var(--scale, 1));
+  transform-origin: center center;
+  border-radius: 0;
+  overflow: visible;
+  background: #000;
+  box-shadow: none;
+}
+
+/* 原版 stage3d 容器。完整房间与桌子直接铺满设计画布。 */
+.cs-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #0d0b09;
+}
+
+.cs-stage__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cs-stage__canvas.is-looking {
+  cursor: grabbing;
+}
+
+/* 原版完整场景已经包含桌布丝印，避免 HTML 辅助圈重复盖在上面。 */
+.layer--print {
+  display: none;
+}
+
+/* Three.js 固定舞台。Canvas 与 HUD 共用同一个 1200×700 设计框，
+   因而头像、按钮和 3D 牌桌在任何分辨率下都保持对齐。 */
+.table__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── 木沿 ── */
+.table__rail {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--img-wood);
+  background-size: var(--wood-tile) auto;
+  /* 木沿自带内侧高光与外侧压暗，制造倒角感 */
+  box-shadow:
+    inset 0 2px 3px rgba(255, 226, 176, .22),
+    inset 0 -3px 6px rgba(0, 0, 0, .55);
+}
+
+/* ── 台面 ── */
+.table__felt {
+  position: absolute;
+  inset: var(--rail-width);
+  border-radius: calc(var(--rail-radius) - var(--rail-width));
+  background-image: var(--img-felt);
+  background-size: var(--felt-tile) auto;
+  filter:
+    hue-rotate(var(--felt-hue))
+   saturate(var(--felt-sat))
+    brightness(var(--felt-bright));
+  /* 台面边缘向内压暗，像被木沿挡住光 */
+  box-shadow:
+    inset 0 0 40px rgba(0, 0, 0, .55),
+    inset 0 3px 6px rgba(0, 0, 0, .5);
+}
+
+/* ── 黄铜镶边：木沿与台面之间那道细缝 ── */
+.table__inlay {
+  position: absolute;
+  inset: calc(var(--rail-width) - 3px);
+  border-radius: calc(var(--rail-radius) - var(--rail-width) + 3px);
+  border: 2px solid var(--c-brass);
+  opacity: .38;
+  pointer-events: none;
+}
+
+/* ── 中央暖光──
+   这就是“灯”。相机不动，所以光永远是这个形状，
+   没必要每帧去算。screen 混合模式只提亮不变色。 */
+.table__light {
+  position: absolute;
+  inset: var(--rail-width);
+  border-radius: calc(var(--rail-radius) - var(--rail-width));
+  background:
+    radial-gradient(ellipse var(--light-size) calc(var(--light-size) * 1.15) at 50% 42%,
+      var(--light-color) 0%,
+      rgba(255, 226, 176, .06) 45%,
+      transparent 72%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* ── 四周压暗 ── */
+.table__vig {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 75% 75% at 50% 45%,
+      transparent 40%,
+      rgba(0, 0, 0, calc(var(--vignette) * .6)) 78%,
+      rgba(0, 0, 0, var(--vignette)) 100%);
+  pointer-events: none;
+}
+
+/* ═════ 内容层 ═════
+   所有层都铺满桌子，内部用绝对定位。
+   分层的意义：筹码永远在牌下面，HUD 永远在最上面，
+   不靠 z-index 拿数字互相压。 */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 丝印由原版 scene-table 的 felt-print 提供。 */
+.layer--print { z-index: 2; }
+/* 筹码 */
+.layer--chip  { z-index: 3; }
+/* 牌 */
+.layer--card  { z-index: 4; }
+/* 界面 */
+.layer--hud   { z-index: 5; }
+
+/* 子元素需要交互时自己打开事件 */
+.layer > * {
+  pointer-events: auto;
+}
+
+/* ═════ 桌面丝印 ═════ */
+
+.spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(242, 236, 224, .30);
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  letter-spacing: .18em;
+  color: rgba(242, 236, 224, .34);
+  pointer-events: none;
+}
+
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--c-brass);
+  border-radius: inherit;
+  opacity: .30;
+}
+
+/* 矩形牌位标记（四个角括号） */
+.slot-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed rgba(242, 236, 224, .16);
+  border-radius: 8px;
+  pointer-events: none;
+}

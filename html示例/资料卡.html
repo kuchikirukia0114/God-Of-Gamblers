@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>玩家资料卡 · 半身像示例</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #0c0a08;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 40%, rgba(61, 45, 28, .35), transparent 70%),
+      radial-gradient(ellipse 40% 30% at 50% 60%, rgba(40, 55, 35, .2), transparent 70%),
+      #0c0a08;
+  }
+
+  /* ═══════ 座位整体：卡片 + 卡片外的悬浮对话 ═══════ */
+
+  .player {
+    position: relative;
+    /* 给上方对话留出展示空间（仅演示页需要，实际接入时由桌面布局保证） */
+    margin-top: 120px;
+  }
+
+  /* 对话：悬浮在卡片外部正上方，纯文字，无框无气泡。
+     短文本自动收缩居中；长文本到 300px 自然折行，
+     整体从下往上长（贴近卡片的最后一行位置稳定）。 */
+  .player__line {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: max-content;
+    max-width: 300px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+    letter-spacing: .04em;
+    color: #e8dcc2;
+    /* 纯文字可读性全靠阴影：近处描边 + 远处柔光 */
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, .95),
+      0 0 8px rgba(0, 0, 0, .8),
+      0 0 22px rgba(0, 0, 0, .6);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+  }
+  .player__line.is-on {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  /* 状态/低语（如"思考中…"）：暗金斜体，和真实台词区分 */
+  .player__line--mumble {
+    color: #a8946f;
+    font-style: italic;
+  }
+
+  /* ═══════ 卡片本体 ═══════ */
+
+  .player-card {
+    position: relative;
+    width: 200px;
+    height: 280px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(200, 160, 95, .55);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, .8),
+      0 12px 40px rgba(0, 0, 0, .7),
+      0 0 60px rgba(200, 160, 95, .06);
+  }
+
+  .player-card__portrait {
+    position: absolute; inset: 0;
+    background: url("半身像素材.png") center 18% / cover no-repeat;
+  }
+
+  /* 底部信息区的渐变罩 */
+  .player-card__shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 34%,
+      rgba(8, 6, 4, .25) 46%,
+      rgba(8, 6, 4, .82) 62%,
+      rgba(8, 6, 4, .96) 78%,
+      rgba(5, 4, 3, .99) 100%
+    );
+  }
+
+  .player-card__glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(
+      ellipse 120% 60% at 50% -10%,
+      rgba(215, 175, 105, .12),
+      transparent 60%
+    );
+    pointer-events: none;
+  }
+
+  .player-card__info {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 0 14px 14px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px;
+  }
+
+  /* 名字 */
+  .player-card__name {
+    font-family: Georgia, "Songti SC", "SimSun", serif;
+    font-size: 24px; font-weight: 700;
+    color: #f0e2c8;
+    text-shadow:
+      01px 2px rgba(0, 0, 0, .9),
+      0 0 20px rgba(200, 160, 95, .15);
+    letter-spacing: .06em;
+    line-height: 1.1;
+  }
+
+  /* 筹码：符号 + 数字一个整体 */
+  .player-card__chips {
+    display: flex; align-items: baseline; gap: 3px;
+  }
+  .player-card__chips-symbol {
+    font-size: 16px; color: #b89a5e;
+    font-weight: 700;
+  }
+  .player-card__chips-value {
+    font-family: Georgia, serif;
+    font-size: 20px; font-weight: 700;
+    color: #e8c87a;
+    text-shadow: 0 0 12px rgba(232, 200, 122, .3);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  /* 筹码跳动反馈 */
+  .player-card__chips-value.is-up   { animation: chips-up .5s ease; }
+  .player-card__chips-value.is-down { animation: chips-down .5s ease; }
+  @keyframes chips-up   { 35% { transform: scale(1.15); color: #9fe6a8; } }
+  @keyframes chips-down { 35% { transform: scale(1.12); color: #ff9b8a; } }
+
+  /* 计时环 */
+  .player-card__timer {
+    position: absolute; inset: -3px;
+    border-radius: 17px;
+    padding: 2px;
+    background: conic-gradient(
+      #c9984a calc(var(--p, 0) * 1turn),
+      transparent 0
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+  }
+  .player-card.is-turn .player-card__timer { opacity: 1; }
+
+  .player-card.is-turn {
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, .8),
+      0 12px 40px rgba(0, 0, 0, .7),
+      0 0 30px rgba(201, 152, 74, .25),
+      0 0 60px rgba(201, 152, 74, .08);
+  }
+
+  /* 弃牌：整体变暗 */
+  .player-card.is-out .player-card__portrait {
+    filter: grayscale(.7) brightness(.4);
+  }
+  .player-card.is-out .player-card__shade {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 6, 4, .5) 0%,
+      rgba(8, 6, 4, .9) 50%,
+      rgba(5, 4, 3, .98) 100%
+    );
+  }
+
+  /* 演示控制 */
+  .demo-controls {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 10;
+  }
+  .demo-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(200, 160, 95, .35);
+    background: rgba(20, 16, 12, .8);
+    color: #c9b58a;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    backdrop-filter: blur(8px);
+  }
+  .demo-btn:hover { background: rgba(40, 32, 22, .9); border-color: rgba(200, 160, 95, .55); }
+
+  .demo-label {
+    position: fixed; top: 24px; left: 50%;
+    transform: translateX(-50%);
+    color: #6a6055; font-size: 11px;
+    letter-spacing: .1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-label">玩家资料卡 · 半身像示例</div>
+
+<div class="player">
+  <div class="player__line" id="line"></div>
+
+  <div class="player-card" id="card">
+    <div class="player-card__portrait"></div>
+    <div class="player-card__shade"></div>
+    <div class="player-card__glow"></div>
+
+    <div class="player-card__info">
+      <div class="player-card__name">赫敏</div>
+
+      <div class="player-card__chips">
+        <span class="player-card__chips-symbol">$</span>
+        <span class="player-card__chips-value" id="chipsValue">2,000</span>
+      </div>
+    </div>
+
+    <div class="player-card__timer" id="timer"></div>
+  </div>
+</div>
+
+<div class="demo-controls">
+  <button class="demo-btn" onclick="cycleLine()">切换对话</button>
+  <button class="demo-btn" onclick="toggleTurn()">轮到 TA</button>
+  <button class="demo-btn" onclick="toggleOut()">弃牌/回局</button>
+  <button class="demo-btn" onclick="bumpChips()">筹码变动</button>
+</div>
+
+<script>
+  const card = document.getElementById('card');
+  const line = document.getElementById('line');
+  const chipsValue = document.getElementById('chipsValue');
+  const timer = document.getElementById('timer');
+
+  let isTurn = false, isOut = false, lineIdx = 0, chips = 2000;
+
+  /* 对话内容示例：覆盖 短 / 中 / 长 三种长度，验证外部悬浮区 */
+  const lines = [
+    { text: '', cls: '' },
+    { text: '思考中…', cls: 'player__line--mumble' },
+    { text: '「加注。」', cls: '' },
+    { text: '「让让，运气而已。」', cls: '' },
+    { text: '「这把我跟到底。你敢再加，我就敢全推出去。」', cls: '' },
+    { text: '「刚才那把是我没算好。不过没关系，牌桌上最重要的从来不是一把的输赢，而是下一把还坐不坐得住。」', cls: '' },
+    { text: 'All in！', cls: '' },
+  ];
+
+  function cycleLine() {
+    lineIdx = (lineIdx + 1) % lines.length;
+    const l = lines[lineIdx];
+    line.classList.remove('is-on');
+    setTimeout(() => {
+      line.textContent = l.text;
+      line.className = `player__line ${l.cls}`;
+      if (l.text) line.classList.add('is-on');
+    }, l.text ? 120 : 0);
+  }
+
+  function toggleTurn() {
+    isTurn = !isTurn;
+    card.classList.toggle('is-turn', isTurn);
+    if (isTurn) {
+      let p = 1;
+      timer.style.setProperty('--p', 1);
+      const iv = setInterval(() => {
+        p -= .02;
+        if (p <= 0) { clearInterval(iv); toggleTurn(); return; }
+        timer.style.setProperty('--p', p);
+      }, 100);
+    }
+  }
+
+  function toggleOut() {
+    isOut = !isOut;
+    card.classList.toggle('is-out', isOut);
+  }
+
+  function bumpChips() {
+    const delta = Math.random() > .5 ? 340 : -180;
+    chips += delta;
+    chipsValue.textContent = chips.toLocaleString('en-US');
+    chipsValue.classList.remove('is-up', 'is-down');
+    void chipsValue.offsetWidth;
+    chipsValue.classList.add(delta > 0 ? 'is-up' : 'is-down');
+  }
+</script>
+
+</body>
+</html>

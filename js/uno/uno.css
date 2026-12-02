@@ -1,0 +1,1679 @@
+@font-face {
+  font-family: 'BubbleJelly';
+  src: url('../../assets/uno/fonts/Bubble_Jelly.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MaokenAssortedSans';
+  src: url('../../assets/uno/fonts/1_猫啃什锦黑_11489汉字.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  --jelly-en-font: 'BubbleJelly', 'MaokenAssortedSans', 'Comic Sans MS', 'Segoe Print', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #151413;
+  color: #f5ebd7;
+  font: 14px system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+body > canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+
+button,
+a,
+select {
+  font: inherit;
+  color: inherit;
+  background: #302b27;
+  border: 1px solid #83705b;
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+a {
+  text-decoration: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#toolbar {
+  position: fixed;
+  z-index: 20;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: calc(env(safe-area-inset-left, 0px) + 24px);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* ==================== 左上角无高光、无外扩底座的一体式果冻导航栏 ==================== */
+.jelly-tray {
+  --tray-bg: #2b4257;
+  --tray-border-bot: rgba(12, 24, 36, 0.58);
+  --tray-wall: #1b2c3b;
+
+  position: relative;
+  display: inline-flex;
+  padding: 0 0 6px;
+  margin-right: 2px;
+}
+
+.jelly-tray__shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: var(--tray-bg);
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 3px solid var(--tray-border-bot);
+  box-shadow:
+    0 5px 0 var(--tray-wall),
+    0 7px 14px rgba(0, 0, 0, 0.44);
+}
+
+.jelly-tray__wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 12px 0 9px;
+  margin-right: 3px;
+  border-radius: 7px;
+  background: rgba(12, 22, 32, 0.44);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.42),
+    1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.jelly-nav-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: #ffffff;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.jelly-wallet-text {
+  filter: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.jelly-wallet-sign {
+  display: inline-block;
+  color: #fff3b0;
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.jelly-wallet-val {
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.jelly-nav-label__zh {
+  font-family: 'YouYuan', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  filter: url(#uno-deboss-cjk);
+}
+
+.jelly-nav-label__zh.keep-en {
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.09em;
+  filter: url(#uno-deboss);
+}
+
+.jelly-nav-label__en {
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  opacity: 0.9;
+  filter: url(#uno-deboss-cjk);
+}
+
+.jelly-tray__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  text-decoration: none;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.jelly-tray__item:not(.is-on) .jelly-nav-label {
+  opacity: 0.72;
+}
+
+.jelly-tray__item:not(.is-on):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.jelly-tray__item:not(.is-on):hover .jelly-nav-label {
+  opacity: 0.94;
+}
+
+.jelly-tray__item.is-on {
+  background: #fff6de;
+  border-top: 2px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 2.5px solid rgba(176, 145, 92, 0.55);
+  transform: translateY(-2px);
+  box-shadow:
+    0 3px 0 #c9b489,
+    0 4px 4px rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+.jelly-tray__item.is-on .jelly-nav-label__zh.keep-en {
+  color: #ffd014;
+  filter: url(#uno-deboss-color);
+}
+
+.uno-settings-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+
+#status,
+#credit,
+#message {
+  display: none;
+}
+
+/* 胜负结算全屏暗幕 + 屏幕正中静态彩虹多色果冻字（每字异色） + 底部 NEXT ROUND? 按钮 */
+#turn.win-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 8;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 5, 8, 0.76);
+  pointer-events: auto;
+  animation: winBackdropFade 0.28s ease-out both;
+}
+#turn[hidden] {
+  display: none !important;
+}
+@keyframes winBackdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.win-words {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.06em;
+  font-family: 'Comic Sans MS', 'Segoe Print', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(46px, 5.6vw, 76px);
+  font-weight: 900;
+  font-synthesis: none;
+  line-height: 1.12;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+.win-words.is-long {
+  font-size: clamp(40px, 4.8vw, 64px);
+}
+.win-char {
+  display: inline-block;
+  filter: url(#uno-deboss-color);
+  transform-origin: 50% 80%;
+  animation: jellyWordDrop 0.46s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.win-space {
+  display: inline-block;
+  width: 0.36em;
+}
+#turn .win-next-btn {
+  position: absolute;
+  bottom: 56px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  animation: winNextPopIn 0.42s 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+#turn.is-closing .win-char {
+  animation: jellyWordExit 0.24s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+#turn.is-closing .win-next-btn {
+  animation: jellyCubeShrinkOut 0.22s 0.16s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+.win-next-btn .jelly-cap {
+  padding: 11px 28px 12px;
+  border-radius: 11px;
+}
+.win-next-btn .jelly-label {
+  font-size: 24px;
+  letter-spacing: 0.10em;
+}
+@keyframes winNextPopIn {
+  0% { transform: translateY(26px) scale(0); opacity: 0; }
+  60% { transform: translateY(-4px) scale(1.08, 0.92); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+#toolbar.jelly-game-nav {
+  flex-wrap: nowrap;
+}
+/* ==================== 仿麻将听牌播报：人物头像 + 倾斜亮黄 UNO 果冻字（左滑入 -> 停顿 -> 右滑出） ==================== */
+.uno-callout {
+  --callout-glow: rgba(62, 187, 247, 0.28);
+  position: fixed;
+  left: 50%;
+  top: 48%;
+  z-index: 9;
+  width: min(380px, 62vw);
+  height: min(306px, 45vh);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.uno-callout[data-seat="0"] { --callout-glow: rgba(255, 214, 36, 0.28); }
+.uno-callout[data-seat="1"] { --callout-glow: rgba(58, 182, 248, 0.30); }
+.uno-callout[data-seat="2"] { --callout-glow: rgba(244, 74, 70, 0.30); }
+.uno-callout[data-seat="3"] { --callout-glow: rgba(80, 206, 62, 0.30); }
+
+.uno-callout__portrait {
+  position: absolute;
+  z-index: 2;
+  left: 52%;
+  bottom: 0;
+  width: min(214px, 38vw);
+  height: 95%;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  overflow: visible;
+  filter:
+    drop-shadow(-1px 0 1px rgba(255, 244, 180, 0.22))
+    drop-shadow(6px 10px 14px rgba(0, 0, 0, 0.62));
+}
+.uno-callout__portrait::before {
+  content: '';
+  position: absolute;
+  inset: 16% 12% 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--callout-glow), transparent 70%);
+  filter: blur(18px);
+}
+.uno-callout__portrait img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 74%, rgba(0, 0, 0, 0.85) 85%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 74%, rgba(0, 0, 0, 0.85) 85%, transparent 100%);
+}
+.uno-callout__copy {
+  position: absolute;
+  z-index: 5;
+  left: 2%;
+  bottom: 6%;
+  transform: none;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.58));
+}
+.uno-callout__word {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: 'Comic Sans MS', 'Segoe Print', 'Arial Black', sans-serif;
+  font-size: clamp(58px, 6.6vw, 82px);
+  font-weight: 900;
+  font-synthesis: none;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #ffe224;
+  filter: url(#uno-deboss-color);
+  -webkit-font-smoothing: antialiased;
+}
+.uno-callout.is-entering {
+  animation: unoCalloutEnter 330ms cubic-bezier(0.14, 0.76, 0.22, 1) forwards;
+}
+.uno-callout.is-holding {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+.uno-callout.is-leaving {
+  animation: unoCalloutLeave 200ms cubic-bezier(0.55, 0.02, 1, 0.42) forwards;
+}
+@keyframes unoCalloutEnter {
+  from {
+    opacity: 0;
+    transform: translate(calc(-50% - 260px), -50%) skewX(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) skewX(0deg);
+  }
+}
+@keyframes unoCalloutLeave {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) skewX(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + 280px), -50%) skewX(-8deg);
+  }
+}
+
+/* 方案1：手牌右侧陪伴式操作区 */
+#play-area {
+  position: fixed;
+  z-index: 4;
+  right: clamp(28px, 5.2vw, 84px);
+  bottom: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  pointer-events: none;
+}
+
+/* ==================== 紧凑果冻键帽 + 彩色分层底座 + 白字真凹陷 ==================== */
+.jelly-btn {
+  --cap-bg: #3ebbf7;
+  --cap-border-bot: rgba(16, 91, 146, 0.5);
+  --cap-wall: #266b91;
+  --base-top: #12517d;
+  --base-mid: #1a6b9a;
+  --base-bot: #0c405e;
+
+  pointer-events: auto;
+  position: relative;
+  display: inline-block;
+  padding: 0 6px 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jelly-btn .jelly-cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px 8px;
+  border-radius: 8px;
+  background: var(--cap-bg);
+  border-top: 3px solid rgba(255, 255, 255, 0.34);
+  border-bottom: 3px solid var(--cap-border-bot);
+  transform: translateY(0);
+  box-shadow:
+    0 6px 0 var(--cap-wall),
+    0 8px 1px 1px rgba(0, 0, 0, 0.3),
+    0 10px 0 5px var(--base-top),
+    0 12px 0 5px var(--base-mid),
+    0 15px 0 5px var(--base-bot),
+    0 15px 1px 6px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.12s cubic-bezier(0.34, 1.6, 0.64, 1),
+    box-shadow 0.12s cubic-bezier(0.34, 1.6, 0.64, 1),
+    filter 0.1s ease;
+  will-change: transform, box-shadow;
+}
+
+/* 所有按钮去掉右上角双白条伪高光（仅 3D 果冻方块保留高光） */
+.jelly-btn .jelly-cap::before,
+.jelly-btn .jelly-cap::after {
+  display: none !important;
+}
+
+/* 圆润果冻白字 + 真·凹陷内阴影（禁用合成假粗体、保持清晰细笔画与字母间隔） */
+.jelly-btn .jelly-label {
+  display: inline-block;
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  font-synthesis: none;
+  line-height: 1.1;
+  letter-spacing: 0.10em;
+  padding-left: 0.10em;
+  color: #ffffff;
+  filter: url(#uno-deboss);
+  pointer-events: none;
+}
+
+/* 悬停无任何效果，仅按压 (:active / .is-pressed) 触发 6px 到底陷落 */
+.jelly-btn:not(:disabled):active .jelly-cap,
+.jelly-btn.is-pressed .jelly-cap {
+  transform: translateY(6px);
+  filter: brightness(0.95);
+  transition:
+    transform 0.025s ease-out,
+    box-shadow 0.025s ease-out,
+    filter 0.025s ease-out;
+  box-shadow:
+    0 0px 0 var(--cap-wall),
+    0 2px 1px 1px rgba(0, 0, 0, 0.38),
+    0 4px 0 5px var(--base-top),
+    0 6px 0 5px var(--base-mid),
+    0 9px 0 5px var(--base-bot),
+    0 9px 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.jelly-btn:focus-visible .jelly-cap {
+  outline: 2px solid #ffffff;
+  outline-offset: 6px;
+}
+
+.jelly-btn:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.jelly-btn:disabled:not(.is-pressed) {
+  opacity: 0.55;
+}
+
+/* 配色主题：蓝 (DRAW / BLUE) */
+.jelly-blue {
+  --cap-bg: #3ebbf7;
+  --cap-border-bot: rgba(16, 91, 146, 0.5);
+  --cap-wall: #266b91;
+  --base-top: #12517d;
+  --base-mid: #1a6b9a;
+  --base-bot: #0c405e;
+}
+
+/* 配色主题：橙黄 (PASS / YELLOW) */
+.jelly-orange,
+.jelly-yellow {
+  --cap-bg: #ffc800;
+  --cap-border-bot: rgba(205, 102, 0, 0.5);
+  --cap-wall: #b76113;
+  --base-top: #75421f;
+  --base-mid: #8a542b;
+  --base-bot: #593116;
+}
+
+/* 配色主题：红 (RED) */
+.jelly-red {
+  --cap-bg: #ff4f4c;
+  --cap-border-bot: rgba(160, 25, 23, 0.5);
+  --cap-wall: #ae2725;
+  --base-top: #831614;
+  --base-mid: #a33634;
+  --base-bot: #631716;
+}
+
+/* 配色主题：绿 (GREEN) */
+.jelly-green {
+  --cap-bg: #54d440;
+  --cap-border-bot: rgba(40, 117, 29, 0.5);
+  --cap-wall: #348628;
+  --base-top: #2a6d20;
+  --base-mid: #39822e;
+  --base-bot: #1d4c16;
+}
+
+/* 顶部方形果冻图标键（放在 .jelly-btn 之后以覆盖默认内边距，无高光、无外扩阶梯底座） */
+.jelly-btn--icon {
+  padding: 0 0 6px;
+}
+
+.jelly-btn--icon .jelly-cap {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  box-shadow:
+    0 5px 0 var(--cap-wall),
+    0 7px 14px rgba(0, 0, 0, 0.42);
+}
+
+.jelly-btn--icon:not(:disabled):active .jelly-cap,
+.jelly-btn--icon.is-pressed .jelly-cap {
+  transform: translateY(5px);
+  box-shadow:
+    0 0px 0 var(--cap-wall),
+    0 2px 6px rgba(0, 0, 0, 0.42);
+}
+
+.jelly-no-gloss .jelly-cap {
+  border-top: 2px solid rgba(255, 255, 255, 0.20);
+}
+
+.jelly-no-gloss .jelly-cap::before,
+.jelly-no-gloss .jelly-cap::after {
+  display: none;
+}
+
+.jelly-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+.jelly-icon-svg {
+  width: 22px;
+  height: 22px;
+  fill: #ffffff;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.38));
+  pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#settings-toggle.is-open .jelly-icon-svg {
+  transform: rotate(45deg);
+}
+
+.jelly-help-glyph {
+  display: inline-block;
+  padding: 0.08em 0.14em 0.14em;
+  font-family: var(--jelly-en-font);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffffff;
+  filter: url(#uno-deboss);
+  pointer-events: none;
+}
+
+/* ==================== 规则与卡牌说明弹窗（果冻立体边框 + 无底色果冻 × 关闭键） ==================== */
+dialog#help-dialog {
+  background: transparent;
+  border: none;
+  padding: 12px;
+  width: min(95vw, 920px);
+  max-width: min(95vw, 920px);
+  max-height: 94vh;
+  margin: auto;
+  outline: none;
+  overflow: visible;
+}
+dialog#help-dialog::backdrop {
+  background: rgba(6, 7, 10, 0.72);
+}
+dialog#help-dialog[open] .help-jelly-shell {
+  animation: helpModalPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+dialog#help-dialog.is-closing .help-jelly-shell {
+  animation: helpModalShrinkOut 0.2s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+@keyframes helpModalPopIn {
+  0%   { transform: translateY(18px) scale(0.86); opacity: 0; }
+  62%  { transform: translateY(-4px) scale(1.03, 0.98); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+@keyframes helpModalShrinkOut {
+  0%   { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(12px) scale(0.84); opacity: 0; }
+}
+
+.help-jelly-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(92vh - 24px);
+  border-radius: 20px;
+  background: #0e1011;
+  border: 6px solid #3ebbf7;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.help-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px 10px;
+  background: #141618;
+  border-bottom: 2px solid #23282c;
+}
+
+.help-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 1.2;
+}
+
+.help-title__en {
+  display: inline-block;
+  padding: 0.08em 0.1em 0.14em;
+  font-family: var(--jelly-en-font);
+  font-size: 28px;
+  letter-spacing: 0.06em;
+  filter: url(#uno-deboss-color);
+}
+
+.help-title__zh {
+  display: inline-block;
+  padding: 0.08em 0.12em 0.14em;
+  font-family: var(--jelly-en-font);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  filter: url(#uno-deboss-color);
+}
+
+/* 果冻 × 号关闭键：无底色、无边框，纯果冻立体字 */
+.help-close-x {
+  appearance: none;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 8px 6px;
+  margin: -4px -4px -4px 0;
+  cursor: pointer;
+  outline: none;
+  font-family: var(--jelly-en-font);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ff5c59;
+  filter: url(#uno-deboss-color);
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.help-close-x:hover {
+  color: #ffd426;
+  transform: scale(1.16) rotate(6deg);
+}
+.help-close-x:active {
+  transform: translateY(3px) scale(0.90);
+}
+
+.help-body {
+  padding: 12px 18px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #2b4e69 #0e1011;
+}
+.help-body::-webkit-scrollbar {
+  width: 8px;
+}
+.help-body::-webkit-scrollbar-track {
+  background: #0e1011;
+}
+.help-body::-webkit-scrollbar-thumb {
+  background: #2b4e69;
+  border-radius: 6px;
+  border: 2px solid #0e1011;
+}
+.help-body::-webkit-scrollbar-thumb:hover {
+  background: #3ebbf7;
+}
+
+.help-rules-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.help-rule-pill {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #141618;
+  border: 2px solid #262b30;
+  box-shadow: none;
+}
+
+.help-rule-pill__head {
+  display: inline-block;
+  padding: 0.06em 0.08em 0.14em;
+  margin-bottom: 2px;
+  font-family: var(--jelly-en-font);
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  filter: url(#uno-deboss-color);
+}
+
+.help-rule-pill__desc {
+  color: #dedbd0;
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.help-section-label {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.04em 0.1em 0.1em;
+  font-family: var(--jelly-en-font);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: #ffd426;
+  filter: url(#uno-deboss-color);
+}
+
+.help-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.help-card-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #141618;
+  border: 2px solid #262b30;
+  box-shadow: none;
+}
+
+.help-card-item__img {
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #090a0b;
+  border: 2px solid #2b3137;
+}
+
+.help-card-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.help-card-item__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--jelly-en-font);
+  font-size: 17.5px;
+  line-height: 1.18;
+  letter-spacing: 0.05em;
+  filter: url(#uno-deboss-color);
+}
+
+.help-card-item__count {
+  color: #fff9eb;
+  font-size: 15px;
+}
+
+.help-card-item__name {
+  color: #f7f4e9;
+  font-family: var(--jelly-en-font);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.help-card-item__desc {
+  color: #dedbd0;
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+@media (max-width: 720px) {
+  .help-rules-strip,
+  .help-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 万能牌四色 3D 半透明果冻正方体（无弹窗、无遮罩、无文字、与按钮同画风） */
+dialog#choose {
+  background: transparent;
+  border: none;
+  padding: 24px;
+  box-shadow: none;
+  backdrop-filter: none;
+  outline: none;
+  overflow: visible;
+}
+
+dialog::backdrop {
+  background: transparent;
+}
+
+#colors {
+  position: relative;
+  width: 222px;
+  height: 206px;
+}
+
+.jelly-cube {
+  --c-top: #3392f5;
+  --c-left: #1a63b8;
+  --c-right: #12498c;
+
+  position: absolute;
+  width: 102px;
+  height: 112px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 62%;
+}
+
+.jelly-cube svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0.94;
+  transform-origin: 50% 68%;
+  transform: translateY(0) scale(1, 1);
+  transition: transform 0.14s cubic-bezier(0.34, 1.65, 0.64, 1);
+  will-change: transform;
+}
+
+.jelly-cube .cube-top {
+  fill: var(--c-top);
+  stroke: var(--c-top);
+  transition: fill 0.23s ease, stroke 0.23s ease;
+}
+
+.jelly-cube .cube-left {
+  fill: var(--c-left);
+  stroke: var(--c-left);
+  transition: fill 0.23s ease, stroke 0.23s ease;
+}
+
+.jelly-cube .cube-right {
+  fill: var(--c-right);
+  stroke: var(--c-right);
+  transition: fill 0.23s ease, stroke 0.23s ease;
+}
+
+@keyframes jellyCubePopIn {
+  0% {
+    transform: translateY(14px) scale(0);
+    opacity: 0;
+  }
+  58% {
+    transform: translateY(-4px) scale(1.09, 0.92);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(2px) scale(0.96, 1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+@keyframes jellyCubeBounce {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  32% {
+    transform: translateY(11px) scale(1.18, 0.76);
+  }
+  68% {
+    transform: translateY(-5px) scale(0.91, 1.09);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes jellyCubeShrinkOut {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  28% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+#colors.is-appearing .jelly-cube {
+  animation: jellyCubePopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#colors.is-appearing .cube-green {
+  animation-delay: 0ms;
+}
+
+#colors.is-appearing .cube-blue {
+  animation-delay: 28ms;
+}
+
+#colors.is-appearing .cube-yellow {
+  animation-delay: 56ms;
+}
+
+#colors.is-appearing .cube-red {
+  animation-delay: 84ms;
+}
+
+.jelly-cube:active svg,
+.jelly-cube.is-pressed svg {
+  transform: translateY(10px) scale(1.16, 0.78);
+  transition: transform 0.03s ease-out;
+}
+
+.jelly-cube.is-clicked svg {
+  animation: jellyCubeBounce 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#colors.is-shrinking .jelly-cube {
+  animation: jellyCubeShrinkOut 0.2s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+
+/* 2x2 立体果冻正方体适度拉开间距排布 */
+.cube-green {
+  --c-top: #29eb36;
+  --c-left: #14b51e;
+  --c-right: #0d8c16;
+  left: 58px;
+  top: 0;
+  z-index: 1;
+}
+
+.cube-blue {
+  --c-top: #3392f5;
+  --c-left: #1a63b8;
+  --c-right: #12498c;
+  left: 0;
+  top: 48px;
+  z-index: 2;
+}
+
+.cube-yellow {
+  --c-top: #ffe014;
+  --c-left: #e6ac00;
+  --c-right: #bf8400;
+  left: 118px;
+  top: 43px;
+  z-index: 2;
+}
+
+.cube-red {
+  --c-top: #f7362f;
+  --c-left: #c21814;
+  --c-right: #960f0c;
+  left: 60px;
+  top: 91px;
+  z-index: 3;
+}
+
+/* 点击后四个方块被慢慢染成同一颜色 */
+#colors[data-dye="green"] .jelly-cube {
+  --c-top: #29eb36;
+  --c-left: #14b51e;
+  --c-right: #0d8c16;
+}
+
+#colors[data-dye="blue"] .jelly-cube {
+  --c-top: #3392f5;
+  --c-left: #1a63b8;
+  --c-right: #12498c;
+}
+
+#colors[data-dye="yellow"] .jelly-cube {
+  --c-top: #ffe014;
+  --c-left: #e6ac00;
+  --c-right: #bf8400;
+}
+
+#colors[data-dye="red"] .jelly-cube {
+  --c-top: #f7362f;
+  --c-left: #c21814;
+  --c-right: #960f0c;
+}
+
+/* ==================== No Mercy 模式按钮 + 轮盘横排选色 + 7换牌3人果冻弹窗 ==================== */
+@keyframes jellyBtnBounce {
+  0% { transform: translateY(5px) scale(1.07, 0.90); }
+  48% { transform: translateY(-3px) scale(0.96, 1.05); }
+  78% { transform: translateY(1px) scale(1.02, 0.99); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+.jelly-btn.is-bouncing .jelly-cap {
+  animation: jellyBtnBounce 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jelly-mercy {
+  --cap-bg: #8b3dff;
+  --cap-border-bot: rgba(58, 14, 128, 0.65);
+  --cap-wall: #571eb0;
+  --base-top: #3e1282;
+  --base-mid: #4e199e;
+  --base-bot: #2b0b5c;
+}
+.jelly-mercy .jelly-label {
+  color: #ffffff;
+  filter: url(#uno-deboss);
+}
+.jelly-mercy.is-off {
+  --cap-bg: #fff6de;
+  --cap-border-bot: rgba(176, 145, 92, 0.55);
+  --cap-wall: #c9b489;
+  --base-top: #9e8960;
+  --base-mid: #b59f74;
+  --base-bot: #7d6b47;
+}
+.jelly-mercy.is-off .jelly-label {
+  color: #ffd014;
+  filter: url(#uno-deboss-color);
+}
+.jelly-btn--mode {
+  padding: 0 0 6px;
+}
+.jelly-btn--mode .jelly-cap {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  box-shadow:
+    0 5px 0 var(--cap-wall),
+    0 7px 14px rgba(0, 0, 0, 0.42);
+}
+.jelly-btn--mode:not(:disabled):active .jelly-cap,
+.jelly-btn--mode.is-pressed .jelly-cap {
+  transform: translateY(5px);
+  box-shadow:
+    0 0px 0 var(--cap-wall),
+    0 2px 6px rgba(0, 0, 0, 0.42);
+}
+.jelly-btn--mode .jelly-label {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+/* 单层彩色真·凹陷标题字（逐词掉落 + 收缩退场） */
+.jelly-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  margin: 0 0 12px;
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  font-synthesis: none;
+  line-height: 1.15;
+  letter-spacing: 0.10em;
+  padding-left: 0.10em;
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+.jelly-title[hidden] {
+  display: none !important;
+}
+.jelly-word {
+  display: inline-block;
+  color: #ffd426;
+  filter: url(#uno-deboss-color);
+  transform-origin: 50% 80%;
+}
+.jelly-word--blue { color: #4ec6ff; }
+.jelly-word--yellow { color: #ffd426; }
+.jelly-word--red { color: #ff5c59; }
+.jelly-word--green { color: #5ce346; }
+
+.jelly-title.is-dropping .jelly-word {
+  animation: jellyWordDrop 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.jelly-title.is-dropping .jelly-word:nth-child(1) { animation-delay: 0ms; }
+.jelly-title.is-dropping .jelly-word:nth-child(2) { animation-delay: 95ms; }
+.jelly-title.is-dropping .jelly-word:nth-child(3) { animation-delay: 190ms; }
+
+.jelly-title.is-exiting .jelly-word {
+  animation: jellyWordExit 0.22s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+.jelly-title.is-exiting .jelly-word:nth-child(1) { animation-delay: 0ms; }
+.jelly-title.is-exiting .jelly-word:nth-child(2) { animation-delay: 28ms; }
+.jelly-title.is-exiting .jelly-word:nth-child(3) { animation-delay: 56ms; }
+
+@keyframes jellyWordDrop {
+  0% { transform: translateY(-38px) scale(0.9, 1.14); opacity: 0; }
+  58% { transform: translateY(4px) scale(1.08, 0.88); opacity: 1; }
+  80% { transform: translateY(-2px) scale(0.97, 1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+@keyframes jellyWordExit {
+  0% { transform: translateY(0) scale(1, 1); opacity: 1; }
+  30% { transform: translateY(3px) scale(1.08, 0.9); opacity: 1; }
+  100% { transform: translateY(-22px) scale(0); opacity: 0; }
+}
+
+/* 轮盘选色：横向一字排开 4 个 3D 果冻方块 */
+#colors.is-roulette {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: auto;
+  height: 116px;
+}
+#colors.is-roulette .jelly-cube {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 96px;
+  height: 106px;
+}
+#colors.is-roulette.is-appearing .jelly-cube:nth-child(1) { animation-delay: 0ms; }
+#colors.is-roulette.is-appearing .jelly-cube:nth-child(2) { animation-delay: 32ms; }
+#colors.is-roulette.is-appearing .jelly-cube:nth-child(3) { animation-delay: 64ms; }
+#colors.is-roulette.is-appearing .jelly-cube:nth-child(4) { animation-delay: 96ms; }
+
+/* 7 换牌 3 个对手名字果冻按钮弹窗 */
+dialog#swap-dialog {
+  background: transparent;
+  border: none;
+  padding: 24px;
+  box-shadow: none;
+  backdrop-filter: none;
+  outline: none;
+  overflow: visible;
+}
+.swap-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.swap-btn {
+  min-width: 184px;
+  transform-origin: 50% 65%;
+}
+.swap-btn .jelly-cap {
+  width: 100%;
+  padding: 9px 20px 10px;
+}
+.swap-btn .jelly-label {
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+.swap-grid.is-appearing .swap-btn {
+  animation: swapBtnPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.swap-grid.is-appearing .swap-btn:nth-child(1) { animation-delay: 50ms; }
+.swap-grid.is-appearing .swap-btn:nth-child(2) { animation-delay: 115ms; }
+.swap-grid.is-appearing .swap-btn:nth-child(3) { animation-delay: 180ms; }
+
+.swap-btn.is-clicked {
+  animation: swapBtnChosenBounce 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.swap-grid.is-shrinking .swap-btn {
+  animation: jellyCubeShrinkOut 0.22s cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+.swap-grid.is-shrinking .swap-btn:not(.is-picked):nth-child(1) { animation-delay: 0ms; }
+.swap-grid.is-shrinking .swap-btn:not(.is-picked):nth-child(2) { animation-delay: 25ms; }
+.swap-grid.is-shrinking .swap-btn:not(.is-picked):nth-child(3) { animation-delay: 50ms; }
+.swap-grid.is-shrinking .swap-btn.is-picked { animation-delay: 95ms; }
+
+@keyframes swapBtnPopIn {
+  0% { transform: translateY(18px) scale(0); opacity: 0; }
+  58% { transform: translateY(-5px) scale(1.08, 0.92); opacity: 1; }
+  80% { transform: translateY(2px) scale(0.97, 1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+@keyframes swapBtnChosenBounce {
+  0% { transform: scale(1, 1); }
+  35% { transform: translateY(5px) scale(1.12, 0.84); }
+  72% { transform: translateY(-4px) scale(0.95, 1.06); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* 底部手牌区 */
+#hand-panel {
+  position: fixed;
+  z-index: 3;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(98vw, 1200px);
+  padding: 12px 4px 3px;
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+#hand {
+  display: grid;
+  grid-template-columns: repeat(var(--hand-columns), var(--hand-width));
+  justify-content: center;
+  align-content: end;
+  align-items: end;
+  gap: 3px;
+  min-height: 138px;
+  max-height: none;
+  overflow: visible;
+}
+
+.hand-card {
+  pointer-events: auto;
+  width: var(--hand-width);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  position: relative;
+  box-shadow: none;
+  will-change: transform;
+}
+
+.hand-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: fill;
+  border-radius: 7px;
+  filter: brightness(0.46) saturate(0.75) drop-shadow(0 3px 4px #0009);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s;
+  will-change: transform;
+  pointer-events: auto;
+}
+
+.hand-card.legal img {
+  filter: drop-shadow(0 3px 4px #0009);
+}
+
+.hand-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.hand-card:not(:disabled):hover,
+.hand-card:focus-visible {
+  z-index: 2;
+  outline: none;
+}
+
+.hand-card:not(:disabled):hover img,
+.hand-card:focus-visible img {
+  transform: translateY(-26px);
+}
+
+.hand-card:focus-visible img {
+  filter: drop-shadow(0 0 4px white);
+}
+
+/* ==================== UNO 局内果冻提示动画覆盖层（No Mercy & 标准通用） ==================== */
+.uno-cue-overlay {
+  position: fixed;
+  left: 50%;
+  top: 41%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 380px;
+  min-height: 165px;
+}
+.uno-cue-overlay[aria-hidden="true"] {
+  display: none;
+}
+.cue-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transform-origin: center center;
+}
+.cue-unit.is-entering {
+  animation: nmCueEnter 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.cue-unit.is-leaving {
+  animation: nmCueExit 320ms cubic-bezier(0.36, 0, 0.66, -0.56) forwards;
+}
+@keyframes nmCueEnter {
+  0%   { transform: translateY(18px) scale(0.42, 0.64); opacity: 0; }
+  56%  { transform: translateY(-5px) scale(1.10, 0.92); opacity: 1; }
+  80%  { transform: translateY(2px) scale(0.97, 1.03); opacity: 1; }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+@keyframes nmCueExit {
+  0%   { transform: translateY(0) scale(1, 1); opacity: 1; }
+  32%  { transform: translateY(-4px) scale(1.08, 0.92); opacity: 1; }
+  100% { transform: translateY(14px) scale(0.28, 0.45); opacity: 0; }
+}
+
+.nm-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.nm-headline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  padding: 0.14em 0.2em 0.2em;
+  font-family: var(--jelly-en-font);
+  font-size: 46px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.24;
+  color: #ffd83b;
+  filter: url(#uno-deboss-color);
+}
+.nm-subpill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0.14em 0.28em 0.22em;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--jelly-en-font);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.24;
+  color: #fff9eb;
+  filter: url(#uno-deboss-color);
+}
+
+/* 1. STACK PENALTY & 断牌结算 谁 +多少（固定字号 · 奶油白到深色 Buff 色阶） */
+.stack-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 6px 12px 10px;
+  background: transparent;
+  transform-origin: center center;
+  color: #fff9eb;
+  transition: color 240ms ease;
+}
+.stack-badge.is-bumping .stack-badge__num {
+  animation: stackNumJump 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes stackNumJump {
+  0%   { transform: scale(0.74, 1.22); }
+  42%  { transform: scale(1.24, 0.85); }
+  72%  { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+.stack-badge__tag {
+  display: inline-block;
+  padding: 0.12em 0.14em 0.2em;
+  font-family: var(--jelly-en-font);
+  font-size: 44px;
+  line-height: 1.24;
+  letter-spacing: 0.06em;
+  color: currentColor;
+  filter: url(#uno-deboss-color);
+}
+.stack-badge__num {
+  display: inline-block;
+  padding: 0.12em 0.14em 0.2em;
+  font-family: var(--jelly-en-font);
+  font-size: 62px;
+  line-height: 1.22;
+  letter-spacing: 0.04em;
+  color: currentColor;
+  filter: url(#uno-deboss-color);
+  transition: color 240ms ease;
+  transform-origin: center bottom;
+}
+
+/* 2. COLOR ROULETTE 轮盘抽牌：仅数字跳动 + 奶油白到深色慢变 */
+.roulette-hud {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+  padding: 0.12em 0.24em 0.22em;
+  font-family: var(--jelly-en-font);
+  font-size: 36px;
+  line-height: 1.24;
+  letter-spacing: 0.06em;
+  color: #fff9eb;
+  filter: url(#uno-deboss-color);
+}
+.roulette-static-label {
+  display: inline-block;
+  padding: 0.1em 0.08em 0.18em;
+  line-height: 1.24;
+  color: #fff9eb;
+}
+.roulette-num {
+  display: inline-block;
+  padding: 0.12em 0.12em 0.2em;
+  font-size: 58px;
+  line-height: 1.22;
+  color: #fff9eb;
+  transition: color 240ms ease;
+  transform-origin: center bottom;
+}
+.roulette-num.is-ticking {
+  animation: rouletteNumBounce 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes rouletteNumBounce {
+  0%   { transform: translateY(4px) scale(0.82, 1.18); }
+  48%  { transform: translateY(-7px) scale(1.22, 0.86); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* 3. 7 SWAP（赫敏 SWAP YOU 大弧线互换 + 中间 SWAP 轻微礼让） & 0 PASS（四家绕圈轮换 · 无中心0） */
+.swap-orbit-wrap {
+  position: relative;
+  width: 360px;
+  height: 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swap-inline-stage {
+  position: relative;
+  width: 340px;
+  height: 154px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swap-inline-word {
+  display: inline-block;
+  padding: 0.14em 0.18em 0.22em;
+  font-family: var(--jelly-en-font);
+  font-size: 36px;
+  line-height: 1.24;
+  letter-spacing: 0.06em;
+  color: #ffd83b;
+  filter: url(#uno-deboss-color);
+  transform-origin: center center;
+}
+.swap-inline-stage.is-running .swap-inline-word {
+  animation: swapWordYield 820ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes swapWordYield {
+  0%   { transform: scale(1, 1); }
+  26%  { transform: scale(0.84, 0.86); }
+  50%  { transform: scale(0.78, 0.82); }
+  82%  { transform: scale(1.06, 0.96); }
+  100% { transform: scale(1, 1); }
+}
+.swap-inline-name {
+  position: absolute;
+  top: 50%;
+  width: 112px;
+  padding: 0.14em 0.16em 0.22em;
+  text-align: center;
+  font-family: var(--jelly-en-font);
+  font-size: 32px;
+  line-height: 1.24;
+  letter-spacing: 0.05em;
+  filter: url(#uno-deboss-color);
+  white-space: nowrap;
+}
+.swap-inline-name--left {
+  left: 6px;
+  transform: translate(0, -50%);
+  color: #4ec6ff;
+}
+.swap-inline-name--right {
+  right: 6px;
+  transform: translate(0, -50%);
+  color: #fff9eb;
+}
+.swap-inline-stage.is-running .swap-inline-name--left {
+  animation: inlineSwapLeftToRight 820ms cubic-bezier(0.34, 1.46, 0.64, 1) forwards;
+}
+.swap-inline-stage.is-running .swap-inline-name--right {
+  animation: inlineSwapRightToLeft 820ms cubic-bezier(0.34, 1.46, 0.64, 1) forwards;
+}
+@keyframes inlineSwapLeftToRight {
+  0%   { transform: translate(0, -50%) scale(1); }
+  48%  { transform: translate(114px, calc(-50% - 52px)) scale(1.12); }
+  100% { transform: translate(228px, -50%) scale(1); }
+}
+@keyframes inlineSwapRightToLeft {
+  0%   { transform: translate(0, -50%) scale(1); }
+  48%  { transform: translate(-114px, calc(-50% + 52px)) scale(1.12); }
+  100% { transform: translate(-228px, -50%) scale(1); }
+}
+
+.pass-ring-stage {
+  position: relative;
+  width: 240px;
+  height: 126px;
+}
+.pass-ring-wheel {
+  position: absolute;
+  inset: 0;
+}
+.pass-ring-node {
+  position: absolute;
+  padding: 0.14em 0.2em 0.22em;
+  font-family: var(--jelly-en-font);
+  font-size: 26px;
+  line-height: 1.24;
+  letter-spacing: 0.05em;
+  filter: url(#uno-deboss-color);
+  white-space: nowrap;
+  transition: left 620ms cubic-bezier(0.34, 1.46, 0.64, 1), top 620ms cubic-bezier(0.34, 1.46, 0.64, 1), transform 620ms cubic-bezier(0.34, 1.46, 0.64, 1);
+  transform: translate(-50%, -50%);
+}
+.pass-ring-node[data-pos="0"] { left: 50%; top: 14%; }
+.pass-ring-node[data-pos="1"] { left: 86%; top: 52%; }
+.pass-ring-node[data-pos="2"] { left: 50%; top: 88%; }
+.pass-ring-node[data-pos="3"] { left: 14%; top: 52%; }
+
+/* 3人存活时的三角形环形方位：0=顶, 1=右下, 2=左下 */
+.pass-ring-wheel[data-ring-count="3"] .pass-ring-node[data-pos="0"] { left: 50%; top: 14%; }
+.pass-ring-wheel[data-ring-count="3"] .pass-ring-node[data-pos="1"] { left: 82%; top: 82%; }
+.pass-ring-wheel[data-ring-count="3"] .pass-ring-node[data-pos="2"] { left: 18%; top: 82%; }
+
+/* 2人存活时的左右对调环形方位：0=左, 1=右 */
+.pass-ring-wheel[data-ring-count="2"] .pass-ring-node[data-pos="0"] { left: 22%; top: 52%; }
+.pass-ring-wheel[data-ring-count="2"] .pass-ring-node[data-pos="1"] { left: 78%; top: 52%; }
+
+/* 4. 25 CARDS OUT（结束时每个字母与汉字向四面八方炸裂飞散） */
+.ko-explode-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0.14em 0.2em 0.22em;
+  line-height: 1.24;
+  font-family: var(--jelly-en-font);
+  filter: url(#uno-deboss-color);
+}
+.ko-char {
+  display: inline-block;
+  padding: 0.08em 0.04em 0.16em;
+  line-height: 1.22;
+  transform-origin: center center;
+}
+.ko-char.is-space {
+  width: 0.36em;
+}
+.cue-unit.is-exploding .ko-char {
+  animation: koCharExplode 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes koCharExplode {
+  0%   { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  24%  { transform: translate(0, -3px) scale(1.36) rotate(calc(var(--rot, 18deg) * 0.25)); opacity: 1; }
+  100% { transform: translate(var(--tx, 48px), var(--ty, -42px)) scale(0.18) rotate(var(--rot, 45deg)); opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  #hand {
+    min-height: 90px;
+  }
+  #hand-panel {
+    bottom: 40px;
+    padding: 8px 2px 2px;
+  }
+  #play-area {
+    right: 12px;
+    bottom: 118px;
+  }
+  .jelly-btn .jelly-cap {
+    padding: 5px 10px 6px;
+  }
+  .jelly-btn .jelly-label {
+    font-size: 19px;
+  }
+}

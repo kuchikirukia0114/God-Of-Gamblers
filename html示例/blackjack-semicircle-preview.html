@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>五人 21 点 · 现实赌场半圆桌预览</title>
+  <style>
+    :root { color-scheme: dark; --gold:#d9ba74; --ink:#080a09; --cream:#eee4cc; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--cream);
+      background: radial-gradient(ellipse at 50% -10%, #251d14 0, #0b0d0b 48%, #060706 100%);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    main { width:min(1540px,100%); margin:auto; padding:22px; }
+    header { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:15px; }
+    h1 { margin:0; color:#edce8c; font:700 28px Georgia,"Microsoft YaHei",serif; letter-spacing:.04em; }
+    .lead { max-width:880px; margin:7px 0 0; color:#a8a399; font-size:14px; line-height:1.65; }
+    .switch { display:flex; gap:4px; padding:4px; border:1px solid #40372a; border-radius:99px; background:#101310; white-space:nowrap; }
+    button { border:0; padding:7px 13px; border-radius:99px; color:#9d998f; background:none; font:12px inherit; cursor:pointer; }
+    button.is-on { color:#1b150d; background:#d9b870; font-weight:800; }
+    .canvas { overflow:auto; border:1px solid #3d3429; border-radius:18px; background:#090c0a; box-shadow:0 24px 70px #0008; }
+    svg { display:block; min-width:1180px; width:100%; height:auto; }
+    .sample { opacity:0; transition:opacity .22s ease; }
+    .guide { opacity:0; transition:opacity .22s ease; }
+    body[data-view="sample"] .sample { opacity:1; }
+    body[data-view="sample"] .empty-mark { opacity:.13; }
+    body[data-view="guide"] .guide { opacity:1; }
+    .notes { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:13px; }
+    .note { padding:12px 14px; border:1px solid #302d27; border-radius:12px; background:#111512; color:#b7b2a8; font-size:13px; line-height:1.58; }
+    .note b { display:block; color:#e5c67f; margin-bottom:2px; }
+    @media(max-width:900px){ main{padding:12px} header{align-items:start;flex-direction:column}.notes{grid-template-columns:1fr 1fr} }
+  </style>
+</head>
+<body data-view="empty">
+<main>
+  <header>
+    <div>
+      <h1>五人 21 点 · 标准半圆桌</h1>
+      <p class="lead">按参考图修正为几何半圆：上方整条直线就是半圆的直径，下方是单一圆弧，不再有收腰、斜边或额外延伸。桌布与木沿使用同心半圆。</p>
+    </div>
+    <div class="switch" aria-label="预览模式">
+      <button class="is-on" data-view="empty">空桌</button>
+      <button data-view="sample">牌局示例</button>
+      <button data-view="guide">几何辅助</button>
+    </div>
+  </header>
+
+  <section class="canvas">
+    <svg viewBox="0 0 1500 1040" role="img" aria-label="现实赌场五人半圆形二十一点桌">
+      <defs>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a36439"/><stop offset=".25" stop-color="#72401f"/>
+          <stop offset=".7" stop-color="#4a2413"/><stop offset="1" stop-color="#231009"/>
+        </linearGradient>
+        <radialGradient id="felt" cx="50%" cy="35%" r="75%">
+          <stop offset="0" stop-color="#287d56"/><stop offset=".6" stop-color="#155f41"/><stop offset="1" stop-color="#082f20"/>
+        </radialGradient>
+        <linearGradient id="railShine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f2b876" stop-opacity=".6"/><stop offset=".35" stop-color="#7a3c1e" stop-opacity=".12"/><stop offset="1" stop-color="#130905" stop-opacity=".75"/>
+        </linearGradient>
+        <pattern id="grain" width="42" height="22" patternUnits="userSpaceOnUse">
+          <path d="M-8 6 Q7 0 22 6 T50 5 M-4 17 Q12 12 29 17 T55 15" fill="none" stroke="#f4bf82" stroke-opacity=".045"/>
+        </pattern>
+        <filter id="tableShadow" x="-20%" y="-25%" width="140%" height="165%">
+          <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".72"/>
+        </filter>
+        <filter id="pieceShadow" x="-60%" y="-60%" width="220%" height="240%">
+          <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity=".62"/>
+        </filter>
+        <clipPath id="face"><rect width="104" height="126" rx="12"/></clipPath>
+        <radialGradient id="chip" cx="32%" cy="25%" r="75%"><stop offset="0" stop-color="#f06b5e"/><stop offset="1" stop-color="#861d19"/></radialGradient>
+      </defs>
+
+      <text x="750" y="26" text-anchor="middle" fill="#777269" font-size="11" letter-spacing="2.5">DEALER SIDE · 荷官侧</text>
+
+      <!-- 桌腿：只露出少量，增强实体家具感 -->
+      <g opacity=".72" filter="url(#tableShadow)">
+        <path d="M455 645 L555 645 L520 820 Q500 850 462 830 Z" fill="#30170d"/>
+        <path d="M945 645 L1045 645 L1038 830 Q1000 850 980 820 Z" fill="#30170d"/>
+        <ellipse cx="490" cy="835" rx="68" ry="18" fill="#160b07"/>
+        <ellipse cx="1010" cy="835" rx="68" ry="18" fill="#160b07"/>
+      </g>
+
+      <!-- 外桌：直径 1040、半径 520 的标准半圆，没有斜边或收腰 -->
+      <path d="M230 210 H1270 A520 520 0 0 1 230 210 Z"
+            fill="url(#wood)" filter="url(#tableShadow)"/>
+      <path d="M230 210 H1270 A520 520 0 0 1 230 210 Z" fill="url(#grain)"/>
+      <path d="M241 221 H1259 A509 509 0 0 1 241 221 Z" fill="none" stroke="url(#railShine)" stroke-width="4"/>
+
+      <!-- 内桌布：与桌体同圆心、同样为标准半圆 -->
+      <path d="M290 270 H1210 A460 460 0 0 1 290 270 Z"
+            fill="url(#felt)" stroke="#d5ad67" stroke-opacity=".62" stroke-width="3"/>
+      <path d="M300 280 H1200 A450 450 0 0 1 300 280 Z" fill="none" stroke="#ffe0a1" stroke-opacity=".14"/>
+
+      <!-- 荷官手牌区：开放式弧线，不是保险线 -->
+      <path d="M410 346 C540 438 960 438 1090 346" fill="none" stroke="#eee3c6" stroke-opacity=".66" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M438 348 C560 419 940 419 1062 348" fill="none" stroke="#d8b76e" stroke-opacity=".23" stroke-width="1.2" stroke-linecap="round"/>
+      <text x="750" y="409" text-anchor="middle" fill="#eee3c6" fill-opacity=".48" font-family="Georgia,serif" font-size="11" letter-spacing="3">DEALER HAND</text>
+      <text x="750" y="314" text-anchor="middle" fill="#ebcf8c" fill-opacity=".73" font-family="Georgia,serif" font-size="35" font-weight="700" letter-spacing="2">BLACKJACK</text>
+      <text x="750" y="342" text-anchor="middle" fill="#eee3c6" fill-opacity=".52" font-family="Georgia,serif" font-size="12" letter-spacing="2">BLACKJACK PAYS 3 TO 2</text>
+
+      <!-- 荷官牌占位，在线内上半区 -->
+      <g class="empty-mark" fill="none" stroke="#eee5ce" stroke-opacity=".32" stroke-width="1.5" stroke-dasharray="5 5">
+        <rect x="697" y="348" width="45" height="63" rx="5" transform="rotate(-2 720 380)"/>
+        <rect x="758" y="348" width="45" height="63" rx="5" transform="rotate(2 780 380)"/>
+      </g>
+
+      <!-- 五人牌区；沿标准半圆弧排列 -->
+      <g class="empty-mark" fill="none" stroke="#f3ead2" stroke-opacity=".33" stroke-width="1.6" stroke-dasharray="5 5">
+        <g transform="rotate(62 356 438)"><rect x="313" y="387" width="86" height="102" rx="9"/></g>
+        <g transform="rotate(29 525 584)"><rect x="482" y="533" width="86" height="102" rx="9"/></g>
+        <rect x="707" y="615" width="86" height="102" rx="9"/>
+        <g transform="rotate(-29 975 584)"><rect x="932" y="533" width="86" height="102" rx="9"/></g>
+        <g transform="rotate(-62 1144 438)"><rect x="1101" y="387" width="86" height="102" rx="9"/></g>
+      </g>
+
+      <!-- 每位玩家唯一的主下注圈，位于牌区与庄家区之间 -->
+      <g fill="#082d1e" fill-opacity=".25" stroke="#e5c470" stroke-opacity=".78" stroke-width="2.2">
+        <g transform="rotate(60 477 426)"><ellipse cx="477" cy="426" rx="40" ry="31"/><ellipse cx="477" cy="426" rx="32" ry="23" stroke-opacity=".2"/></g>
+        <g transform="rotate(27 607 521)"><ellipse cx="607" cy="521" rx="40" ry="31"/><ellipse cx="607" cy="521" rx="32" ry="23" stroke-opacity=".2"/></g>
+        <ellipse cx="750" cy="557" rx="40" ry="31" stroke="#78d8ff"/><ellipse cx="750" cy="557" rx="32" ry="23" stroke="#78d8ff" stroke-opacity=".24"/>
+        <g transform="rotate(-27 893 521)"><ellipse cx="893" cy="521" rx="40" ry="31"/><ellipse cx="893" cy="521" rx="32" ry="23" stroke-opacity=".2"/></g>
+        <g transform="rotate(-60 1023 426)"><ellipse cx="1023" cy="426" rx="40" ry="31"/><ellipse cx="1023" cy="426" rx="32" ry="23" stroke-opacity=".2"/></g>
+      </g>
+      <g text-anchor="middle" fill="#ead392" fill-opacity=".8" font-size="9" font-weight="800" letter-spacing="1.3">
+        <text x="477" y="430">BET</text><text x="607" y="525">BET</text><text x="750" y="561" fill="#acebff">你的下注</text><text x="893" y="525">BET</text><text x="1023" y="430">BET</text>
+      </g>
+
+      <!-- 荷官站在直边后方 -->
+      <g transform="translate(698 48)" filter="url(#pieceShadow)">
+        <rect width="104" height="126" rx="12" fill="#171310" stroke="#cba45d" stroke-width="2"/>
+        <image href="./assets/portraits/herald.webp" width="104" height="126" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/>
+        <rect y="94" width="104" height="32" fill="#080807" fill-opacity=".9"/>
+        <text x="52" y="115" text-anchor="middle" fill="#f1dfbd" font-size="14" font-weight="800">庄家</text>
+      </g>
+      <path d="M610 210 L640 270 M890 210 L860 270" stroke="#e8d7b0" stroke-opacity=".32" stroke-width="1.5"/>
+      <text x="750" y="236" text-anchor="middle" fill="#eee4cc" fill-opacity=".33" font-size="10" letter-spacing="2">DEALER WORKING EDGE</text>
+
+      <!-- 五名玩家资料卡：沿外圆弧落座 -->
+      <g filter="url(#pieceShadow)">
+        <g transform="translate(64 390)"><rect width="104" height="126" rx="12" fill="#171310" stroke="#a8864e"/><image href="./assets/portraits/mercenary.webp" width="104" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/><rect y="92" width="104" height="34" fill="#080807" fill-opacity=".9"/><text x="52" y="108" text-anchor="middle" fill="#eee1c8" font-size="12" font-weight="700">玩家 1</text><text x="52" y="121" text-anchor="middle" fill="#d3b46e" font-size="9">● 1,850</text></g>
+        <g transform="translate(282 743)"><rect width="104" height="126" rx="12" fill="#171310" stroke="#a8864e"/><image href="./assets/portraits/sorcerer.webp" width="104" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/><rect y="92" width="104" height="34" fill="#080807" fill-opacity=".9"/><text x="52" y="108" text-anchor="middle" fill="#eee1c8" font-size="12" font-weight="700">玩家 2</text><text x="52" y="121" text-anchor="middle" fill="#d3b46e" font-size="9">● 2,320</text></g>
+        <g transform="translate(698 770)"><rect width="104" height="126" rx="12" fill="#10202a" stroke="#76d9ff" stroke-width="2"/><image href="./assets/portraits/knight.webp" width="104" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/><rect y="92" width="104" height="34" fill="#071016" fill-opacity=".92"/><text x="52" y="108" text-anchor="middle" fill="#caf1ff" font-size="12" font-weight="800">你</text><text x="52" y="121" text-anchor="middle" fill="#8fddfa" font-size="9">● 1,000</text></g>
+        <g transform="translate(1114 743)"><rect width="104" height="126" rx="12" fill="#171310" stroke="#a8864e"/><image href="./assets/portraits/cleric.webp" width="104" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/><rect y="92" width="104" height="34" fill="#080807" fill-opacity=".9"/><text x="52" y="108" text-anchor="middle" fill="#eee1c8" font-size="12" font-weight="700">玩家 4</text><text x="52" y="121" text-anchor="middle" fill="#d3b46e" font-size="9">● 1,420</text></g>
+        <g transform="translate(1332 390)"><rect width="104" height="126" rx="12" fill="#171310" stroke="#a8864e"/><image href="./assets/portraits/pyromancer.webp" width="104" height="94" preserveAspectRatio="xMidYMid slice" clip-path="url(#face)"/><rect y="92" width="104" height="34" fill="#080807" fill-opacity=".9"/><text x="52" y="108" text-anchor="middle" fill="#eee1c8" font-size="12" font-weight="700">玩家 5</text><text x="52" y="121" text-anchor="middle" fill="#d3b46e" font-size="9">● 2,760</text></g>
+      </g>
+
+      <!-- 牌局示例 -->
+      <g class="sample" filter="url(#pieceShadow)">
+        <g transform="translate(696 348) rotate(-3)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#181715" font-family="Georgia" font-size="15" font-weight="700">K</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♠</text></g>
+        <g transform="translate(758 348) rotate(3)"><rect width="47" height="66" rx="5" fill="#7d201c" stroke="#e1c181"/><path d="M6 6h35v54H6zM10 10h27v46H10z" fill="none" stroke="#e8ce91" stroke-width="2"/></g>
+        <g transform="translate(322 394) rotate(60)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#a3221e" font-family="Georgia" font-size="15" font-weight="700">9</text><text x="24" y="47" text-anchor="middle" fill="#a3221e" font-size="23">♥</text></g>
+        <g transform="translate(354 420) rotate(60)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#181715" font-family="Georgia" font-size="15" font-weight="700">8</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♣</text></g>
+        <g transform="translate(490 541) rotate(27)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#181715" font-family="Georgia" font-size="15" font-weight="700">A</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♠</text></g>
+        <g transform="translate(530 556) rotate(27)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#a3221e" font-family="Georgia" font-size="15" font-weight="700">Q</text><text x="24" y="47" text-anchor="middle" fill="#a3221e" font-size="23">♦</text></g>
+        <g transform="translate(704 621) rotate(-3)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="6" y="18" fill="#181715" font-family="Georgia" font-size="14" font-weight="700">10</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♣</text></g>
+        <g transform="translate(752 621) rotate(3)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#a3221e" font-family="Georgia" font-size="15" font-weight="700">7</text><text x="24" y="47" text-anchor="middle" fill="#a3221e" font-size="23">♥</text></g>
+        <g transform="translate(963 541) rotate(-27)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#a3221e" font-family="Georgia" font-size="15" font-weight="700">J</text><text x="24" y="47" text-anchor="middle" fill="#a3221e" font-size="23">♦</text></g>
+        <g transform="translate(923 556) rotate(-27)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#181715" font-family="Georgia" font-size="15" font-weight="700">6</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♠</text></g>
+        <g transform="translate(1131 394) rotate(-60)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#181715" font-family="Georgia" font-size="15" font-weight="700">K</text><text x="24" y="47" text-anchor="middle" fill="#181715" font-size="23">♣</text></g>
+        <g transform="translate(1099 420) rotate(-60)"><rect width="47" height="66" rx="5" fill="#f4efe4"/><text x="7" y="18" fill="#a3221e" font-family="Georgia" font-size="15" font-weight="700">8</text><text x="24" y="47" text-anchor="middle" fill="#a3221e" font-size="23">♦</text></g>
+        <g fill="url(#chip)" stroke="#f1dfbd" stroke-width="3" stroke-dasharray="5 3">
+          <circle cx="477" cy="423" r="20"/><circle cx="607" cy="518" r="20"/><circle cx="750" cy="554" r="20"/><circle cx="893" cy="518" r="20"/><circle cx="1023" cy="423" r="20"/>
+        </g>
+      </g>
+
+      <!-- 几何模式 -->
+      <g class="guide" fill="none" stroke="#72d7ff" stroke-opacity=".62" stroke-width="1.5" stroke-dasharray="7 7">
+        <line x1="750" y1="190" x2="750" y2="750"/>
+        <line x1="230" y1="190" x2="1270" y2="190"/>
+        <line x1="230" y1="182" x2="230" y2="218"/><line x1="1270" y1="182" x2="1270" y2="218"/>
+        <path d="M1270 210 A520 520 0 0 1 230 210"/>
+        <g fill="#9ce7ff" stroke="none" font-size="11">
+          <text x="750" y="180" text-anchor="middle">直径边 = 2R = 1040px</text>
+          <text x="765" y="715">半径 R = 520px</text>
+          <text x="1135" y="675">标准 180° 半圆弧</text>
+        </g>
+      </g>
+
+      <g transform="translate(25 27)">
+        <rect width="220" height="126" rx="13" fill="#080b09" fill-opacity=".91" stroke="#39352e"/>
+        <text x="15" y="27" fill="#e7c77f" font-size="13" font-weight="800">现实赌场桌型特征</text>
+        <text x="15" y="52" fill="#aaa59a" font-size="11">✓ 荷官侧完全平直</text>
+        <text x="15" y="73" fill="#aaa59a" font-size="11">✓ 玩家侧连续大圆弧</text>
+        <text x="15" y="94" fill="#aaa59a" font-size="11">✓ 木沿与桌布同形内缩</text>
+        <text x="15" y="115" fill="#777167" font-size="10">弧线仅表示庄家手牌区</text>
+      </g>
+    </svg>
+  </section>
+
+  <section class="notes">
+    <div class="note"><b>真正的半圆</b>外桌路径就是“一条直径＋一条 180° 圆弧”，没有左右斜边、收腰或圆角过渡。</div>
+    <div class="note"><b>现实荷官工作边</b>荷官站在平直边后，庄家牌放在桌内弧线区域；两侧留出牌靴和弃牌盘空间。</div>
+    <div class="note"><b>同心半圆桌布</b>绿色桌布不是自由曲线，而是从木桌边缘等距内缩后的第二个半圆。</div>
+    <div class="note"><b>基础规则优先</b>目前只有主注圈。将来要加保险时，再把庄家手牌弧线下方扩成可交互保险带。</div>
+  </section>
+</main>
+<script>
+  const buttons=[...document.querySelectorAll('[data-view]')];
+  buttons.forEach(button=>button.addEventListener('click',()=>{
+    document.body.dataset.view=button.dataset.view;
+    buttons.forEach(item=>item.classList.toggle('is-on',item===button));
+  }));
+</script>
+</body>
+</html>

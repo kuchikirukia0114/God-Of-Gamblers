@@ -1,0 +1,118 @@
+/* 左上局况面板：宝牌指示 + 供托/本场点棒
+ *
+ * 位置、缩放、尺寸保持旧 HUD 不变（left/top 8px，scale .75），
+ * 只把铜色渐变边框换成纯色 2px 包边（见 hud-base.css 的双层切角做法）。
+ */
+.mj-live-hud .mj-info {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 256px;
+  /* 整块面板统一缩放，改这一个数就行 */
+  transform: scale(0.75);
+  transform-origin: top left;
+  --mj-cut: 12px;
+  clip-path: var(--mj-oct);
+  /* 外层纯色 = 2px 边框 */
+  background: var(--mj-line);
+  /* 硬投影，不用半透明模糊影 */
+  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+}
+.mj-live-hud .mj-info::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  --mj-cut: 10px;
+  clip-path: var(--mj-oct);
+  background: var(--mj-panel);
+  box-shadow: inset 0 2px 0 var(--mj-slot);
+}
+
+/* 宝牌指示行：5 张牌排满 */
+.mj-info .dora {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 10px 10px 8px;
+}
+.mj-info .slot {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.mj-info .tile {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+/* 翻开的宝牌指示牌：2px 朱砂红内描边（原来是一层彩虹渐变） */
+.mj-info .slot.is-dora::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px solid var(--mj-red);
+  border-radius: 6%;
+  pointer-events: none;
+}
+
+/* 点棒行：千点棒（红点）与百点棒（黑点） */
+.mj-info .sticks {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 4px 14px 12px;
+}
+.mj-info .stick-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mj-info .stick {
+  position: relative;
+  width: 12px;
+  height: 30px;
+  border-radius: 2px;
+  background: var(--mj-chalk);
+  box-shadow: inset 0 0 0 2px #bdb9ac;
+}
+/* 千点棒：中间一个红点 */
+.mj-info .stick.k1::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--mj-red);
+}
+.mj-info .stick.h1 svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mj-info .stick-label {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--mj-chalk);
+  line-height: 1;
+}
+.mj-info .stick-label .x {
+  font-size: 18px;
+}
+.mj-info .stick-label .n {
+  font-family: 'HY ShangWei ShouShu HUD', 'Microsoft YaHei', sans-serif;
+  font-size: 34px;
+}
+@media (max-width: 600px) {
+  .mj-live-hud .mj-info {
+    transform: scale(0.62);
+  }
+}

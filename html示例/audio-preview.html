@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>扑克与筹码音效试听及中文说明</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #15120f;
+      color: #eee5d7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(164, 106, 45, .28), transparent 42%),
+        linear-gradient(180deg, #1d1813, #0e0c0a);
+    }
+    main { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 64px; }
+    h1 { margin: 0 0 8px; color: #f4d99f; font: 700 32px/1.2 Georgia, "Microsoft YaHei", serif; }
+    .intro { margin: 0 0 24px; color: #bdb2a2; line-height: 1.75; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    button {
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid rgba(230, 190, 120, .3);
+      border-radius: 9px;
+      color: #f2dfbc;
+      background: linear-gradient(#5d3b20, #332113);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.18); }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: #302b26; color: #ddd2c3; }
+    section {
+      margin: 0 0 22px;
+      padding: 20px;
+      border: 1px solid rgba(230, 190, 120, .16);
+      border-radius: 16px;
+      background: rgba(27, 23, 19, .84);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .28);
+    }
+    section h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font-size: 20px; color: #e8c98f; }
+    code { color: #f2bd76; background: rgba(0, 0, 0, .28); padding: 2px 6px; border-radius: 5px; }
+    .meaning { margin: 0 0 16px; color: #c9bfb1; line-height: 1.65; }
+    .meaning strong { color: #f0dfbf; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; }
+    .sound {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 5px 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .035);
+    }
+    .sound button { grid-row: 1 / 3; width: 66px; }
+    .filename { color: #f1e6d5; font: 700 13px/1.3 Consolas, monospace; }
+    .desc { color: #9f9689; font-size: 12px; line-height: 1.45; }
+    .is-playing { border-color: #d89748; background: rgba(135, 81, 31, .2); }
+    .note {
+      padding: 14px 16px;
+      border-left: 3px solid #ba7431;
+      border-radius: 6px;
+      color: #cfc4b5;
+      background: rgba(111, 67, 27, .13);
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>扑克与筹码音效试听及中文说明</h1>
+  <p class="intro">逐个试听项目现有的扑克、牌组和筹码音效，用于确认每一种声音应该对应哪类动作。点击“试听整组”会按顺序播放该类别下的全部变体。</p>
+
+  <div class="toolbar">
+    <button type="button" class="secondary" id="stop-all">停止全部音效</button>
+  </div>
+
+  <div id="groups"></div>
+
+  <p class="note">
+    <strong>扑克的当前代码语义：</strong><br>
+    发牌过程使用 <code>card.deal</code>，牌落稳使用 <code>card.place</code>；桌面重新排位使用 <code>card.slide</code>，整叠收牌或推牌使用 <code>card.shove</code>。<br><br>
+    <strong>筹码的当前代码语义：</strong><br>
+    第一枚筹码直接落到桌布上应使用 <code>chip.lay</code>；后续筹码落到已有筹码上应使用 <code>chip.stack</code>。<br>
+    整批筹码被拿起、推出或收拢时使用 <code>chip.handle</code>；多枚筹码碰撞或收池结束时使用 <code>chip.collide</code>。
+  </p>
+</main>
+
+<script>
+  const groups = [
+    {
+      id: 'card.deal',
+      dir: 'cards',
+      title: '发牌滑出',
+      meaning: '<strong>用途：</strong>荷官从牌靴向玩家或庄家发出一张牌。适合快速直线或弧线发牌动画。',
+      files: ['card-slide-1', 'card-slide-2', 'card-slide-3', 'card-slide-4'],
+      descriptions: ['荷官发牌滑动变体 1', '荷官发牌滑动变体 2', '荷官发牌滑动变体 3', '荷官发牌滑动变体 4'],
+    },
+    {
+      id: 'card.slide',
+      title: '扑克在桌面滑动',
+      meaning: '<strong>用途：</strong>已经位于桌面的扑克重新排位、移向弃牌区或沿桌布滑动。与正式发牌声分开使用。',
+      files: ['card-slide-5', 'card-slide-6', 'card-slide-7', 'card-slide-8'],
+      descriptions: ['桌面滑牌变体 1', '桌面滑牌变体 2', '桌面滑牌变体 3', '桌面滑牌变体 4'],
+    },
+    {
+      id: 'card.place',
+      title: '单张扑克落桌',
+      meaning: '<strong>用途：</strong>一张牌结束飞行并拍落在桌布上，适合发牌动画末端或翻牌落稳时播放。',
+      files: ['card-place-1', 'card-place-2', 'card-place-3', 'card-place-4'],
+      descriptions: ['单张扑克落桌变体 1', '单张扑克落桌变体 2', '单张扑克落桌变体 3', '单张扑克落桌变体 4'],
+    },
+    {
+      id: 'card.shove',
+      title: '整叠扑克推移',
+      meaning: '<strong>用途：</strong>把一叠牌推出、收回或整体移动。声音比单张滑牌更厚，适合收牌和推牌动作。',
+      files: ['card-shove-1', 'card-shove-2', 'card-shove-3', 'card-shove-4'],
+      descriptions: ['整叠扑克推移变体 1', '整叠扑克推移变体 2', '整叠扑克推移变体 3', '整叠扑克推移变体 4'],
+    },
+    {
+      id: 'card.fan',
+      title: '展开或收拢手牌',
+      meaning: '<strong>用途：</strong>多张牌被扇形展开、快速浏览或收拢时的连续纸牌摩擦声。',
+      files: ['card-fan-1', 'card-fan-2'],
+      descriptions: ['扑克扇形展开变体 1', '扑克扇形展开变体 2'],
+    },
+    {
+      id: 'card.shuffle',
+      title: '洗牌',
+      meaning: '<strong>用途：</strong>整副扑克重新洗牌，适合牌靴重洗或新牌局准备阶段。',
+      files: ['card-shuffle'],
+      descriptions: ['完整洗牌音效'],
+    },
+    {
+      id: 'deck.open',
+      title: '打开牌盒',
+      meaning: '<strong>用途：</strong>打开新扑克包装或牌盒。主要适合开场、新牌组登场等演出。',
+      files: ['cards-pack-open-1', 'cards-pack-open-2'],
+      descriptions: ['打开扑克包装变体 1', '打开扑克包装变体 2'],
+    },
+    {
+      id: 'deck.take',
+      title: '从牌盒取出扑克',
+      meaning: '<strong>用途：</strong>从打开的包装或牌盒中抽出整副扑克，通常接在“打开牌盒”之后。',
+      files: ['cards-pack-take-out-1', 'cards-pack-take-out-2'],
+      descriptions: ['从包装取出牌组变体 1', '从包装取出牌组变体 2'],
+    },
+    {
+      id: 'chip.lay',
+      title: '单枚筹码落桌',
+      meaning: '<strong>用途：</strong>一枚筹码直接落到桌布、空位置或下注区。声音通常较独立、较清脆，不应连续用于堆高整摞筹码。',
+      files: ['chip-lay-1', 'chip-lay-2', 'chip-lay-3'],
+      descriptions: ['单枚筹码落在桌面变体 1', '单枚筹码落在桌面变体 2', '单枚筹码落在桌面变体 3'],
+    },
+    {
+      id: 'chip.stack',
+      title: '筹码叠到筹码柱',
+      meaning: '<strong>用途：</strong>筹码落在另一枚筹码或已有筹码柱顶部。整理、补柱和逐枚堆高时应主要使用这一组。',
+      files: ['chips-stack-1', 'chips-stack-2', 'chips-stack-3', 'chips-stack-4', 'chips-stack-5', 'chips-stack-6'],
+      descriptions: ['筹码堆叠变体 1', '筹码堆叠变体 2', '筹码堆叠变体 3', '筹码堆叠变体 4', '筹码堆叠变体 5', '筹码堆叠变体 6'],
+    },
+    {
+      id: 'chip.handle',
+      title: '手持、抓取和移动筹码',
+      meaning: '<strong>用途：</strong>荷官或玩家拿起、推动、收拢一批筹码时的摩擦和手部操作声，适合作为移动动画的起始音。',
+      files: ['chips-handle-1', 'chips-handle-2', 'chips-handle-3', 'chips-handle-4', 'chips-handle-5', 'chips-handle-6'],
+      descriptions: ['抓取或移动筹码变体 1', '抓取或移动筹码变体 2', '抓取或移动筹码变体 3', '抓取或移动筹码变体 4', '抓取或移动筹码变体 5', '抓取或移动筹码变体 6'],
+    },
+    {
+      id: 'chip.collide',
+      title: '多枚筹码碰撞',
+      meaning: '<strong>用途：</strong>多枚筹码互相碰撞、整批筹码落稳或收池结束。声音通常更杂、更厚，不适合替代每一枚的堆叠声。',
+      files: ['chips-collide-1', 'chips-collide-2', 'chips-collide-3', 'chips-collide-4'],
+      descriptions: ['多枚筹码碰撞变体 1', '多枚筹码碰撞变体 2', '多枚筹码碰撞变体 3', '多枚筹码碰撞变体 4'],
+    },
+  ];
+
+  const active = new Set();
+  const root = document.querySelector('#groups');
+
+  function stopAll() {
+    for (const audio of active) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.closestCard?.classList.remove('is-playing');
+    }
+    active.clear();
+  }
+
+  function playFile(name, card) {
+    const audio = new Audio(`../assets/sound/${card.dataset.dir}/${name}.ogg`);
+    audio.closestCard = card;
+    active.add(audio);
+    card?.classList.add('is-playing');
+    const finish = () => {
+      active.delete(audio);
+      card?.classList.remove('is-playing');
+    };
+    audio.addEventListener('ended', finish, { once: true });
+    audio.addEventListener('error', finish, { once: true });
+    audio.play();
+    return new Promise((resolve) => {
+      audio.addEventListener('ended', resolve, { once: true });
+      audio.addEventListener('error', resolve, { once: true });
+    });
+  }
+
+  for (const group of groups) {
+    const section = document.createElement('section');
+    section.innerHTML = `
+      <h2>${group.title} <code>${group.id}</code></h2>
+      <p class="meaning">${group.meaning}</p>
+      <div class="toolbar"><button type="button" data-play-group>试听整组</button></div>
+      <div class="grid"></div>
+    `;
+    const grid = section.querySelector('.grid');
+    group.files.forEach((file, index) => {
+      const card = document.createElement('div');
+      card.dataset.dir = group.dir ?? (group.id.startsWith('chip.') ? 'chips' : 'cards');
+      card.className = 'sound';
+      card.innerHTML = `
+        <button type="button">试听</button>
+        <div class="filename">${file}.ogg</div>
+        <div class="desc">${group.descriptions[index]}</div>
+      `;
+      card.querySelector('button').addEventListener('click', () => playFile(file, card));
+      grid.appendChild(card);
+    });
+    section.querySelector('[data-play-group]').addEventListener('click', async () => {
+      stopAll();
+      const cards = [...grid.querySelectorAll('.sound')];
+      for (let index = 0; index < group.files.length; index += 1) {
+        await playFile(group.files[index], cards[index]);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
+    });
+    root.appendChild(section);
+  }
+
+  document.querySelector('#stop-all').addEventListener('click', stopAll);
+</script>
+</body>
+</html>

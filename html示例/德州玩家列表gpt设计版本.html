@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>德州玩家列表 · HUD 预览</title>
+  <style>
+    @font-face {
+      font-family: "Octin Sports";
+      src: url("../../素材/字体/octinsportsfree.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Octin Sports Bold";
+      src: url("../../素材/字体/Octin Sports Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Hapna Slab";
+      src: url("../../素材/字体/Hapna Slab Serif Medium.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "FZFW Zhu";
+      src: url("../../素材/字体/FZFWZhuZGDLHJW.TTF") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Source Han Sans SC Backup";
+      src: url("../../素材/字体/SourceHanSansSC-Bold-2.otf") format("opentype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --hud-scale: .85;
+      --player-hud-scale: .85;
+      --row-width: 276px;
+      --row-height: 76px;
+      --portrait-size: 60px;
+      --white: #f7f4e9;
+      --muted: #dedbd0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(91, 111, 117, .34), transparent 38%),
+        radial-gradient(circle at 72% 68%, rgba(62, 52, 43, .2), transparent 44%),
+        linear-gradient(145deg, #202a2c 0%, #12191a 48%, #080b0c 100%);
+      color: var(--white);
+    }
+
+    /* 顶部只保留动态状态文字，不使用常驻胶囊或信息框。 */
+    .top-status {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      z-index: 25;
+      transform: translateX(-50%);
+      color: #f7f4e9;
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: .12em;
+      text-indent: .12em;
+      white-space: nowrap;
+      text-shadow: 1px 2px 0 rgba(0, 0, 0, .72);
+      opacity: 1;
+      transition: opacity .16s ease, transform .16s ease;
+      pointer-events: none;
+    }
+
+    .top-status.is-english {
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 24px;
+      letter-spacing: .08em;
+      text-indent: .08em;
+    }
+
+    .top-status.is-hidden {
+      opacity: 0;
+      transform: translate(-50%, -4px);
+    }
+
+    .top-status.is-error {
+      color: #e5a198;
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 22px;
+    }
+
+    /* 中央关键行动播报：上方玩家名，下方英文动作。 */
+    .action-callout {
+      --callout-target-x: -42vw;
+      --callout-target-y: 20vh;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transform: translate(-50%, -50%) scale(.88);
+      transform-origin: center;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .action-callout.is-entering {
+      animation: action-callout-enter 180ms cubic-bezier(.18, .78, .3, 1) forwards;
+    }
+
+    .action-callout.is-leaving {
+      animation: action-callout-leave 520ms cubic-bezier(.38, 0, .72, .34) forwards;
+    }
+
+    .action-callout__name {
+      color: #f4f0e7;
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 27px;
+      font-weight: 400;
+      line-height: .92;
+      letter-spacing: .1em;
+      text-indent: .1em;
+      white-space: nowrap;
+      text-shadow: none;
+      filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .72));
+    }
+
+    .action-callout__action {
+      color: #f1c94d;
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 28px;
+      font-weight: 400;
+      line-height: .9;
+      letter-spacing: .025em;
+      text-indent: .025em;
+      white-space: nowrap;
+      text-shadow: 3px 4px 0 rgba(57, 31, 12, .76);
+    }
+
+    @keyframes action-callout-enter {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.88);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    @keyframes action-callout-leave {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      71% { opacity: 1; }
+      90% { opacity: .78; }
+      to {
+        opacity: 0;
+        transform:
+          translate(-50%, -50%)
+          translate(var(--callout-target-x), var(--callout-target-y))
+          scale(.16);
+      }
+    }
+
+    /* ALL IN：ALL 先滑入，IN 再从 ALL 内部向右展开。 */
+    .all-in-callout {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 41;
+      width: 440px;
+      transform: translate(-50%, calc(-50% - 52px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .all-in-callout.is-active {
+      opacity: 1;
+    }
+
+    .all-in-callout__title {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 10px;
+      color: #d9a441;
+      font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+      font-weight: 700;
+      line-height: .9;
+      letter-spacing: .035em;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .all-in-callout__word {
+      display: inline-block;
+      color: #d9a441;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #d9a441 0,
+        #f1ddb0 40px,
+        #c97836 80px,
+        #8e3828 120px,
+        #b66a32 160px,
+        #d9a441 200px
+      );
+      background-size: 200px 100%;
+      background-position: 0 50%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+      font-size: 80px;
+      font-weight: 700;
+      line-height: .9;
+      opacity: 0;
+      filter: drop-shadow(2px 3px 0 rgba(55, 27, 16, .82));
+      will-change: transform, opacity;
+      animation: all-in-gradient-flow 2.4s linear infinite;
+    }
+
+    .all-in-callout__all {
+      transform: translateX(-250px);
+    }
+
+    .all-in-callout__in {
+      transform: translateX(-78px);
+    }
+
+    .all-in-callout__rule {
+      width: 100%;
+      height: 2px;
+      margin-top: 15px;
+      background: linear-gradient(90deg, transparent, rgba(142, 56, 40, .82) 16%, #d9a441 38%, #f1ddb0 50%, #d9a441 62%, rgba(142, 56, 40, .82) 84%, transparent);
+      transform: scaleX(0);
+      transform-origin: center;
+      opacity: 0;
+    }
+
+    .all-in-callout__name {
+      margin-top: 13px;
+      color: #f4f0e7;
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 45px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: .12em;
+      text-indent: .12em;
+      text-align: center;
+      text-shadow: none;
+      filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, .76));
+      opacity: 0;
+      transform: translateY(-18px);
+    }
+
+    .all-in-callout.is-entering .all-in-callout__all {
+      animation:
+        all-in-all-enter 220ms cubic-bezier(.16, .78, .22, 1) forwards,
+        all-in-gradient-flow 2.4s linear infinite;
+    }
+
+    .all-in-callout.is-entering .all-in-callout__in {
+      animation:
+        all-in-in-enter 210ms cubic-bezier(.16, .78, .22, 1) 135ms forwards,
+        all-in-gradient-flow 2.4s linear infinite;
+    }
+
+    .all-in-callout.is-active:not(.is-entering) .all-in-callout__word {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .all-in-callout.is-entering .all-in-callout__rule {
+      animation: all-in-rule-enter 190ms ease-out 330ms forwards;
+    }
+
+    .all-in-callout.is-entering .all-in-callout__name {
+      animation: all-in-name-enter 190ms cubic-bezier(.2, .72, .28, 1) 470ms forwards;
+    }
+
+    .all-in-callout.is-leaving {
+      animation: all-in-callout-leave 150ms ease-out forwards;
+    }
+
+    @keyframes all-in-gradient-flow {
+      from { background-position: 0 50%; }
+      to { background-position: -200px 50%; }
+    }
+
+    @keyframes all-in-all-enter {
+      0% { opacity: 0; transform: translateX(-250px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes all-in-in-enter {
+      0% { opacity: 0; transform: translateX(-78px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes all-in-rule-enter {
+      from { opacity: 0; transform: scaleX(0); }
+      to { opacity: 1; transform: scaleX(1); }
+    }
+
+    @keyframes all-in-name-enter {
+      from { opacity: 0; transform: translateY(-18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes all-in-callout-leave {
+      from { opacity: 1; transform: translate(-50%, calc(-50% - 52px)); }
+      72% { opacity: 1; }
+      to { opacity: 0; transform: translate(calc(50vw + 50% + 40px), calc(-50% - 52px)); }
+    }
+
+    /* 阶段性大标题：SHOWDOWN 与 BLACKJACK 共用平面左滑框架。 */
+    .headline-callout {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      z-index: 42;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .headline-callout__text {
+      position: relative;
+      display: block;
+      font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+      font-weight: 700;
+      line-height: .9;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateX(-250px) skewX(-10deg);
+      will-change: transform, opacity;
+    }
+
+    .headline-callout--showdown .headline-callout__text {
+      color: #f1c94d;
+      font-size: 72px;
+      font-style: italic;
+      letter-spacing: .025em;
+      text-shadow: 3px 4px 0 rgba(57, 31, 12, .72);
+    }
+
+    .headline-callout--blackjack .headline-callout__text {
+      z-index: 0;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0;
+      color: #111313;
+      font-size: 88px;
+      font-style: normal;
+      letter-spacing: .01em;
+      text-shadow: none;
+      opacity: 1;
+      transform: none;
+      overflow: visible;
+    }
+
+    .headline-callout--blackjack .headline-callout__word {
+      position: relative;
+      z-index: 0;
+      display: block;
+      flex: 0 0 auto;
+      will-change: transform, opacity;
+    }
+
+    .headline-callout--blackjack .headline-callout__black {
+      margin-right: -.01em;
+    }
+
+    /* 每个词段各自保留一次白色硬错位，主字仍保持纯黑。 */
+    .headline-callout--blackjack .headline-callout__word::before {
+      content: attr(data-text);
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      z-index: -1;
+      color: #f4f2e9;
+      text-shadow: none;
+    }
+
+    .headline-callout.is-entering {
+      opacity: 1;
+    }
+
+    .headline-callout.is-entering .headline-callout__text {
+      animation: headline-callout-enter 330ms cubic-bezier(.14, .76, .22, 1) forwards;
+    }
+
+    /* BLACK 与 JACK 从两侧相撞，短暂越位后回弹，最终零间距拼成一个单词。 */
+    .headline-callout--blackjack.is-entering .headline-callout__text {
+      animation: none;
+    }
+
+    .headline-callout--blackjack.is-entering .headline-callout__black {
+      animation: blackjack-black-collide 760ms linear forwards;
+    }
+
+    .headline-callout--blackjack.is-entering .headline-callout__jack {
+      animation: blackjack-jack-collide 760ms linear forwards;
+    }
+
+    .headline-callout.is-leaving {
+      animation: headline-callout-leave 150ms ease-out forwards;
+    }
+
+    .headline-callout--showdown.is-leaving {
+      opacity: 1;
+      animation: none;
+    }
+
+    .headline-callout--showdown.is-leaving .headline-callout__text {
+      animation: showdown-callout-leave 160ms cubic-bezier(.55, .02, 1, .42) forwards;
+    }
+
+    @keyframes headline-callout-enter {
+      from { opacity: 0; transform: translateX(-250px) skewX(-10deg); }
+      to { opacity: 1; transform: translateX(0) skewX(-10deg); }
+    }
+
+    @keyframes blackjack-black-collide {
+      0% {
+        opacity: 0;
+        transform: translateX(-380px) scaleX(1) scaleY(1);
+        animation-timing-function: cubic-bezier(.08, .72, .12, 1);
+      }
+      10% { opacity: 1; }
+      /* 第一次抵达中轴：两段在这里真正接触。 */
+      45% {
+        opacity: 1;
+        transform: translateX(0) scaleX(1) scaleY(1);
+        animation-timing-function: cubic-bezier(.12, 0, .22, 1);
+      }
+      /* 惯性继续向内挤压，形成短促的撞击形变。 */
+      51% {
+        transform: translateX(9px) scaleX(.94) scaleY(1.045);
+        animation-timing-function: cubic-bezier(.18, .72, .32, 1);
+      }
+      /* 受撞后反向弹开，留下清晰但很短的缝隙。 */
+      65% {
+        transform: translateX(-12px) scaleX(1.018) scaleY(.99);
+        animation-timing-function: cubic-bezier(.22, .58, .3, 1);
+      }
+      79% {
+        transform: translateX(4px) scaleX(.992) scaleY(1.006);
+        animation-timing-function: ease-out;
+      }
+      90% { transform: translateX(-2px) scaleX(1) scaleY(1); animation-timing-function: ease-out; }
+      100% { opacity: 1; transform: translateX(0) scaleX(1) scaleY(1); }
+    }
+
+    @keyframes blackjack-jack-collide {
+      0% {
+        opacity: 0;
+        transform: translateX(380px) scaleX(1) scaleY(1);
+        animation-timing-function: cubic-bezier(.08, .72, .12, 1);
+      }
+      10% { opacity: 1; }
+      /* 与 BLACK 同帧抵达中轴，避免先后到达削弱碰撞感。 */
+      45% {
+        opacity: 1;
+        transform: translateX(0) scaleX(1) scaleY(1);
+        animation-timing-function: cubic-bezier(.12, 0, .22, 1);
+      }
+      51% {
+        transform: translateX(-9px) scaleX(.94) scaleY(1.045);
+        animation-timing-function: cubic-bezier(.18, .72, .32, 1);
+      }
+      65% {
+        transform: translateX(12px) scaleX(1.018) scaleY(.99);
+        animation-timing-function: cubic-bezier(.22, .58, .3, 1);
+      }
+      79% {
+        transform: translateX(-4px) scaleX(.992) scaleY(1.006);
+        animation-timing-function: ease-out;
+      }
+      90% { transform: translateX(2px) scaleX(1) scaleY(1); animation-timing-function: ease-out; }
+      100% { opacity: 1; transform: translateX(0) scaleX(1) scaleY(1); }
+    }
+
+    @keyframes showdown-callout-leave {
+      from { opacity: 1; transform: translateX(0) skewX(-10deg); }
+      to { opacity: 1; transform: translateX(280px) skewX(-10deg); }
+    }
+
+    @keyframes headline-callout-leave {
+      from { opacity: 1; transform: translate(-50%, -50%); }
+      to { opacity: 0; transform: translate(-50%, -54%); }
+    }
+
+    /* 固定摊牌拼牌预览：仅展示布局，不播放入场或轮播动画。 */
+    .showdown-layout {
+      position: fixed;
+      left: 50%;
+      top: 15%;
+      z-index: 35;
+      width: min(500px, calc(100vw - 32px));
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #f4f0e7;
+      pointer-events: none;
+    }
+
+    .showdown-layout.is-hidden {
+      display: none;
+    }
+
+    .showdown-board {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 310px;
+      padding: 9px 16px;
+      border: 2px solid rgba(233, 203, 122, .92);
+      background: rgba(6, 7, 7, .34);
+      box-shadow: 1px 2px 0 rgba(0, 0, 0, .38);
+    }
+
+    .showdown-board::before,
+    .showdown-board::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      z-index: 1;
+      width: 18px;
+      height: 12px;
+      background: #e9cb7a;
+      clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .38));
+    }
+
+    .showdown-board::before {
+      top: 0;
+    }
+
+    .showdown-board::after {
+      top: 100%;
+    }
+
+    /* 摊牌入场：边框先从更高处落位，随后公共牌与玩家结果依次进入。 */
+    .showdown-layout.is-board-entering .showdown-board {
+      animation: showdown-board-enter 340ms cubic-bezier(.18, .76, .24, 1) both;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card {
+      opacity: 0;
+      animation: showdown-board-card-enter 220ms cubic-bezier(.18, .74, .26, 1) both;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card:nth-child(1) {
+      animation-delay: 240ms;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card:nth-child(2) {
+      animation-delay: 490ms;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card:nth-child(3) {
+      animation-delay: 740ms;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card:nth-child(4) {
+      animation-delay: 990ms;
+    }
+
+    .showdown-layout.is-board-entering .showdown-board__card:nth-child(5) {
+      animation-delay: 1240ms;
+    }
+
+    @keyframes showdown-board-enter {
+      from { opacity: 0; transform: translateY(-90px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes showdown-board-card-enter {
+      from { opacity: 0; transform: translateY(-34px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* DOM 仍按大牌到小牌排列；动画延迟反排，使小牌先出现、大牌最后出现。 */
+    .showdown-layout.is-board-entering .showdown-player {
+      opacity: 0;
+      animation: showdown-player-enter 380ms cubic-bezier(.16, .76, .24, 1) var(--player-enter-delay) both;
+    }
+
+    .showdown-layout.is-board-entering .showdown-player:nth-child(7) { --player-enter-delay: 1680ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(6) { --player-enter-delay: 2600ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(5) { --player-enter-delay: 3520ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(4) { --player-enter-delay: 4440ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(3) { --player-enter-delay: 5360ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(2) { --player-enter-delay: 6280ms; }
+    .showdown-layout.is-board-entering .showdown-player:nth-child(1) { --player-enter-delay: 7200ms; }
+
+    .showdown-layout.is-board-entering .showdown-player__card {
+      opacity: 0;
+      transform-origin: center top;
+      animation: showdown-hole-card-inertia 360ms cubic-bezier(.12, .78, .2, 1)
+        calc(var(--player-enter-delay) + 30ms) both;
+    }
+
+    .showdown-layout.is-board-entering .showdown-player__card:nth-child(2) {
+      animation-delay: calc(var(--player-enter-delay) + 65ms);
+    }
+
+    @keyframes showdown-player-enter {
+      0% {
+        opacity: 0;
+        transform: translateX(-100vw);
+      }
+      78% {
+        opacity: 1;
+        transform: translateX(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    /* 手牌相对整行稍微滞后，冲过落点后只回正一次，避免多次弹跳。 */
+    @keyframes showdown-hole-card-inertia {
+      0% {
+        opacity: 0;
+        transform: translateX(-34px) rotate(-13deg);
+      }
+      74% {
+        opacity: 1;
+        transform: translateX(10px) rotate(7deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) rotate(0);
+      }
+    }
+
+    .showdown-board__card,
+    .showdown-player__card {
+      display: block;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .5));
+    }
+
+    .showdown-board__card {
+      width: 34px;
+      height: 51px;
+    }
+
+    .showdown-players {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .showdown-player {
+      --hand-tone-a: #79d7c5;
+      --hand-tone-b: #82bced;
+      --hand-flow-size: 180px;
+      --hand-flow-duration: 4.2s;
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 138px 58px max-content 104px;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: max-content;
+      max-width: none;
+      padding-bottom: 7px;
+    }
+
+    .showdown-player::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: min(720px, 94vw);
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(233, 203, 122, .72) 12%, #e9cb7a 50%, rgba(233, 203, 122, .72) 88%, transparent);
+      transform: translateX(-50%);
+    }
+
+    .showdown-player__name {
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: .1em;
+      text-align: left;
+      text-shadow: none;
+      filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .72));
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    .showdown-player__cards {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      width: 58px;
+    }
+
+    .showdown-player__card {
+      width: 27px;
+      height: 40px;
+    }
+
+    /* 每种牌型绑定自己的融合双色，不依赖摊牌结果中的行号。 */
+    .showdown-player__hand--high-card {
+      --hand-tone-a: #b9d7ee;
+      --hand-tone-b: #f2bea5;
+      --hand-flow-duration: 5.2s;
+    }
+
+    .showdown-player__hand--one-pair {
+      --hand-tone-a: #79d7c5;
+      --hand-tone-b: #82bced;
+      --hand-flow-duration: 4.9s;
+    }
+
+    .showdown-player__hand--two-pair {
+      --hand-tone-a: #64cc8a;
+      --hand-tone-b: #d2db69;
+      --hand-flow-duration: 4.6s;
+    }
+
+    .showdown-player__hand--trips {
+      --hand-tone-a: #ef6c68;
+      --hand-tone-b: #f2b65d;
+      --hand-flow-duration: 4.3s;
+    }
+
+    .showdown-player__hand--straight {
+      --hand-tone-a: #55c2df;
+      --hand-tone-b: #8587ea;
+      --hand-flow-duration: 4s;
+    }
+
+    .showdown-player__hand--flush {
+      --hand-tone-a: #9b75e7;
+      --hand-tone-b: #e574b4;
+      --hand-flow-duration: 3.8s;
+    }
+
+    .showdown-player__hand--full-house {
+      --hand-tone-a: #fd9596;
+      --hand-tone-b: #f269b6;
+      --hand-flow-duration: 3.6s;
+    }
+
+    .showdown-player__hand--quads {
+      --hand-tone-a: #f4cf58;
+      --hand-tone-b: #e770a5;
+      --hand-flow-duration: 3.3s;
+    }
+
+    .showdown-player__hand--straight-flush {
+      --hand-tone-a: #6fddcf;
+      --hand-tone-b: #cc8dec;
+      --hand-flow-duration: 3s;
+    }
+
+    .showdown-player__hand {
+      color: var(--hand-tone-a);
+      background-image: repeating-linear-gradient(90deg, var(--hand-tone-a) 0, var(--hand-tone-b) 45px, var(--hand-tone-a) 90px);
+      background-size: var(--hand-flow-size) 100%;
+      background-position: 0 50%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: .025em;
+      text-shadow: none;
+      filter: drop-shadow(2px 3px 0 rgba(24, 16, 10, .78));
+      white-space: nowrap;
+      width: auto;
+      max-width: none;
+      text-align: center;
+      animation: showdown-hand-color-flow var(--hand-flow-duration) linear infinite;
+    }
+
+    /*
+     * 赢家奖金：字体与牌型一致。正式接入时金额由实际主池/边池奖金提供。
+     * 金色集中在这里，方便后续单独调整；只滚动数字，不做颜色渐变或光晕。
+     */
+    .showdown-player__winnings {
+      min-width: 104px;
+      color: #f2ce68;
+      font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .025em;
+      text-align: right;
+      white-space: nowrap;
+      text-shadow: 2px 3px 0 rgba(24, 16, 10, .78);
+    }
+
+    .showdown-player__hand--royal {
+      --hand-flow-size: 360px;
+      --hand-flow-duration: 4s;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #f8d85b 0,
+        #ef6b51 60px,
+        #d45fa4 120px,
+        #826bd1 180px,
+        #52b8d0 240px,
+        #62c880 300px,
+        #f8d85b 360px
+      );
+      filter:
+        drop-shadow(2px 3px 0 rgba(24, 16, 10, .78))
+        drop-shadow(0 0 4px rgba(248, 216, 91, .18));
+    }
+
+    @keyframes showdown-hand-color-flow {
+      from { background-position: 0 50%; }
+      to { background-position: calc(-1 * var(--hand-flow-size)) 50%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .showdown-player__hand {
+        animation: none;
+        background-position: 0 50%;
+      }
+    }
+
+    .showdown-divider {
+      display: none;
+      width: min(490px, 78vw);
+      height: 1px;
+      margin-top: 7px;
+      background: linear-gradient(90deg, transparent, rgba(233, 203, 122, .72) 18%, #e9cb7a 50%, rgba(233, 203, 122, .72) 82%, transparent);
+    }
+
+    @media (max-width: 620px) {
+      .showdown-player {
+        grid-template-columns: auto auto;
+        gap: 10px 14px;
+      }
+
+      .showdown-player__name {
+        font-size: 21px;
+      }
+
+      .showdown-player__hand {
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: 27px;
+      }
+    }
+
+    /* 独立视觉稿：固定贴近左下角，之后接入游戏时再由 HUD 安全区定位。 */
+    .player-list {
+      position: absolute;
+      left: 24px;
+      bottom: 22px;
+      width: var(--row-width);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transform: scale(var(--player-hud-scale));
+      transform-origin: left bottom;
+      isolation: isolate;
+    }
+
+    .player {
+      position: relative;
+      width: var(--row-width);
+      height: var(--row-height);
+      display: grid;
+      grid-template-columns: var(--portrait-size) minmax(0, 1fr);
+      column-gap: 10px;
+      align-items: end;
+      opacity: .94;
+    }
+
+    /* 头像保持规整方形，不画边框；暗罩与阴影负责融入西部片式低照度画面。 */
+    .portrait {
+      position: relative;
+      width: var(--portrait-size);
+      height: var(--portrait-size);
+      overflow: hidden;
+      background: #1c1d1b;
+    }
+
+    .portrait::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 38%, transparent 24%, rgba(5, 5, 4, .18) 64%, rgba(3, 3, 2, .5) 100%),
+        linear-gradient(105deg, rgba(184, 155, 105, .08), transparent 38%),
+        linear-gradient(0deg, rgba(0, 0, 0, .38), transparent 58%);
+      pointer-events: none;
+    }
+
+    .portrait img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 25%;
+      filter: saturate(.58) contrast(1.09) brightness(.82) sepia(.16);
+    }
+
+    .player__copy {
+      min-width: 0;
+      height: auto;
+      align-self: end;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 3px;
+      padding: 0 14px 0 0;
+    }
+
+    /* 金额与牌面共用同一个主信息位置，由演示按钮临时切换。 */
+    .hand-cards {
+      display: none;
+      height: 48px;
+      align-items: flex-end;
+      margin-left: 0;
+      white-space: nowrap;
+    }
+
+    .hand-card {
+      display: block;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 48px;
+      margin-right: 3px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .hand-card:last-child {
+      margin-right: 0;
+    }
+
+    body.is-card-mode .chips {
+      display: none;
+    }
+
+    body.is-card-mode .hand-cards {
+      display: flex;
+    }
+
+    .chips {
+      height: 31px;
+      overflow: hidden;
+      color: var(--white);
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 31px;
+      line-height: 31px;
+      letter-spacing: .015em;
+      white-space: nowrap;
+      /* 只投射字形，不影响下方信息条的暗底。 */
+      text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+    }
+
+    .chips__mark {
+      display: inline-block;
+      margin-right: 1px;
+      font-size: 1em;
+      transform: none;
+    }
+
+    /*
+     * 黑底只属于底部信息区。
+     * 参考图里的底衬是一条被裁下来的布带：整块颜色均匀，没有任何渐变；
+     * 上下两条边是平直的裁切边，只有左右两端是撕开的毛口。
+     * 因此 clip-path 的顶边和底边保持水平，锯齿只发生在左右端的横向进退上，
+     * 并用 px 而不是百分比控制撕口深度，让长短不一的文案保持同样的毛边手感。
+     *
+     * 布带高度由文字自身撑开：文字上下只留 1px 余量，字面几乎顶满整条布，
+     * 并用 flex 居中保证行高变化时文字始终压在布带正中。
+     */
+    .detail {
+      position: relative;
+      width: fit-content;
+      max-width: 196px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      margin-left: -2px;
+      padding: 1px 12px 1px 7px;
+      color: var(--muted);
+      background: rgba(6, 7, 7, .84);
+      clip-path: polygon(
+        3px 0, calc(100% - 2px) 0,
+        100% 17%, calc(100% - 4px) 31%, calc(100% - 1px) 46%,
+        100% 62%, calc(100% - 3px) 78%, calc(100% - 1px) 91%, calc(100% - 4px) 100%,
+        2px 100%, 0 88%, 4px 73%, 1px 57%,
+        0 42%, 3px 28%, 0 14%
+      );
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 16px;
+      letter-spacing: .015em;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+    }
+
+    /* 相邻两行换一套撕口，避免整列布带出现明显的重复图案。 */
+    .player:nth-child(even) .detail {
+      clip-path: polygon(
+        2px 0, calc(100% - 4px) 0,
+        calc(100% - 1px) 13%, 100% 29%, calc(100% - 3px) 44%,
+        calc(100% - 1px) 59%, 100% 75%, calc(100% - 4px) 89%, calc(100% - 1px) 100%,
+        4px 100%, 1px 86%, 0 71%, 3px 55%,
+        1px 40%, 0 25%, 3px 11%
+      );
+    }
+
+    .detail__bet {
+      color: #f5f1e5;
+    }
+
+    .detail__separator {
+      display: inline-block;
+      margin-right: .28em;
+    }
+
+    /* 荷官标志改为头像右下角的小型黑白赌场筹码。 */
+    .dealer-token {
+      position: absolute;
+      right: 0;
+      bottom: 2px;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      color: #171817;
+      /* 所有环共用同一圆心，避免独立伪元素抗锯齿后产生视觉偏心。 */
+      background:
+        radial-gradient(circle at 50% 50%,
+          #f2f0e7 0 7px,
+          #171817 7px 8px,
+          transparent 8px),
+        repeating-conic-gradient(from -11.25deg,
+          #f2f0e7 0 22.5deg,
+          #171817 22.5deg 45deg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .95);
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+    }
+
+    .dealer-token__letter {
+      position: relative;
+      z-index: 1;
+      font: inherit;
+      line-height: inherit;
+    }
+
+    /* 当前行动者只加强底部信息带，保持参考图的克制高亮。 */
+    .player--turn {
+      opacity: 1;
+    }
+
+    .player--turn .detail {
+      color: #fffdf4;
+      background: rgba(104, 100, 90, .74);
+    }
+
+    /*
+     * 同一个行动阶段的第二拍：思考结束、动作已经定下来，但镜头仍停在这名玩家身上。
+     * 信息条由“思考中”的灰底浅字翻成更白的亮底深字，用亮度差表示决策已经产生。
+     */
+    .player--acted {
+      opacity: 1;
+    }
+
+    .player--acted .detail {
+      color: #1d1e1b;
+      background: rgba(233, 231, 221, .93);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, .32);
+    }
+
+    .player--acted .detail__bet {
+      color: #14150f;
+    }
+
+    .player--folded {
+      opacity: .48;
+      filter: grayscale(.78);
+    }
+
+    .player--all-in .detail {
+      color: #ead195;
+    }
+
+    /* 右上角公共区：五张公共牌槽，下方为公池金额。 */
+    .table-summary {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+      transform: scale(var(--hud-scale));
+      transform-origin: right top;
+    }
+
+    .table-summary__cards {
+      display: flex;
+      gap: 6px;
+    }
+
+    .table-summary__card {
+      display: block;
+      width: 46px;
+      height: 69px;
+      image-rendering: pixelated;
+    }
+
+    .table-summary__pot {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      color: var(--white);
+      white-space: nowrap;
+      text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 25px;
+      line-height: 1;
+      letter-spacing: .015em;
+    }
+
+    .table-summary__label,
+    .table-summary__amount {
+      font: inherit;
+    }
+
+    /* 仅供视觉稿比较，正式接入 HUD 时删除。 */
+    /* ═══════════════ 底部行动 HUD · 西部赌场筹码刻齿 ═══════════════ */
+    .poker-actions {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 20;
+      transform: translateX(-50%);
+      font-family: "FZFW Zhu", sans-serif;
+    }
+
+    .poker-actions__row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .poker-action {
+      --chip-edge: #2b2926;
+      --chip-core: #3d3a35;
+      position: relative;
+      width: 130px;
+      height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 12px;
+      border: 2px solid var(--chip-edge);
+      border-radius: 10px;
+      color: #f2ecd9;
+      background: var(--chip-core);
+      cursor: pointer;
+      box-shadow: inset 0 -5px 7px rgba(0, 0, 0, .25);
+      transition: filter .15s ease, transform .08s ease, border-color .15s ease, box-shadow .08s ease;
+    }
+
+    .poker-action:hover:not(:disabled) {
+      filter: brightness(1.14) saturate(1.04);
+    }
+
+    .poker-action:active:not(:disabled) {
+      transform: translateY(3px);
+      filter: brightness(.96);
+      box-shadow: inset 0 4px 7px rgba(0, 0, 0, .34);
+    }
+
+    .poker-action:focus-visible,
+    .raise-panel button:focus-visible,
+    .raise-panel input:focus-visible {
+      outline: 2px solid rgba(245, 230, 190, .86);
+      outline-offset: 3px;
+    }
+
+    .poker-action:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      filter: grayscale(.65);
+    }
+
+    .poker-action__label {
+      position: relative;
+      z-index: 1;
+      font-family: "FZFW Zhu", sans-serif;
+      font-weight: 400;
+      font-size: 19px;
+      line-height: 1;
+      letter-spacing: .17em;
+      text-indent: .17em;
+      white-space: nowrap;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+    }
+
+    .poker-action__sub {
+      position: relative;
+      z-index: 1;
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: .14em;
+      text-indent: .14em;
+      opacity: .84;
+      white-space: nowrap;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, .38);
+    }
+
+    .poker-action--fold {
+      --chip-edge: #2b2926;
+      --chip-core: #3d3a35;
+      color: #f2ece0;
+    }
+
+    .poker-action--check {
+      --chip-edge: #2c7a4a;
+      --chip-core: #379159;
+    }
+
+    .poker-action--raise {
+      --chip-edge: #b8352c;
+      --chip-core: #d24a3f;
+    }
+
+    .poker-action--raise.is-open {
+      border-color: #f2dfad;
+      filter: brightness(1.1);
+    }
+
+    .poker-action--all-in {
+      --chip-edge: #b8863a;
+      --chip-core: #d4a94b;
+      color: #2b2109;
+    }
+
+    /* 21 点保险：保险箱式银铁主体，文字和边缘使用旧金色。 */
+    .poker-action--insurance {
+      --chip-edge: #9f8b52;
+      --chip-core: #596064;
+      color: #e5c777;
+      box-shadow: inset 0 -5px 7px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .18);
+    }
+
+    /* 拒绝保险：暖酒红主体、旧金文字，边框结构与其他行动按钮完全一致。 */
+    .poker-action--decline {
+      --chip-edge: #71382f;
+      --chip-core: #87443b;
+      color: #e5c777;
+    }
+
+    .raise-panel {
+      position: absolute;
+      left: calc(50% + 142px);
+      bottom: calc(100% + 12px);
+      width: 280px;
+      padding: 13px 13px 11px;
+      border: 1px solid #d8d5ca;
+      border-radius: 8px;
+      color: #394144;
+      background: #f7f6f1;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, .42);
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+      transition: opacity .15s ease, transform .2s ease;
+    }
+
+    .raise-panel.is-open {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .raise-panel__title {
+      margin-bottom: 11px;
+      font-family: "FZFW Zhu", sans-serif;
+      font-size: 16px;
+      letter-spacing: .14em;
+      text-align: center;
+      text-shadow: none;
+    }
+
+    .raise-panel__amount {
+      margin-left: 5px;
+      color: #bd4438;
+      font-family: "Octin Sports", Impact, sans-serif;
+      font-size: 22px;
+      letter-spacing: .02em;
+    }
+
+    .raise-panel__range {
+      --chip-roll: 0deg;
+      --chip-roll-duration: 70ms;
+      width: 100%;
+      height: 20px;
+      margin: 0 0 6px;
+      appearance: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .raise-panel__range::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 3px;
+      background: #d5d9d5;
+      box-shadow: none;
+    }
+
+    .raise-panel__range::-webkit-slider-thumb {
+      width: 28px;
+      height: 28px;
+      margin-top: -11.5px;
+      appearance: none;
+      border: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle,
+          #d94b3f 0 43%,
+          #f5e7ca 44% 48%,
+          #a62f28 49% 52%,
+          transparent 53%),
+        conic-gradient(
+          #ca3d34 0deg 22.5deg,
+          #f5e4c5 22.5deg 45deg,
+          #ca3d34 45deg 67.5deg,
+          #f5e4c5 67.5deg 90deg,
+          #ca3d34 90deg 112.5deg,
+          #f5e4c5 112.5deg 135deg,
+          #ca3d34 135deg 157.5deg,
+          #f5e4c5 157.5deg 180deg,
+          #ca3d34 180deg 202.5deg,
+          #f5e4c5 202.5deg 225deg,
+          #ca3d34 225deg 247.5deg,
+          #f5e4c5 247.5deg 270deg,
+          #ca3d34 270deg 292.5deg,
+          #f5e4c5 292.5deg 315deg,
+          #ca3d34 315deg 337.5deg,
+          #f5e4c5 337.5deg 360deg);
+      box-shadow: 0 2px 3px rgba(78, 25, 20, .24);
+      transform: rotate(var(--chip-roll));
+      transition: transform var(--chip-roll-duration) linear;
+    }
+
+    .raise-panel__range::-moz-range-track {
+      height: 5px;
+      border-radius: 3px;
+      background: #d5d9d5;
+      box-shadow: none;
+    }
+
+    .raise-panel__range::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle,
+          #d94b3f 0 43%,
+          #f5e7ca 44% 48%,
+          #a62f28 49% 52%,
+          transparent 53%),
+        conic-gradient(
+          #ca3d34 0deg 22.5deg, #f5e4c5 22.5deg 45deg,
+          #ca3d34 45deg 67.5deg, #f5e4c5 67.5deg 90deg,
+          #ca3d34 90deg 112.5deg, #f5e4c5 112.5deg 135deg,
+          #ca3d34 135deg 157.5deg, #f5e4c5 157.5deg 180deg,
+          #ca3d34 180deg 202.5deg, #f5e4c5 202.5deg 225deg,
+          #ca3d34 225deg 247.5deg, #f5e4c5 247.5deg 270deg,
+          #ca3d34 270deg 292.5deg, #f5e4c5 292.5deg 315deg,
+          #ca3d34 315deg 337.5deg, #f5e4c5 337.5deg 360deg);
+      box-shadow: 0 2px 3px rgba(78, 25, 20, .24);
+      transform: rotate(var(--chip-roll));
+      transition: transform var(--chip-roll-duration) linear;
+    }
+
+    .raise-panel__quick,
+    .raise-panel__actions {
+      display: grid;
+      gap: 5px;
+    }
+
+    .raise-panel__quick {
+      grid-template-columns: repeat(4, 1fr);
+      margin-bottom: 8px;
+    }
+
+    .raise-panel__actions {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .raise-panel button {
+      height: 28px;
+      border: 1px solid #cfd4d1;
+      border-radius: 5px;
+      color: #536064;
+      background: #eef1ee;
+      box-shadow:
+        inset 0 -3px 5px rgba(66, 77, 77, .12),
+        0 2px 0 rgba(73, 84, 83, .18);
+      font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+      cursor: pointer;
+      transition: color .13s ease, background .13s ease, border-color .13s ease, transform .08s ease, box-shadow .08s ease;
+    }
+
+    .raise-panel button:hover {
+      color: #263438;
+      border-color: #9faeab;
+      background: #f8faf7;
+    }
+
+    .raise-panel button:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 3px 6px rgba(51, 63, 62, .2);
+    }
+
+    .raise-panel .raise-panel__confirm {
+      height: 33px;
+      color: #fff8ef;
+      border-color: #a8342d;
+      background: #be473b;
+      box-shadow:
+        inset 0 -4px 6px rgba(0, 0, 0, .27),
+        0 2px 0 rgba(105, 31, 26, .42);
+      letter-spacing: .18em;
+    }
+
+    .raise-panel .raise-panel__confirm:hover {
+      background: #d15345;
+      border-color: #e07769;
+    }
+
+    .raise-panel .raise-panel__cancel {
+      height: 33px;
+      letter-spacing: .12em;
+    }
+
+    .preview-switch {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 30;
+      font-family: "FZFW Zhu", sans-serif;
+    }
+
+    .preview-toggle {
+      position: relative;
+      z-index: 2;
+      min-width: 118px;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid rgba(240, 232, 211, .24);
+      border-radius: 4px;
+      color: #eee7d8;
+      background: rgba(7, 8, 8, .72);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .preview-toggle:hover {
+      background: rgba(39, 39, 35, .86);
+    }
+
+    .preview-toggle:active {
+      transform: translateY(1px);
+    }
+
+    .preview-menu {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 8px);
+      width: 166px;
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid #d8d5ca;
+      border-radius: 7px;
+      background: #f7f6f1;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, .4);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity .14s ease, transform .16s ease;
+    }
+
+    .preview-switch.is-open .preview-menu {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .preview-menu button {
+      height: 38px;
+      border: 1px solid #cfd4d1;
+      border-radius: 5px;
+      color: #4d595c;
+      background: #eef1ee;
+      box-shadow: inset 0 -3px 5px rgba(66, 77, 77, .12);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .preview-menu button:hover,
+    .preview-menu button.is-selected {
+      color: #fff8ef;
+      border-color: #a8342d;
+      background: #be473b;
+    }
+
+    .preview-menu button:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 3px 6px rgba(51, 63, 62, .2);
+    }
+
+    .blackjack-actions {
+      display: none;
+    }
+
+    body.is-blackjack-preview .holdem-actions {
+      display: none;
+    }
+
+    body.is-blackjack-preview .blackjack-actions {
+      display: flex;
+    }
+
+    @media (max-height: 800px) {
+      :root {
+        --hud-scale: .90;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .poker-actions {
+        left: 50%;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .poker-actions {
+        left: 50%;
+        bottom: 12px;
+      }
+
+      .poker-action {
+        width: 104px;
+        height: 54px;
+      }
+
+      .poker-actions__row {
+        gap: 7px;
+      }
+    }
+
+    @media (max-height: 650px) {
+      :root {
+        --hud-scale: .60;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-switch">
+    <div class="preview-menu" role="menu" aria-label="测试操作栏类型">
+      <button class="is-selected" type="button" role="menuitem" data-preview-game="holdem">切换为扑克</button>
+      <button type="button" role="menuitem" data-preview-game="blackjack">切换为21点</button>
+      <button type="button" role="menuitem" data-preview-status-next>切换顶部状态</button>
+      <button type="button" role="menuitem" data-preview-status-toggle>隐藏顶部状态</button>
+      <button type="button" role="menuitem" data-preview-called>测试 CALLED</button>
+      <button type="button" role="menuitem" data-preview-raised>测试 RAISED</button>
+      <button type="button" role="menuitem" data-preview-all-in>测试 ALL IN</button>
+      <button type="button" role="menuitem" data-preview-showdown>测试 SHOWDOWN</button>
+      <button type="button" role="menuitem" data-preview-blackjack>测试 BLACKJACK</button>
+      <button type="button" role="menuitem" data-preview-showdown-layout>隐藏拼牌</button>
+      <button type="button" role="menuitem" data-preview-showdown-board>▶ 播放摊牌结算 (当前人数)</button>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-top:2px;border-top:1px solid #d8d5ca;">
+        <button type="button" role="menuitem" data-showdown-count="2" style="height:30px;font-size:13px;">2人结算</button>
+        <button type="button" role="menuitem" data-showdown-count="3" style="height:30px;font-size:13px;">3人结算</button>
+        <button type="button" role="menuitem" data-showdown-count="4" style="height:30px;font-size:13px;">4人结算</button>
+        <button type="button" role="menuitem" data-showdown-count="5" style="height:30px;font-size:13px;">5人结算</button>
+        <button type="button" role="menuitem" data-showdown-count="6" style="height:30px;font-size:13px;">6人结算</button>
+        <button type="button" role="menuitem" data-showdown-count="7" class="is-selected" style="height:30px;font-size:13px;">7人结算</button>
+      </div>
+    </div>
+    <button class="preview-toggle" type="button" aria-expanded="false">测试</button>
+  </div>
+
+  <div class="top-status" role="status" aria-live="polite">您的回合</div>
+
+  <div class="action-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="action-callout__name">赫敏</div>
+    <div class="action-callout__action">CALLED</div>
+  </div>
+
+  <div class="all-in-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="all-in-callout__title" aria-label="ALL IN">
+      <span class="all-in-callout__word all-in-callout__all">ALL</span>
+      <span class="all-in-callout__word all-in-callout__in">IN</span>
+    </div>
+    <div class="all-in-callout__rule"></div>
+    <div class="all-in-callout__name">金妮</div>
+  </div>
+
+  <div class="headline-callout" role="status" aria-live="assertive" aria-hidden="true">
+    <div class="headline-callout__text" data-text="SHOWDOWN">SHOWDOWN</div>
+  </div>
+
+  <section class="showdown-layout" aria-label="摊牌拼牌结果" aria-hidden="false">
+    <div class="showdown-board" aria-label="公共牌：黑桃9、红桃9、黑桃6、黑桃4、梅花3">
+      <img class="showdown-board__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/09s.gif" alt="黑桃9">
+      <img class="showdown-board__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/09h.gif" alt="红桃9">
+      <img class="showdown-board__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/06s.gif" alt="黑桃6">
+      <img class="showdown-board__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/04s.gif" alt="黑桃4">
+      <img class="showdown-board__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/03c.gif" alt="梅花3">
+    </div>
+
+    <div class="showdown-players">
+      <div class="showdown-player">
+        <div class="showdown-player__name">赫敏</div>
+        <div class="showdown-player__cards" aria-label="方块9、梅花9">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/09d.gif" alt="方块9">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/09c.gif" alt="梅花9">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--quads">FOUR OF A KIND</div>
+        <div class="showdown-player__winnings" data-showdown-winnings="1780" aria-label="赢得 1780 美元">$1,780</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">罗恩</div>
+        <div class="showdown-player__cards" aria-label="红桃4、方块4">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/04h.gif" alt="红桃4">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/04d.gif" alt="方块4">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--full-house">FULL HOUSE</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">德拉科</div>
+        <div class="showdown-player__cards" aria-label="黑桃A、黑桃K">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01s.gif" alt="黑桃A">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/13s.gif" alt="黑桃K">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--flush">FLUSH</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">卢娜</div>
+        <div class="showdown-player__cards" aria-label="方块7、红桃5">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/07d.gif" alt="方块7">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/05h.gif" alt="红桃5">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--straight">STRAIGHT</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">你</div>
+        <div class="showdown-player__cards" aria-label="红桃A、方块A">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01h.gif" alt="红桃A">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01d.gif" alt="方块A">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--trips">THREE OF A KIND</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">金妮</div>
+        <div class="showdown-player__cards" aria-label="红桃6、方块Q">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/06h.gif" alt="红桃6">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/12d.gif" alt="方块Q">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--two-pair">TWO PAIR</div>
+      </div>
+
+      <div class="showdown-player">
+        <div class="showdown-player__name">亚瑟</div>
+        <div class="showdown-player__cards" aria-label="方块K、方块J">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/13d.gif" alt="方块K">
+          <img class="showdown-player__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/11d.gif" alt="方块J">
+        </div>
+        <div class="showdown-player__hand showdown-player__hand--one-pair">ONE PAIR</div>
+      </div>
+    </div>
+
+    <div class="showdown-divider"></div>
+  </section>
+
+  <aside class="table-summary" aria-label="公共牌与公池">
+    <div class="table-summary__cards" aria-label="五张公共牌槽">
+      <img class="table-summary__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="公共牌背面">
+      <img class="table-summary__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="公共牌背面">
+      <img class="table-summary__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="公共牌背面">
+      <img class="table-summary__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="公共牌背面">
+      <img class="table-summary__card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="公共牌背面">
+    </div>
+    <div class="table-summary__pot">
+      <span class="table-summary__label">Pot</span>
+      <span class="table-summary__amount">$60</span>
+    </div>
+  </aside>
+
+  <section class="poker-actions" aria-label="德州操作">
+    <div class="raise-panel" role="dialog" aria-label="选择加注金额" aria-hidden="true">
+      <div class="raise-panel__title">加注至 <span class="raise-panel__amount">$80</span></div>
+      <input class="raise-panel__range" type="range" min="80" max="2260" step="20" value="80" aria-label="加注金额">
+      <div class="raise-panel__quick" aria-label="快捷加注金额">
+        <button type="button" data-raise-value="min">最小</button>
+        <button type="button" data-raise-value="half">半池</button>
+        <button type="button" data-raise-value="pot">满池</button>
+        <button type="button" data-raise-value="max">全下</button>
+      </div>
+      <div class="raise-panel__actions">
+        <button class="raise-panel__confirm" type="button">确认加注</button>
+        <button class="raise-panel__cancel" type="button">收手</button>
+      </div>
+    </div>
+
+    <div class="poker-actions__row holdem-actions">
+      <button class="poker-action poker-action--fold" type="button" data-action="fold"><span class="poker-action__label">弃牌</span><span class="poker-action__sub">FOLD</span></button>
+      <button class="poker-action poker-action--check" type="button" data-action="call"><span class="poker-action__label">跟注 40</span><span class="poker-action__sub">CALL</span></button>
+      <button class="poker-action poker-action--raise" type="button" data-action="raise" aria-expanded="false"><span class="poker-action__label">加注</span><span class="poker-action__sub">RAISE 80+</span></button>
+      <button class="poker-action poker-action--all-in" type="button" data-action="all-in"><span class="poker-action__label">全下</span><span class="poker-action__sub">ALL IN 2,260</span></button>
+    </div>
+    <div class="poker-actions__row blackjack-actions">
+      <button class="poker-action poker-action--insurance" type="button"><span class="poker-action__label">等额赔付</span><span class="poker-action__sub">EVEN MONEY</span></button>
+      <button class="poker-action poker-action--decline" type="button"><span class="poker-action__label">拒绝</span><span class="poker-action__sub">DECLINE</span></button>
+    </div>
+  </section>
+
+  <section class="player-list" aria-label="牌桌玩家状态">
+    <article class="player">
+      <div class="portrait">
+        <img src="../../素材/头像/赫敏.png" alt="赫敏">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>2,140</div>
+        <div class="hand-cards" aria-label="方块8、红桃5">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/08d.gif" alt="方块8">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/05h.gif" alt="红桃5">
+        </div>
+        <div class="detail"><span class="detail__bet">0</span><span class="detail__separator">，</span>赫敏</div>
+      </div>
+    </article>
+
+    <article class="player">
+      <div class="portrait">
+        <img src="../../素材/头像/ron-weasley-order-of-the-phoenix-portrait-3.png" alt="罗恩">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>1,960</div>
+        <div class="hand-cards" aria-label="方块9、方块5">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/09d.gif" alt="方块9">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/05d.gif" alt="方块5">
+        </div>
+        <div class="detail"><span class="detail__bet">20</span><span class="detail__separator">，</span>小盲</div>
+      </div>
+    </article>
+
+    <article class="player">
+      <div class="portrait">
+        <img src="../../素材/头像/draco-malfoy-prisoner-of-azkaban-portrait-2.png" alt="德拉科">
+        <span class="dealer-token"><span class="dealer-token__letter">D</span></span>
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>2,920</div>
+        <div class="hand-cards" aria-label="梅花7、黑桃A">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/07c.gif" alt="梅花7">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01s.gif" alt="黑桃A">
+        </div>
+        <div class="detail"><span class="detail__bet">40</span><span class="detail__separator">，</span>大盲</div>
+      </div>
+    </article>
+
+    <article class="player player--folded">
+      <div class="portrait">
+        <img src="../../素材/头像/luna.png" alt="卢娜">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>2,080</div>
+        <div class="hand-cards" aria-label="红桃Q、梅花4">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/12h.gif" alt="红桃Q">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/04c.gif" alt="梅花4">
+        </div>
+        <div class="detail"><span class="detail__bet">0</span><span class="detail__separator">，</span>卢娜 · 已弃牌</div>
+      </div>
+    </article>
+
+    <article class="player player--all-in">
+      <div class="portrait">
+        <img src="../../素材/头像/金妮.png" alt="金妮">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>0</div>
+        <div class="hand-cards" aria-label="黑桃5、梅花3、方块A、梅花A、方块K">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/05s.gif" alt="黑桃5">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/03c.gif" alt="梅花3">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01d.gif" alt="方块A">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/01c.gif" alt="梅花A">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/13d.gif" alt="方块K">
+        </div>
+        <div class="detail"><span class="detail__bet">2,460</span><span class="detail__separator">，</span>全下</div>
+      </div>
+    </article>
+
+    <article class="player player--acted">
+      <div class="portrait">
+        <img src="../../素材/头像/arthur-weasley-half-blood-prince-portrait.png" alt="亚瑟">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>2,300</div>
+        <div class="hand-cards" aria-label="牌背、牌背">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="牌背">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/back01.gif" alt="牌背">
+        </div>
+        <div class="detail"><span class="detail__bet">60</span><span class="detail__separator">，</span>已跟注</div>
+      </div>
+    </article>
+
+    <article class="player player--turn">
+      <div class="portrait">
+        <img src="../../素材/头像/harry-potter-goblet-of-fire-portrait.png" alt="你">
+      </div>
+      <div class="player__copy">
+        <div class="chips"><span class="chips__mark">$</span>2,260</div>
+        <div class="hand-cards" aria-label="红桃K、黑桃K">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/13h.gif" alt="红桃K">
+          <img class="hand-card" src="../../素材/小卡素材/kenney_playing-cards-pack/PNG/cardset-trumps/13s.gif" alt="黑桃K">
+        </div>
+        <div class="detail"><span class="detail__bet">60</span><span class="detail__separator">，</span>轮到你…</div>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    const toggle = document.querySelector('.preview-toggle');
+    const previewSwitch = document.querySelector('.preview-switch');
+    const previewMenu = previewSwitch.querySelector('.preview-menu');
+    const topStatus = document.querySelector('.top-status');
+    const statusNextButton = previewMenu.querySelector('[data-preview-status-next]');
+    const statusToggleButton = previewMenu.querySelector('[data-preview-status-toggle]');
+    const calledTestButton = previewMenu.querySelector('[data-preview-called]');
+    const raisedTestButton = previewMenu.querySelector('[data-preview-raised]');
+    const actionCallout = document.querySelector('.action-callout');
+    let actionCalloutHoldTimer = 0;
+    let actionCalloutHideTimer = 0;
+    const allInTestButton = previewMenu.querySelector('[data-preview-all-in]');
+    const allInCallout = document.querySelector('.all-in-callout');
+    const allInSound = new Audio('../../素材/自定义音效示例/spz-western-showdown-2.mp3');
+    allInSound.preload = 'auto';
+    allInSound.volume = 1;
+    let allInCalloutHoldTimer = 0;
+    let allInCalloutHideTimer = 0;
+    const showdownTestButton = previewMenu.querySelector('[data-preview-showdown]');
+    const blackjackTestButton = previewMenu.querySelector('[data-preview-blackjack]');
+    const headlineCallout = document.querySelector('.headline-callout');
+    const showdownLayout = document.querySelector('.showdown-layout');
+    const showdownLayoutButton = previewMenu.querySelector('[data-preview-showdown-layout]');
+    const showdownBoardTestButton = previewMenu.querySelector('[data-preview-showdown-board]');
+    const showdownWinnings = showdownLayout.querySelector('[data-showdown-winnings]');
+    let showdownWinningsDelayTimer = 0;
+    let showdownWinningsFrame = 0;
+    let headlineCalloutHoldTimer = 0;
+    let headlineCalloutHideTimer = 0;
+    const actionHud = document.querySelector('.poker-actions');
+    const raiseButton = actionHud.querySelector('[data-action="raise"]');
+    const raisePanel = actionHud.querySelector('.raise-panel');
+    const raiseRange = actionHud.querySelector('.raise-panel__range');
+    const raiseAmount = actionHud.querySelector('.raise-panel__amount');
+
+    const POT = 260;
+    const MIN_RAISE = Number(raiseRange.min);
+    const MAX_RAISE = Number(raiseRange.max);
+    const RAISE_STEP = Number(raiseRange.step);
+    let chipRotation = 0;
+    let previousRaise = MIN_RAISE;
+    let previousRaiseTime = performance.now();
+    let statusIndex = 0;
+    let statusVisible = true;
+
+    const previewStatuses = [
+      { text: '您的回合', language: 'zh' },
+      { text: '赫敏的回合', language: 'zh' },
+      { text: 'DEALING…', language: 'en' },
+      { text: 'SHOWDOWN', language: 'en' },
+      { text: 'PAYOUT…', language: 'en' },
+      { text: '牌局异常 · 请重新载入', language: 'error' },
+    ];
+
+    const formatMoney = (value) => Number(value).toLocaleString('en-US');
+    const clampRaise = (value) => {
+      const bounded = Math.min(MAX_RAISE, Math.max(MIN_RAISE, Number(value)));
+      return Math.min(MAX_RAISE, Math.round(bounded / RAISE_STEP) * RAISE_STEP);
+    };
+
+    function rollRaiseChip(next, now = performance.now()) {
+      const delta = next - previousRaise;
+      if (delta === 0) return;
+
+      const elapsed = Math.max(8, now - previousRaiseTime);
+      const usableTrack = Math.max(1, raiseRange.getBoundingClientRect().width - 28);
+      const valueSpan = Math.max(1, MAX_RAISE - MIN_RAISE);
+      const travelledPixels = delta / valueSpan * usableTrack;
+      const chipCircumference = Math.PI * 28;
+      chipRotation += travelledPixels / chipCircumference * 360;
+
+      // 快拖时缩短过渡，慢拖时延长；方向由金额增减自然决定。
+      const speed = Math.abs(delta) / elapsed;
+      const duration = Math.round(Math.max(32, Math.min(140, 125 / Math.max(.7, speed))));
+      raiseRange.style.setProperty('--chip-roll-duration', `${duration}ms`);
+      raiseRange.style.setProperty('--chip-roll', `${chipRotation}deg`);
+      previousRaise = next;
+      previousRaiseTime = now;
+    }
+
+    function renderRaise(value, { roll = true } = {}) {
+      const next = clampRaise(value);
+      if (roll) rollRaiseChip(next);
+      raiseRange.value = String(next);
+      raiseAmount.textContent = `$${formatMoney(next)}`;
+    }
+
+    raiseRange.addEventListener('pointerdown', () => {
+      previousRaise = Number(raiseRange.value);
+      previousRaiseTime = performance.now();
+    });
+
+    function setRaisePanel(open) {
+      raisePanel.classList.toggle('is-open', open);
+      raisePanel.setAttribute('aria-hidden', String(!open));
+      raiseButton.classList.toggle('is-open', open);
+      raiseButton.setAttribute('aria-expanded', String(open));
+    }
+
+    function renderTopStatus() {
+      const status = previewStatuses[statusIndex];
+      topStatus.textContent = status.text;
+      topStatus.classList.toggle('is-english', status.language === 'en');
+      topStatus.classList.toggle('is-error', status.language === 'error');
+      topStatus.classList.toggle('is-hidden', !statusVisible);
+      statusToggleButton.textContent = statusVisible ? '隐藏顶部状态' : '显示顶部状态';
+    }
+
+    statusNextButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      statusIndex = (statusIndex + 1) % previewStatuses.length;
+      statusVisible = true;
+      renderTopStatus();
+    });
+
+    statusToggleButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      statusVisible = !statusVisible;
+      renderTopStatus();
+    });
+
+    function setActionCalloutTarget(name) {
+      const portrait = [...document.querySelectorAll('.player-list .portrait img')]
+        .find((image) => image.alt === name);
+
+      if (!portrait) {
+        actionCallout.style.setProperty('--callout-target-x', '-42vw');
+        actionCallout.style.setProperty('--callout-target-y', '20vh');
+        return;
+      }
+
+      const sourceRect = actionCallout.getBoundingClientRect();
+      const targetRect = portrait.getBoundingClientRect();
+      const sourceX = sourceRect.left + sourceRect.width / 2;
+      const sourceY = sourceRect.top + sourceRect.height / 2;
+      const targetX = targetRect.left + targetRect.width / 2;
+      const targetY = targetRect.top + targetRect.height / 2;
+      actionCallout.style.setProperty('--callout-target-x', `${targetX - sourceX}px`);
+      actionCallout.style.setProperty('--callout-target-y', `${targetY - sourceY}px`);
+    }
+
+    function showActionCallout(name, action = 'CALLED') {
+      hideHeadlineCallout();
+      clearTimeout(allInCalloutHoldTimer);
+      clearTimeout(allInCalloutHideTimer);
+      allInCallout.classList.remove('is-active', 'is-entering', 'is-leaving');
+      allInCallout.setAttribute('aria-hidden', 'true');
+      clearTimeout(actionCalloutHoldTimer);
+      clearTimeout(actionCalloutHideTimer);
+      actionCallout.querySelector('.action-callout__name').textContent = name;
+      actionCallout.querySelector('.action-callout__action').textContent = action;
+      actionCallout.classList.remove('is-entering', 'is-leaving');
+      actionCallout.setAttribute('aria-hidden', 'false');
+
+      // 强制重启关键帧，让连续点击测试按钮也能从中心快速弹出。
+      void actionCallout.offsetWidth;
+      actionCallout.classList.add('is-entering');
+
+      actionCalloutHoldTimer = setTimeout(() => {
+        // 退场前读取实时布局，让提示飞向当前名字对应的左侧角色头像。
+        setActionCalloutTarget(name);
+        actionCallout.classList.remove('is-entering');
+        void actionCallout.offsetWidth;
+        actionCallout.classList.add('is-leaving');
+        actionCalloutHideTimer = setTimeout(() => {
+          actionCallout.classList.remove('is-leaving');
+          actionCallout.setAttribute('aria-hidden', 'true');
+        }, 520);
+      }, 900);
+    }
+
+    calledTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(false);
+      showActionCallout('赫敏', 'CALLED');
+    });
+
+    raisedTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(false);
+      showActionCallout('德拉科', 'RAISED $120');
+    });
+
+    function playAllInSound() {
+      // 连续触发 ALL IN 时停止上一次播放，并从音效开头重新同步动画。
+      allInSound.pause();
+      allInSound.currentTime = 0;
+      const playback = allInSound.play();
+      if (playback) {
+        playback.catch(() => {});
+      }
+    }
+
+    function showAllInCallout(name) {
+      hideHeadlineCallout();
+      clearTimeout(actionCalloutHoldTimer);
+      clearTimeout(actionCalloutHideTimer);
+      actionCallout.classList.remove('is-entering', 'is-leaving');
+      actionCallout.setAttribute('aria-hidden', 'true');
+      clearTimeout(allInCalloutHoldTimer);
+      clearTimeout(allInCalloutHideTimer);
+      allInCallout.querySelector('.all-in-callout__name').textContent = name;
+      allInCallout.classList.remove('is-active', 'is-entering', 'is-leaving');
+      allInCallout.setAttribute('aria-hidden', 'false');
+
+      // 重置标题、横线和名字的分段关键帧，允许连续触发。
+      void allInCallout.offsetWidth;
+      playAllInSound();
+      allInCallout.classList.add('is-active', 'is-entering');
+
+      // 从触发起完整显示 5.2 秒，再播放现有淡出退场。
+      allInCalloutHoldTimer = setTimeout(() => {
+        allInCallout.classList.remove('is-entering');
+        allInCallout.classList.add('is-leaving');
+        allInCalloutHideTimer = setTimeout(() => {
+          allInCallout.classList.remove('is-active', 'is-leaving');
+          allInCallout.setAttribute('aria-hidden', 'true');
+        }, 150);
+      }, 5200);
+    }
+
+    allInTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(false);
+      showAllInCallout('金妮');
+    });
+
+    function hideHeadlineCallout() {
+      clearTimeout(headlineCalloutHoldTimer);
+      clearTimeout(headlineCalloutHideTimer);
+      headlineCallout.className = 'headline-callout';
+      headlineCallout.setAttribute('aria-hidden', 'true');
+    }
+
+    function showHeadlineCallout(type, text) {
+      clearTimeout(actionCalloutHoldTimer);
+      clearTimeout(actionCalloutHideTimer);
+      actionCallout.classList.remove('is-entering', 'is-leaving');
+      actionCallout.setAttribute('aria-hidden', 'true');
+      clearTimeout(allInCalloutHoldTimer);
+      clearTimeout(allInCalloutHideTimer);
+      allInCallout.classList.remove('is-active', 'is-entering', 'is-leaving');
+      allInCallout.setAttribute('aria-hidden', 'true');
+      hideHeadlineCallout();
+
+      const textElement = headlineCallout.querySelector('.headline-callout__text');
+      if (type === 'blackjack') {
+        textElement.replaceChildren();
+        const black = document.createElement('span');
+        black.className = 'headline-callout__word headline-callout__black';
+        black.dataset.text = 'BLACK';
+        black.textContent = 'BLACK';
+        const jack = document.createElement('span');
+        jack.className = 'headline-callout__word headline-callout__jack';
+        jack.dataset.text = 'JACK';
+        jack.textContent = 'JACK';
+        textElement.append(black, jack);
+      } else {
+        textElement.textContent = text;
+        textElement.dataset.text = text;
+      }
+      headlineCallout.classList.add(`headline-callout--${type}`);
+      headlineCallout.setAttribute('aria-hidden', 'false');
+      void headlineCallout.offsetWidth;
+      headlineCallout.classList.add('is-entering');
+
+      headlineCalloutHoldTimer = setTimeout(() => {
+        // SHOWDOWN 保留入场类提供的可见状态，再叠加右滑退场；
+        // 若先移除入场类，容器会短暂恢复基础 opacity: 0，看起来像直接消失。
+        if (type !== 'showdown') headlineCallout.classList.remove('is-entering');
+        void headlineCallout.offsetWidth;
+        headlineCallout.classList.add('is-leaving');
+        const leaveDuration = type === 'showdown' ? 160 : 150;
+        headlineCalloutHideTimer = setTimeout(hideHeadlineCallout, leaveDuration);
+      }, type === 'blackjack' ? 1250 : 1050);
+    }
+
+    showdownTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(false);
+      showHeadlineCallout('showdown', 'SHOWDOWN');
+    });
+
+    blackjackTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(false);
+      showHeadlineCallout('blackjack', 'BLACKJACK');
+    });
+
+    showdownLayoutButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const hidden = showdownLayout.classList.toggle('is-hidden');
+      const visible = !hidden;
+      showdownLayout.setAttribute('aria-hidden', String(!visible));
+      showdownLayoutButton.textContent = visible ? '隐藏拼牌' : '显示拼牌';
+      setPreviewMenu(false);
+    });
+
+    /* ═══════════════ 德州摊牌结算 · 原声西部物理声学引擎 (2~7人独立定制 + 固定最爱公共牌闷音 + 多人王牌炫酷压轴) ═══════════════ */
+    const BOARD_FIRST_DELAY = 240;
+    const BOARD_STEP_GAP = 250;     // 公共牌每张间隔 250ms（放慢，每张牌清晰对应一声西部闷音）
+    const PLAYER_FIRST_DELAY = 1680; // 5 张公共牌落定后再开始逐行揭晓玩家
+    const PLAYER_STEP_GAP = 920;     // 每位玩家揭晓间隔 920ms（原为 500ms，放慢让音乐与阅读更从容）
+    const PLAYER_ENTER_DUR = 380;
+    const BOARD_MUTE_NOTES = [45, 52, 57, 59, 60]; // 固定使用最受欢迎的 5 声西部掌心闷音低音递进
+
+    // 2~7 人独立设计的纯正原声木吉他编曲：
+    // 严格锁定木吉他中低音黄金甜区 (MIDI 40 E2 ~ 69 A4)，每步控制在 3~4 弦 + 自动防破音归一化，
+    // 人多时(5/6/7人)最后一位王牌采用「西部闷音双拍 + 豁然开朗的 Picardy 大三和弦定音」，醇厚帅气绝不尖锐破音！
+    const SHOWDOWN_PROFILES = {
+      2: {
+        // 2人局：极简孤客对决（Em7 低沉试探 -> A大三和弦沉稳一击定乾坤）
+        damping: 0.9965, bodyMix: 0.68, pickHardness: 0.56, verb: 0.26,
+        stages: [
+          { bass: 40, notes: [47, 52, 55],     arpGap: 0.060, vel: 0.66 },
+          { bass: 45, notes: [52, 57, 61, 64], arpGap: 0.050, vel: 0.78 }
+        ]
+      },
+      3: {
+        // 3人局：荒野三部曲（Dm -> E7 -> Am 温暖中把位收束）
+        damping: 0.9965, bodyMix: 0.68, pickHardness: 0.58, verb: 0.28,
+        stages: [
+          { bass: 50, notes: [53, 57, 62],     arpGap: 0.058, vel: 0.62 },
+          { bass: 40, notes: [52, 56, 59],     arpGap: 0.052, vel: 0.70 },
+          { bass: 45, notes: [52, 57, 60, 64], arpGap: 0.046, vel: 0.78 }
+        ]
+      },
+      4: {
+        // 4人局：西部酒馆四重奏（Am -> C -> Dm -> E7sus4/A 叙事推进）
+        damping: 0.9965, bodyMix: 0.68, pickHardness: 0.58, verb: 0.28,
+        stages: [
+          { bass: 45, notes: [52, 57, 60],     arpGap: 0.058, vel: 0.58 },
+          { bass: 48, notes: [55, 60, 64],     arpGap: 0.054, vel: 0.65 },
+          { bass: 50, notes: [57, 62, 65],     arpGap: 0.050, vel: 0.72 },
+          { bass: 45, notes: [52, 57, 61, 64], arpGap: 0.045, vel: 0.80 }
+        ]
+      },
+      5: {
+        // 5人局：大峡谷五步推进 + 第5位王牌「低音闷音切分 + A大调辉煌定音」
+        damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, verb: 0.28,
+        stages: [
+          { bass: 45, notes: [52, 57],         arpGap: 0.060, vel: 0.56 },
+          { bass: 48, notes: [55, 60],         arpGap: 0.056, vel: 0.62 },
+          { bass: 50, notes: [57, 62, 65],     arpGap: 0.052, vel: 0.68 },
+          { bass: 40, notes: [52, 56, 59, 64], arpGap: 0.048, vel: 0.74 },
+          { muteIntro: [40, 45], bass: 45, notes: [52, 57, 61, 64], arpGap: 0.042, vel: 0.80 }
+        ]
+      },
+      6: {
+        // 6人局：暮色六连发（Em -> G -> Am -> C -> B7 -> E大三和弦王牌定音，最高音不超 E4/G#4，醇厚不破音）
+        damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, verb: 0.28,
+        stages: [
+          { bass: 40, notes: [47, 52],         arpGap: 0.060, vel: 0.54 },
+          { bass: 43, notes: [50, 55, 59],     arpGap: 0.056, vel: 0.60 },
+          { bass: 45, notes: [52, 57, 60],     arpGap: 0.054, vel: 0.65 },
+          { bass: 48, notes: [55, 60, 64],     arpGap: 0.050, vel: 0.70 },
+          { bass: 47, notes: [54, 59, 63],     arpGap: 0.048, vel: 0.75 },
+          { muteIntro: [40, 47], bass: 40, notes: [52, 56, 59, 64], arpGap: 0.042, vel: 0.80 }
+        ]
+      },
+      7: {
+        // 7人局：满桌大决战（全程锁定木吉他最美中低音区 A2~A4，第7位王牌以闷音马蹄步+温暖A大调和弦收官）
+        damping: 0.9965, bodyMix: 0.66, pickHardness: 0.60, verb: 0.28,
+        stages: [
+          { bass: 45, notes: [52, 57],         arpGap: 0.062, vel: 0.52 }, // 1. Am 低音起步 (Top=A3)
+          { bass: 48, notes: [55, 60],         arpGap: 0.058, vel: 0.57 }, // 2. C  沉稳铺垫 (Top=C4)
+          { bass: 50, notes: [57, 62],         arpGap: 0.055, vel: 0.62 }, // 3. Dm 叙事上扬 (Top=D4)
+          { bass: 41, notes: [53, 57, 60],     arpGap: 0.052, vel: 0.67 }, // 4. F  三弦温暖共鸣 (Top=C4)
+          { bass: 48, notes: [55, 60, 64],     arpGap: 0.048, vel: 0.71 }, // 5. C  开阔中把位 (Top=E4)
+          { bass: 40, notes: [52, 56, 59, 64], arpGap: 0.045, vel: 0.76 }, // 6. E7 决战前夕悬念 (Top=E4)
+          { muteIntro: [45, 52], bass: 45, notes: [52, 57, 61, 64, 69], arpGap: 0.042, vel: 0.80 } // 7. A大调王牌定音 (Top=A4，醇厚饱满不破音!)
+        ]
+      }
+    };
+
+    let currentShowdownCount = 7;
+    let sdAudioCtx = null, sdMaster = null, sdLimiter = null, sdComp = null, sdDryBus = null, sdBodyBus = null, sdVerb = null, sdWetGain = null;
+    let showdownAudioTimers = [];
+
+    function midiToFreq(m) {
+      return 440 * Math.pow(2, (m - 69) / 12);
+    }
+
+    function initShowdownAudio() {
+      if (sdAudioCtx) { sdAudioCtx.resume(); return; }
+      sdAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      sdComp = sdAudioCtx.createDynamicsCompressor();
+      sdComp.threshold.value = -16;
+      sdComp.knee.value = 14;
+      sdComp.ratio.value = 4.5;
+      sdComp.attack.value = 0.003;
+      sdComp.release.value = 0.18;
+
+      // 模拟磁带软限幅器 (Soft Clipper)：保证多根吉他弦共鸣时永远圆润饱和、100% 绝不破音削波
+      sdLimiter = sdAudioCtx.createWaveShaper();
+      const curve = new Float32Array(2048);
+      for (let i = 0; i < 2048; i++) {
+        const x = (i * 2) / 2047 - 1;
+        curve[i] = Math.tanh(x * 1.2) / Math.tanh(1.2);
+      }
+      sdLimiter.curve = curve;
+      sdLimiter.oversample = '2x';
+
+      sdMaster = sdAudioCtx.createGain();
+      sdMaster.gain.value = 0.85;
+      sdComp.connect(sdLimiter);
+      sdLimiter.connect(sdMaster);
+      sdMaster.connect(sdAudioCtx.destination);
+
+      sdDryBus = sdAudioCtx.createGain();
+      sdDryBus.gain.value = 0.78;
+      sdDryBus.connect(sdComp);
+
+      sdBodyBus = sdAudioCtx.createGain();
+      sdBodyBus.gain.value = 0.58;
+      const resonances = [
+        { freq: 98,   Q: 3.8, gain: 4.8 },
+        { freq: 205,  Q: 3.2, gain: 4.0 },
+        { freq: 435,  Q: 2.8, gain: 3.0 },
+        { freq: 1120, Q: 2.2, gain: 1.8 }
+      ];
+      let chain = sdBodyBus;
+      resonances.forEach((r) => {
+        const eq = sdAudioCtx.createBiquadFilter();
+        eq.type = 'peaking';
+        eq.frequency.value = r.freq;
+        eq.Q.value = r.Q;
+        eq.gain.value = r.gain;
+        chain.connect(eq);
+        chain = eq;
+      });
+      chain.connect(sdComp);
+
+      sdVerb = sdAudioCtx.createConvolver();
+      sdVerb.buffer = createReverbImpulse(1.6, 3.0);
+      sdWetGain = sdAudioCtx.createGain();
+      sdWetGain.gain.value = 0.26;
+      sdVerb.connect(sdWetGain);
+      sdWetGain.connect(sdComp);
+    }
+
+    function createReverbImpulse(dur, decay) {
+      const rate = sdAudioCtx.sampleRate, len = Math.floor(rate * dur);
+      const buf = sdAudioCtx.createBuffer(2, len, rate);
+      const earlyTaps = [0.011, 0.019, 0.029, 0.043, 0.061, 0.083];
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        earlyTaps.forEach((tap, idx) => {
+          const s = Math.floor((tap + ch * 0.0023) * rate);
+          if (s < len) d[s] += (idx % 2 === 0 ? 0.35 : -0.28) * Math.pow(0.82, idx);
+        });
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const n = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * 0.40;
+          lp = lp * 0.72 + n * 0.28;
+          d[i] += lp;
+        }
+      }
+      return buf;
+    }
+
+    function pluckString(freq, when = 0, opts = {}) {
+      if (!sdAudioCtx) return;
+      const prof = SHOWDOWN_PROFILES[currentShowdownCount] || SHOWDOWN_PROFILES[7];
+      const ti = sdAudioCtx.currentTime + when;
+      const vel = opts.velocity ?? 0.8;
+      const isMute = !!opts.palmMute;
+      const pickPos = opts.pickPos ?? 0.22;
+      const sr = sdAudioCtx.sampleRate;
+      const dur = opts.dur ?? (isMute ? 0.85 : (1.50 + Math.min(0.42, vel * 0.38)));
+      const len = Math.floor(sr * dur);
+      const buf = sdAudioCtx.createBuffer(2, len, sr);
+      const detunes = [1.0 - 0.00045, 1.0 + 0.00045];
+
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        const f = freq * detunes[ch];
+        const exactPeriod = sr / f;
+        const N = Math.max(2, Math.floor(exactPeriod - 0.5));
+        const frac = exactPeriod - N;
+        const alpha = (1 - frac) / (1 + frac);
+
+        const exc = new Float32Array(N);
+        let pink = 0;
+        const hardness = Math.min(0.92, (prof.pickHardness || 0.68) * (0.7 + vel * 0.32));
+        for (let i = 0; i < N; i++) {
+          const phase = i / N;
+          const pluckShape = phase < pickPos ? (phase / pickPos) : ((1 - phase) / (1 - pickPos));
+          const white = Math.random() * 2 - 1;
+          pink = pink * (1 - hardness * 0.65) + white * (hardness * 0.65);
+          exc[i] = pluckShape * 0.55 + pink * 0.65;
+        }
+        const combDelay = Math.max(1, Math.floor(N * pickPos));
+        let mean = 0;
+        for (let i = 0; i < N; i++) {
+          const prev = exc[(i - combDelay + N) % N];
+          d[i] = exc[i] - prev * 0.52;
+          mean += d[i];
+        }
+        mean /= N;
+        for (let i = 0; i < N; i++) d[i] = (d[i] - mean) * Math.min(1.15, vel);
+
+        const clickLen = Math.min(len, Math.floor(sr * 0.0032));
+        for (let i = 0; i < clickLen; i++) {
+          const env = Math.pow(1 - i / clickLen, 2.2);
+          d[i] += (Math.random() * 2 - 1) * env * 0.28 * vel * hardness;
+        }
+
+        const pitchFactor = Math.min(1, Math.max(0, (freq - 80) / 500));
+        const baseRho = isMute ? 0.982 : ((prof.damping || 0.9966) + (1 - pitchFactor) * 0.0014);
+        const rho = Math.min(0.9984, baseRho);
+        const stretch = isMute ? 0.48 : Math.max(0.14, 0.34 - vel * 0.16 - hardness * 0.06);
+
+        let apPrevX = 0, apPrevY = 0;
+        for (let i = N; i < len; i++) {
+          const x0 = d[i - N];
+          const x1 = d[i - N + 1] ?? x0;
+          const lp = (1 - stretch) * x0 + stretch * x1;
+          const y = alpha * lp + apPrevX - alpha * apPrevY;
+          apPrevX = lp; apPrevY = y;
+          d[i] = rho * y;
+        }
+
+        const fade = Math.floor(sr * 0.24);
+        for (let i = 0; i < fade; i++) {
+          const k = i / fade;
+          d[len - 1 - i] *= k * k;
+        }
+      }
+
+      const src = sdAudioCtx.createBufferSource();
+      src.buffer = buf;
+      const panner = sdAudioCtx.createStereoPanner ? sdAudioCtx.createStereoPanner() : null;
+      if (panner) panner.pan.setValueAtTime(opts.pan ?? 0, ti);
+
+      const g = sdAudioCtx.createGain();
+      g.gain.setValueAtTime(0.32 * vel, ti);
+
+      if (panner) { src.connect(panner); panner.connect(g); } else { src.connect(g); }
+      g.connect(sdDryBus); g.connect(sdBodyBus); g.connect(sdVerb);
+      src.start(ti); src.stop(ti + dur + 0.04);
+    }
+
+    // 1. 公共牌音效：永远固定为你最喜欢的那 5 声西部掌心闷音低音递进
+    function playShowdownBoardCardSound(i) {
+      initShowdownAudio();
+      const bMidi = BOARD_MUTE_NOTES[i % BOARD_MUTE_NOTES.length];
+      pluckString(midiToFreq(bMidi), 0, {
+        velocity: 0.56 + i * 0.07,
+        palmMute: i < 4,
+        pickPos: 0.26 - i * 0.02,
+        pan: -0.24 + i * 0.12
+      });
+    }
+
+    // 2. 玩家逐行揭晓音效：100% 纯物理木吉他弦 + 自动和弦音量均衡防破音
+    function playShowdownPlayerStage(stepIndex, totalPlayers) {
+      initShowdownAudio();
+      const prof = SHOWDOWN_PROFILES[totalPlayers] || SHOWDOWN_PROFILES[7];
+      const st = prof.stages[Math.min(prof.stages.length - 1, stepIndex)];
+      const progress = totalPlayers <= 1 ? 1 : stepIndex / (totalPlayers - 1);
+      // 根据当前和弦总音数做能量归一化，弦数越多单弦自动微收，保证总响度恒定饱满、绝不叠加破音
+      const totalStrings = 1 + st.notes.length;
+      const chordNorm = Math.min(1.0, 1.85 / Math.pow(totalStrings, 0.48));
+      let baseOffset = 0;
+
+      // 多人局最后一位王牌压轴：先来两声干脆的西部掌心闷音低音重拍 (Boom-chick)，再接温暖大三和弦定音
+      if (st.muteIntro) {
+        st.muteIntro.forEach((mMidi, idx) => {
+          pluckString(midiToFreq(mMidi), idx * 0.068, {
+            velocity: st.vel * 0.78,
+            palmMute: true,
+            pickPos: 0.26,
+            pan: -0.20 + idx * 0.08
+          });
+        });
+        baseOffset = st.muteIntro.length * 0.068 + 0.025;
+      }
+
+      if (st.bass) {
+        pluckString(midiToFreq(st.bass), baseOffset, {
+          velocity: st.vel * 0.85 * chordNorm,
+          pickPos: 0.25,
+          pan: -0.16
+        });
+      }
+
+      st.notes.forEach((midi, idx) => {
+        const isTop = idx === st.notes.length - 1;
+        const delay = baseOffset + (idx + 1) * (st.arpGap || 0.048);
+        const pan = ((idx % 2 === 0 ? 1 : -1) * (0.12 + idx * 0.045));
+        pluckString(midiToFreq(midi), delay, {
+          velocity: (isTop ? st.vel * 0.88 : st.vel * 0.78) * chordNorm,
+          pickPos: 0.25 - progress * 0.03,
+          pan: Math.max(-0.45, Math.min(0.45, pan))
+        });
+      });
+    }
+
+    function clearShowdownAudioTimers() {
+      showdownAudioTimers.forEach(clearTimeout);
+      showdownAudioTimers = [];
+    }
+
+    function playShowdownWinnings(winnerEnterDelayMs) {
+      clearTimeout(showdownWinningsDelayTimer);
+      cancelAnimationFrame(showdownWinningsFrame);
+      const target = Number(showdownWinnings.dataset.showdownWinnings);
+      showdownWinnings.textContent = '$0';
+
+      // 与第1名（赢家行）落稳时刻同步：赢家滑入完成后开始滚动奖金
+      showdownWinningsDelayTimer = setTimeout(() => {
+        const startedAt = performance.now();
+        const duration = 1400;
+        const update = (now) => {
+          const progress = Math.min(1, (now - startedAt) / duration);
+          const eased = 1 - ((1 - progress) ** 3);
+          const amount = Math.round(target * eased);
+          showdownWinnings.textContent = `$${amount.toLocaleString('en-US')}`;
+          if (progress < 1) showdownWinningsFrame = requestAnimationFrame(update);
+        };
+        showdownWinningsFrame = requestAnimationFrame(update);
+      }, winnerEnterDelayMs + PLAYER_ENTER_DUR);
+    }
+
+    function triggerShowdownWithCount(count = currentShowdownCount) {
+      currentShowdownCount = Math.max(2, Math.min(7, Number(count) || 7));
+      initShowdownAudio();
+      clearShowdownAudioTimers();
+
+      // 更新菜单中选中人数的高亮
+      previewMenu.querySelectorAll('[data-showdown-count]').forEach((btn) => {
+        btn.classList.toggle('is-selected', Number(btn.dataset.showdownCount) === currentShowdownCount);
+      });
+
+      const allRows = [...showdownLayout.querySelectorAll('.showdown-player')];
+      // 保留前 currentShowdownCount 位玩家（第 0 行永远是赫敏 FOUR OF A KIND 赢家，从最弱的第 count-1 行开始往上揭晓）
+      allRows.forEach((row, domIdx) => {
+        if (domIdx < currentShowdownCount) {
+          row.style.display = '';
+          const stepOrder = currentShowdownCount - 1 - domIdx; // 0 = 最弱先出, currentShowdownCount - 1 = 赢家压轴
+          const enterDelay = PLAYER_FIRST_DELAY + stepOrder * PLAYER_STEP_GAP;
+          row.style.setProperty('--player-enter-delay', `${enterDelay}ms`);
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      showdownLayout.classList.remove('is-hidden', 'is-board-entering');
+      showdownLayout.setAttribute('aria-hidden', 'false');
+      showdownLayoutButton.textContent = '隐藏拼牌';
+      setPreviewMenu(false);
+
+      void showdownLayout.offsetWidth;
+      showdownLayout.classList.add('is-board-entering');
+
+      // 调度 5 张公共牌音效（固定使用最喜欢的西部掌心闷音）
+      for (let i = 0; i < 5; i++) {
+        showdownAudioTimers.push(setTimeout(() => playShowdownBoardCardSound(i), BOARD_FIRST_DELAY + i * BOARD_STEP_GAP));
+      }
+      // 调度 N 位玩家的逐级揭晓音效（从弱到强，最后一位赢家压轴）
+      for (let step = 0; step < currentShowdownCount; step++) {
+        const delay = PLAYER_FIRST_DELAY + step * PLAYER_STEP_GAP;
+        showdownAudioTimers.push(setTimeout(() => playShowdownPlayerStage(step, currentShowdownCount), delay));
+      }
+
+      const winnerEnterDelay = PLAYER_FIRST_DELAY + (currentShowdownCount - 1) * PLAYER_STEP_GAP;
+      playShowdownWinnings(winnerEnterDelay);
+    }
+
+    showdownBoardTestButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      triggerShowdownWithCount(currentShowdownCount);
+    });
+
+    previewMenu.querySelectorAll('[data-showdown-count]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        triggerShowdownWithCount(Number(btn.dataset.showdownCount));
+      });
+    });
+
+    function setPreviewMenu(open) {
+      previewSwitch.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    toggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setPreviewMenu(!previewSwitch.classList.contains('is-open'));
+    });
+
+    previewMenu.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const option = event.target.closest('[data-preview-game]');
+      if (!option) return;
+      const blackjack = option.dataset.previewGame === 'blackjack';
+      document.body.classList.toggle('is-blackjack-preview', blackjack);
+      setRaisePanel(false);
+      previewMenu.querySelectorAll('[data-preview-game]').forEach((button) => {
+        button.classList.toggle('is-selected', button === option);
+      });
+      setPreviewMenu(false);
+    });
+
+    raiseButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setRaisePanel(!raisePanel.classList.contains('is-open'));
+    });
+
+    raiseRange.addEventListener('input', () => renderRaise(raiseRange.value));
+
+    actionHud.querySelectorAll('[data-raise-value]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const presets = {
+          min: MIN_RAISE,
+          half: POT / 2,
+          pot: POT,
+          max: MAX_RAISE,
+        };
+        renderRaise(presets[button.dataset.raiseValue]);
+      });
+    });
+
+    actionHud.querySelector('.raise-panel__confirm').addEventListener('click', () => {
+      setRaisePanel(false);
+    });
+
+    actionHud.querySelector('.raise-panel__cancel').addEventListener('click', () => setRaisePanel(false));
+
+    actionHud.querySelectorAll('[data-action]:not([data-action="raise"])').forEach((button) => {
+      button.addEventListener('click', () => setRaisePanel(false));
+    });
+
+    raisePanel.addEventListener('click', (event) => event.stopPropagation());
+    document.addEventListener('click', () => {
+      setRaisePanel(false);
+      setPreviewMenu(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        setRaisePanel(false);
+        setPreviewMenu(false);
+      }
+    });
+
+    renderTopStatus();
+    renderRaise(MIN_RAISE, { roll: false });
+  </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+/* 九莲宝灯：沿用空白画布的荷花米金、淡荷叶绿与深青绿配色。 */
+.mj-chuuren-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-chuuren-fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: min(680px, 72vw);
+  height: min(250px, 30vh);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 58%, rgba(255, 246, 174, .3), transparent 31%),
+    radial-gradient(ellipse at 50% 62%, rgba(108, 224, 195, .18), transparent 65%);
+  filter: blur(14px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.72);
+}
+.mj-chuuren-fx.is-active { opacity: 1; }
+.mj-chuuren-fx.is-active::before {
+  animation: mj-chuuren-bloom 700ms ease-out 12100ms forwards;
+}
+.mj-chuuren-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+.mj-chuuren-fx__word {
+  position: absolute;
+  z-index: 4;
+  display: block;
+  width: 1.08em;
+  color: #fffbd5;
+  opacity: 0;
+  font: clamp(104px, 15vw, 168px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4.5px #123f3d;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #fffbd5 0%, #ffd765 22%, #f5b646 46%, #d8f0c2 70%, #faffed 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(6px 8px 0 rgba(9, 38, 39, .8));
+  transform: translate(var(--word-from-x), var(--word-from-y));
+  will-change: transform, opacity;
+}
+.mj-chuuren-fx__word.is-pure { display: none; }
+.mj-chuuren-fx.is-pure .mj-chuuren-fx__word.is-normal { display: none; }
+.mj-chuuren-fx.is-pure .mj-chuuren-fx__word.is-pure { display: block; }
+.mj-chuuren-fx__word.is-nine {
+  left: 7%;
+  top: 5%;
+  --word-from-x: -80px;
+  --word-from-y: -65px;
+}
+.mj-chuuren-fx__word.is-lotus {
+  left: 7%;
+  bottom: 5%;
+  --word-from-x: -85px;
+  --word-from-y: 65px;
+}
+.mj-chuuren-fx__word.is-treasure {
+  right: 7%;
+  top: 7%;
+  --word-from-x: 85px;
+  --word-from-y: -65px;
+}
+.mj-chuuren-fx__word.is-lamp {
+  right: 8%;
+  bottom: 4%;
+  --word-from-x: 82px;
+  --word-from-y: 68px;
+}
+
+/* 纯正九莲宝灯：参考国士十三面的左右双列交错书法构图。 */
+.mj-chuuren-fx__word.is-pure-one,
+.mj-chuuren-fx__word.is-pure-two {
+  font-size: clamp(114px, 16vw, 178px);
+  --word-from-x: -90px;
+  --word-from-y: 0;
+}
+.mj-chuuren-fx__word.is-pure-one { left: 8%; top: 17%; }
+.mj-chuuren-fx__word.is-pure-two { left: 3%; top: 53%; }
+.mj-chuuren-fx__word.is-pure-nine,
+.mj-chuuren-fx__word.is-pure-lotus,
+.mj-chuuren-fx__word.is-pure-treasure,
+.mj-chuuren-fx__word.is-pure-lamp {
+  font-size: clamp(78px, 10vw, 124px);
+  --word-from-x: 90px;
+  --word-from-y: 0;
+}
+.mj-chuuren-fx__word.is-pure-nine { right: 10%; top: 4%; }
+.mj-chuuren-fx__word.is-pure-lotus { right: 3%; top: 27%; }
+.mj-chuuren-fx__word.is-pure-treasure { right: 10%; top: 50%; }
+.mj-chuuren-fx__word.is-pure-lamp { right: 3%; top: 73%; }
+
+.mj-chuuren-fx.is-active .mj-chuuren-fx__word {
+  animation: mj-chuuren-word-in 320ms cubic-bezier(.18,.76,.25,1) forwards;
+}
+.mj-chuuren-fx__word.is-nine { animation-delay: 12460ms !important; }
+.mj-chuuren-fx__word.is-lotus { animation-delay: 12640ms !important; }
+.mj-chuuren-fx__word.is-treasure { animation-delay: 12820ms !important; }
+.mj-chuuren-fx__word.is-lamp { animation-delay: 13000ms !important; }
+.mj-chuuren-fx__word.is-pure-one { animation-delay: 12460ms !important; }
+.mj-chuuren-fx__word.is-pure-two { animation-delay: 12568ms !important; }
+.mj-chuuren-fx__word.is-pure-nine { animation-delay: 12676ms !important; }
+.mj-chuuren-fx__word.is-pure-lotus { animation-delay: 12784ms !important; }
+.mj-chuuren-fx__word.is-pure-treasure { animation-delay: 12892ms !important; }
+.mj-chuuren-fx__word.is-pure-lamp { animation-delay: 13000ms !important; }
+
+@keyframes mj-chuuren-word-in {
+  from { opacity: 0; transform: translate(var(--word-from-x), var(--word-from-y)); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+@keyframes mj-chuuren-bloom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.72); }
+  to { opacity: .74; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-chuuren-fx__word {
+    font-size: clamp(62px, 20vw, 98px);
+    -webkit-text-stroke-width: 3px;
+  }
+  .mj-chuuren-fx__word.is-nine { left: 3%; top: 7%; }
+  .mj-chuuren-fx__word.is-lotus { left: 3%; bottom: 8%; }
+  .mj-chuuren-fx__word.is-treasure { right: 3%; top: 9%; }
+  .mj-chuuren-fx__word.is-lamp { right: 3%; bottom: 7%; }
+  .mj-chuuren-fx__word.is-pure-one,
+  .mj-chuuren-fx__word.is-pure-two {
+    font-size: clamp(70px, 22vw, 104px);
+  }
+  .mj-chuuren-fx__word.is-pure-one { left: 5%; top: 20%; }
+  .mj-chuuren-fx__word.is-pure-two { left: 1%; top: 56%; }
+  .mj-chuuren-fx__word.is-pure-nine,
+  .mj-chuuren-fx__word.is-pure-lotus,
+  .mj-chuuren-fx__word.is-pure-treasure,
+  .mj-chuuren-fx__word.is-pure-lamp {
+    font-size: clamp(48px, 15vw, 76px);
+  }
+  .mj-chuuren-fx__word.is-pure-nine { right: 6%; top: 7%; }
+  .mj-chuuren-fx__word.is-pure-lotus { right: 1%; top: 29%; }
+  .mj-chuuren-fx__word.is-pure-treasure { right: 6%; top: 51%; }
+  .mj-chuuren-fx__word.is-pure-lamp { right: 1%; top: 73%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-chuuren-fx__word,
+  .mj-chuuren-fx.is-active::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

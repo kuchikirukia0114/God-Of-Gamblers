@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>麻将结算面板设计</title>
+  <style>
+    @font-face {
+      font-family: "ZiHunXingShi";
+      src: url("../../素材/字体/字魂醒狮体.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "AaShenYeShiTang";
+      src: url("../../素材/麻将相关素材/字体/AaShenYeShiTang-2.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "PangMenZhengDao";
+      src: url("../../素材/字体/PangMenZhengDaoCuShuTi/PangMenZhengDaoCuShuTi-2.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "ZaoZiDianHei";
+      src: url("../../素材/麻将相关素材/字体/ZaoZiGongFangDianHeiTeXiTi-1.otf") format("opentype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "ShanHaiXiaoYeQu";
+      src: url("../../素材/麻将相关素材/字体/ShanHaiXiaoYeQu-XiTi/ShanHaiXiaoYeQu-XiTi-2.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "YouJiYeTaiKaiShu";
+      src: url("../../素材/麻将相关素材/字体/YouJiYeTaiKaiShuTi-2.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      background: #24577d;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #24577d;
+      /*
+        演出总节拍：底版彩带先单独翻出来（720ms），落定后再空一小拍（约 230ms），
+        之后所有元素的排期都以这个值为起点顺延。
+        只改这一个值就能调整“底版铺好 → 内容登场”之间的留白。
+      */
+      --intro-delay: 950ms;
+    }
+
+    .settlement-ribbon {
+      position: absolute;
+      left: -26vw;
+      top: -2.8vh;
+      width: 152vw;
+      height: 107.6vh;
+      transform: rotate(-10deg);
+      /* 盒子加高后，用原来的旋转中心继续旋转，画面位置保持不变 */
+      transform-origin: 50% 47.2%;
+      /*
+        给内部的彩带一个真正的视锥，入场才能是「透视」而不是「横向拉伸」。
+        · perspective 用 vw：视距跟着画面宽度走，大屏小屏的纵深强度一致。
+        · perspective-origin 落在 17.1% / 45.7%，和下面 .ribbon-sweep 的转轴是同一个点：
+          x = 26/152 ≈ 17.1%，正是屏幕左边缘在这个 152vw 盒子里的位置；
+          y = 45.7% 是彩带在该处的腰线：外轮廓上下边此时为 27.2% / 64.3%，
+          浅蓝主体为 36.6% / 54.8%，两者中点都落在 45.7% 附近，取哪层都对得上。
+          观察点与转轴重合时，这个点是整段动画里画面上唯一不动的点，
+          于是带子的左端牢牢钉在屏幕左边缘，长度全部往右侧的纵深里延展。
+        · 视锥建立在 .settlement-ribbon 的局部坐标系里（已含 -10deg 倾斜），
+          所以带子是绕「自己的轴」翻出来的，不是绕屏幕的竖直轴，方向和画面本身的透视一致。
+        rotateY / translateZ 归零时 perspective 不产生任何形变，静止画面与之前逐像素一致。
+      */
+      perspective: 132vw;
+      perspective-origin: 17.1% 45.7%;
+    }
+
+    /*
+      彩带的动画层：外层只管定位、整体倾斜和滿貫落地时的震动，
+      入场的 3D 翻转全部交给这一层，两边互不干扰。
+      转轴与上面的观察点取同一位置：x 落在屏幕左边缘，y 落在带子在该处的腰线高度，
+      这根竖轴正好穿过「画面左端的带子中线」，绕它翻转时左端不动、右端在空间里划过去。
+
+      这里刻意不写 will-change：它会把这一层常驻成 3D 合成层，
+      而 3D 层是当作纹理贴回屏幕的，边缘要做双线性重采样、四周还会补一圈透明边，
+      深色带子的外侧就会浮出一道极淡的羽化。动画只有 720ms，不值得为它付出这个代价。
+    */
+    .ribbon-sweep {
+      position: absolute;
+      inset: 0;
+      transform-origin: 17.1% 45.7%;
+    }
+
+    /*
+      彩带本体：四层色块合成成「一整块带子」后统一投影。
+      · 投影不能挂在单个 .ribbon-piece 上——它们都带 clip-path，而 clip-path 在 filter 之后生效，
+        drop-shadow 糊出来的那圈会被自己的裁剪路径切掉，等于没有阴影。
+      · 也不挂在 .ribbon-sweep 上：那一层的 transform / opacity 逐帧在变，
+        滤镜会跟着逐帧重算这张接近全屏的模糊。单独隔出这一层后滤镜子树全程静止，
+        浏览器缓存一次位图就够，3D 变换交给父层承担。
+    */
+    .ribbon-body {
+      position: absolute;
+      inset: 0;
+      filter: drop-shadow(0 22px 36px rgba(0, 0, 0, .22));
+    }
+
+    .ribbon-piece {
+      position: absolute;
+      inset: 0;
+    }
+
+    /*
+      一个完整彩带的外轮廓。所有分层都限制在同一个轮廓里，所以暗蓝、铜线、浅蓝会像一个整体。
+      所有百分比都保持在 0%~100% 之间：超出盒子的部分不会被绘制，会直接被切成水平断口。
+    */
+    .ribbon-piece.outer-shape {
+      background: #0a1728;
+      clip-path: polygon(0 32.77%, 100% 0%, 100% 100%, 0 56.87%);
+    }
+
+    /*
+      下边整体绕“屏幕左边缘”所在的位置旋转：
+      盒子左端在屏幕外（left:-26vw / width:152vw），所以支点取 x = 26/152 ≈ 17.1%。
+      右端往下压、盒子最左端相应上抬，屏幕左侧看到的宽度保持不变，只有右侧变宽。
+      铜线与暗蓝跟着下边一起平移，厚度不变。
+    */
+    .ribbon-piece.main-blue {
+      background: #4377a5;
+      clip-path: polygon(0 34.85%, 100% 14.59%, 100% 85.37%, 0 54.80%);
+    }
+
+    .ribbon-piece.copper-line {
+      background: linear-gradient(90deg, #8f482a 0%, #c66b39 42%, #f0a263 100%);
+      pointer-events: none;
+    }
+
+    .ribbon-piece.copper-line.top {
+      clip-path: polygon(0 34.3%, 100% 12.77%, 100% 14.59%, 0 34.85%);
+    }
+
+    .ribbon-piece.copper-line.bottom {
+      clip-path: polygon(0 54.80%, 100% 85.37%, 100% 87.20%, 0 55.35%);
+    }
+
+    /* 外层扛位移动画，内层扛 drop-shadow，避免逐帧重算大图滤镜 */
+    .character-wrap {
+      position: absolute;
+      left: 2.5vw;
+      bottom: -6vh;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .character {
+      display: block;
+      height: 92vh;
+      max-height: 860px;
+      filter:
+        drop-shadow(0 20px 22px rgba(0, 0, 0, .38))
+        drop-shadow(0 0 18px rgba(255, 214, 156, .12));
+    }
+
+    .mahjong-hand {
+      position: absolute;
+      left: 40vw;
+      top: 15vh;
+      z-index: 3;
+      display: flex;
+      align-items: flex-start;
+      gap: 2px;
+      transform: rotate(-3deg);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+
+    .mahjong-hand__group {
+      display: flex;
+      gap: 1px;
+    }
+
+    .mahjong-hand__key {
+      margin-left: 18px;
+      transform: translateY(3px);
+    }
+
+    .mahjong-hand img {
+      width: 42px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .36));
+    }
+
+    .bonus-tiles {
+      position: absolute;
+      left: 48vw;
+      top: 27vh;
+      z-index: 3;
+      display: flex;
+      align-items: flex-start;
+      gap: 58px;
+      transform: rotate(-3deg) scale(.92);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+
+    .bonus-row {
+      display: flex;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .bonus-label {
+      margin-right: 8px;
+      color: #f3bf64;
+      font-family: KaiTi, STKaiti, "楷体", "Microsoft YaHei", serif;
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+      text-shadow:
+        -1.5px 1px 0 rgba(0, 0, 0, .72);
+      white-space: nowrap;
+    }
+
+    .bonus-tile {
+      width: 38px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .32));
+    }
+
+    /*
+      役种列表：以 5番 为中心做弧形包围，左右各 5 条，共 10 条。
+      每行直接给 --x / --y：--y 是等距的竖直档位，--x 按椭圆 x = rx·√(1-(y/ry)²) 取值，
+      于是中间最靠外、上下自然收拢，行距不会像极坐标那样忽大忽小。
+      名称宽度固定（按最长役名预留），所以下划线在所有役种上长度一致。
+      条目达到 12 条时给 .yaku-list 加 .is-dense，自动缩小字号。
+    */
+    .yaku-list {
+      position: absolute;
+      left: 67.6vw;
+      top: 50.5vh;
+      z-index: 3;
+      width: 0;
+      height: 0;
+      transform: rotate(-3deg);
+      transform-origin: center;
+      pointer-events: none;
+    }
+
+    .yaku-row {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transform:
+        translate(var(--x), var(--y))
+        translate(-50%, -50%);
+    }
+
+    /* 名称固定宽度：下划线因此在所有役种上长度一致 */
+    .yaku-name {
+      position: relative;
+      z-index: 1;
+      width: 186px;
+      color: #f3efe4;
+      font-family: "ShanHaiXiaoYeQu", "ZaoZiDianHei", "Microsoft YaHei", sans-serif;
+      font-size: 21px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: .04em;
+      /* 文字在固定宽度的下划线区域内居中 */
+      text-align: center;
+      white-space: nowrap;
+      /* 役种名保持纯净单色，不做叠层描边 */
+      text-shadow: none;
+    }
+
+    /* 12 条时整体缩小，避免上下互相挤压 */
+    .yaku-list.is-dense .yaku-name { font-size: 18px; width: 168px; }
+    .yaku-list.is-dense .yaku-han { width: 29px; height: 29px; font-size: 13px; }
+
+    /* 两端收细的下划线：中间厚、左右尖，像一笔扫出的墨线 */
+    .yaku-name::after {
+      content: "";
+      position: absolute;
+      left: -16px;
+      right: -16px;
+      bottom: -7px;
+      height: 5px;
+      background: linear-gradient(90deg, rgba(6, 11, 21, 0) 0%, rgba(6, 11, 21, .62) 18%, rgba(6, 11, 21, .78) 50%, rgba(6, 11, 21, .62) 82%, rgba(6, 11, 21, 0) 100%);
+      clip-path: polygon(
+        0% 50%, 8% 26%, 22% 12%, 40% 4%, 58% 4%, 76% 12%,
+        90% 26%, 100% 50%, 90% 74%, 76% 88%, 58% 96%, 40% 96%,
+        22% 88%, 8% 74%
+      );
+      pointer-events: none;
+    }
+
+    /* 番数：黑色墨点上压金字 */
+    .yaku-han {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      flex: none;
+      color: #f5b83f;
+      font-family: "AaShenYeShiTang", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow: 1.5px 1.5px 0 #17131d;
+    }
+
+    /* 左列的番数放在名称右侧、靠近中心；右列反过来 */
+    .is-right .yaku-row { flex-direction: row-reverse; }
+
+    .yaku-han::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 34%, #253247 0%, #101a2c 58%, #070d18 100%);
+      clip-path: polygon(
+        50% 0%, 66% 5%, 78% 3%, 88% 13%, 95% 24%, 100% 38%,
+        97% 52%, 100% 66%, 90% 78%, 80% 90%, 66% 96%, 50% 100%,
+        35% 97%, 21% 92%, 10% 82%, 3% 68%, 0% 52%, 4% 36%,
+        2% 22%, 12% 11%, 25% 4%, 38% 2%
+      );
+      box-shadow: 0 2px 3px rgba(4, 8, 16, .5);
+    }
+
+    /* 外层定位 + 砸落，内层保留原有的倾斜与缩放 */
+    .han-score-wrap {
+      position: absolute;
+      left: 64.8vw;
+      top: 46.5vh;
+      z-index: 3;
+      /* 砸落起点：从左下方兜上来 */
+      --hit-x: -40px;
+      --hit-y: 46px;
+      --hit-scale: 2.2;
+      pointer-events: none;
+    }
+
+    .han-score {
+      position: relative;
+      width: 104px;
+      height: 88px;
+      transform: rotate(-3deg) scale(.92);
+      transform-origin: center;
+      font-family: "AaShenYeShiTang", "Microsoft YaHei", sans-serif;
+      font-weight: 400;
+      filter: drop-shadow(0 4px 4px rgba(5, 9, 18, .5));
+    }
+
+    .han-score__fu {
+      position: absolute;
+      left: 0;
+      bottom: 13px;
+      color: #f4f0e6;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: .02em;
+      text-shadow: 2px 2px 0 rgba(18, 21, 31, .8);
+      white-space: nowrap;
+    }
+
+    .han-score__han {
+      position: absolute;
+      left: 30px;
+      top: 0;
+      color: #f5b83f;
+      font-size: 50px;
+      line-height: .9;
+      text-shadow: 3px 3px 0 #17131d;
+    }
+
+    .han-score__suffix {
+      position: absolute;
+      left: 48px;
+      top: 36px;
+      color: #f5b83f;
+      font-size: 45px;
+      line-height: 1;
+      text-shadow: 2px 2px 0 #17131d;
+    }
+
+    /*
+      「自摸」外层包装：transform 动画放外层，drop-shadow 描边留在内层，
+      这样内层能被栅格化成位图缓存，砸落缩放时不必逐帧重算多层滤镜。
+    */
+    .win-label-wrap {
+      align-self: center;
+      margin-left: 36px;
+      position: relative;
+      display: inline-block;
+      /* 砸落起点：从右上方斜冲进来，力道适中，不抢「滿貫」那一击的风头 */
+      --hit-x: 74px;
+      --hit-y: -38px;
+      --hit-scale: 2.3;
+      --hit-rotate: -8deg;
+    }
+
+    .win-label {
+      display: inline-block;
+      font-family: "YouJiYeTaiKaiShu", "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1.32;
+      padding: .12em .08em .18em;
+      letter-spacing: .04em;
+      color: transparent;
+      background: linear-gradient(180deg, #cc1630 0%, #e03835 26%, #f18b42 62%, #fff0bd 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      /* 包边用 drop-shadow 叠出来，不再额外套盒子，避免字形被裁切；楷书笔画细，只取四向 1px */
+      filter:
+        drop-shadow(1px 0 0 #7a1c12)
+        drop-shadow(-1px 0 0 #7a1c12)
+        drop-shadow(0 1px 0 #7a1c12)
+        drop-shadow(0 -1px 0 #7a1c12)
+        drop-shadow(0 3px 3px rgba(4, 10, 20, .45));
+      transform: translateY(6px);
+    }
+
+    /*
+      点数称号（滿貫 / 跳滿 / 倍滿 / 三倍滿 / 役滿…）。
+      放在立绘与役种弧形区之间的彩带下缘，字体与 .win-label 同款（YouJiYeTaiKaiShu），
+      只是尺寸更大、渐变更长：顶部深红压住、中段橙红过渡、底部收到暖金，
+      与整条彩带一样带 -3deg 的倾斜，保证和牌面、役种列表同一轴线。
+      换称号时只改文字即可，两字/三字都能自适应宽度。
+    */
+    /* 外层只管定位与砸落 transform，内层扛渐变与描边滤镜 */
+    .rank-label-wrap {
+      position: absolute;
+      left: 33vw;
+      bottom: 13vh;
+      z-index: 4;
+      /* 砸落起点：正上方偏右俯冲，最重的一击所以放大倍数最高 */
+      --hit-x: 30px;
+      --hit-y: -70px;
+      --hit-scale: 2.6;
+      pointer-events: none;
+    }
+
+    .rank-label {
+      display: inline-block;
+      font-family: "YouJiYeTaiKaiShu", "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: clamp(72px, 13.2vh, 132px);
+      /* 悠季叶态楷书只有单一字重，用 400 取字体原始笔画，避免浏览器合成假粗 */
+      font-weight: 400;
+      line-height: 1.24;
+      /* 上下各留一点内边距，避免笔锋被 background-clip 的行盒裁掉 */
+      padding: .10em .06em .16em;
+      letter-spacing: .06em;
+      white-space: nowrap;
+      color: transparent;
+      background: linear-gradient(180deg,
+        #8d0b17 0%,
+        #b81520 18%,
+        #d0311b 40%,
+        #e5791a 62%,
+        #f9c62c 82%,
+        #ffe95f 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      /* 描边同样用 drop-shadow 叠出来：收窄到 1.3px，让字形本身的笔画露出来 */
+      filter:
+        drop-shadow(1.3px 0 0 #61140c)
+        drop-shadow(-1.3px 0 0 #61140c)
+        drop-shadow(0 1.3px 0 #61140c)
+        drop-shadow(0 -1.3px 0 #61140c)
+        drop-shadow(0 8px 10px rgba(4, 10, 20, .5));
+      /* 称号摆正，不跟彩带一起倾斜 */
+    }
+
+    /*
+      结算点数：位于称号右上方，与称号一起构成「称号 + 点数」的对角关系。
+      字体与「5番」同款（AaShenYeShiTang），纯白单色，不做渐变、不做叠层描边，
+      只保留一层柔和投影把字和背景彩带拉开（不需要可直接删掉 text-shadow）。
+      数字与「點」分成两个 span，方便单独控制字号。
+    */
+    .score-total {
+      position: absolute;
+      left: 66vw;
+      bottom: 18.2vh;
+      z-index: 4;
+      display: flex;
+      align-items: baseline;
+      gap: .06em;
+      color: #f4f4f4;
+      font-family: "AaShenYeShiTang", "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow: 0 4px 10px rgba(4, 10, 20, .55);
+      /*
+        对齐底部铜线：铜线在未旋转的彩带盒里从 54.80% 降到 85.37%（约 +6deg），
+        彩带整体又 rotate(-10deg)，两者相抵后屏幕上的实际倾角约 -4deg。
+      */
+      transform: rotate(-4deg);
+      transform-origin: left bottom;
+      pointer-events: none;
+    }
+
+    .score-total__value {
+      font-size: clamp(56px, 10.5vh, 109px);
+      letter-spacing: .01em;
+    }
+
+    /* 「點」比数字小一圈，底部对齐 */
+    .score-total__unit {
+      font-size: clamp(34px, 6.5vh, 67px);
+      letter-spacing: 0;
+    }
+
+    /*
+      确定按钮：右下角，压在彩带下缘的深色区上。
+      底色取饱和度更高的靛蓝，文字用卡其黄（与番数金色同系但更柔），
+      整体仍是中低对比度，不跟「滿貫 / 6000點」抢视线。
+      字体与「5番」同款 AaShenYeShiTang；内边距收紧，让字尽量占满按钮框。
+    */
+    .confirm-button {
+      position: absolute;
+      right: 3.2vw;
+      bottom: 4.5vh;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      /* 上下留窄边，左右拉开，整体做成横向的长条；上下各多/少 1px 把字压低一点 */
+      padding: 6px 30px 5px;
+      border: 1px solid rgba(104, 134, 182, .34);
+      border-radius: 5px;
+      background: linear-gradient(180deg, #2b477f 0%, #223a6d 52%, #1b2f59 100%);
+      color: #c2aa6c;
+      font-family: "AaShenYeShiTang", "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1;
+      /* 字距归零：letter-spacing 会在末字后多留一份空隙，导致 flex 居中时整体偏左 */
+      letter-spacing: 0;
+      white-space: nowrap;
+      /* 用灰度抗锯齿渲染，笔画不会被次像素渲染加厚，视觉上更细 */
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      box-shadow:
+        inset 0 1px 0 rgba(150, 178, 224, .13),
+        0 2px 6px rgba(3, 7, 15, .38);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .confirm-button:active {
+      transform: translateY(1px);
+      background: linear-gradient(180deg, #243d6d 0%, #1d325e 52%, #17294c 100%);
+    }
+
+    /* ======================================================================
+       结算演出
+       --------------------------------------------------------------------
+       统一入口：给 .stage 加 .is-playing 后，各元素按 animation-delay 排期。
+       两种基本手法：
+         · slide-in  —— 德州摊牌那套：远处冲进来，78% 处过冲一点再回正。
+         · strike-in —— 国士无双那套：放大数倍砸下来，横压→纵压→回正。
+       所有需要缩放的文字都套了 -wrap 外层：transform 在外、filter 在内，
+       内层可被栅格化缓存，不必逐帧重算多层 drop-shadow。
+       ====================================================================== */
+
+    /* 演出期间全部先藏起来，避免加载完先闪一下完整画面 */
+    .stage.is-playing .character-wrap,
+    .stage.is-playing .mahjong-hand__group img,
+    .stage.is-playing .mahjong-hand__key,
+    .stage.is-playing .win-label-wrap,
+    .stage.is-playing .bonus-row,
+    .stage.is-playing .yaku-row,
+    .stage.is-playing .han-score-wrap,
+    .stage.is-playing .score-total,
+    .stage.is-playing .rank-label-wrap {
+      opacity: 0;
+    }
+
+    /*
+      ⓪ 底版彩带：绕画面左边缘那根竖轴，从纵深里扫到观众面前。这是整场演出的第一拍。
+
+      为什么用 rotateY 而不是 scaleX：
+      scaleX 只是把像素横向拉长，带子的高度、间距、边线粗细全程不变，看着就是一张图被抻开。
+      rotateY 是把带子当成空间里的一块板绕竖轴翻转，由 perspective 真实投影：
+        · 起始 84°——板面几乎侧对观众，右端被推到约 125vw 开外的纵深里，
+          经 d/(d−z) 的除法收缩成贴着左边缘的一道窄片；
+        · 翻转过程中右端一路朝观众扫过来，离得越近投影越大，
+          于是「越靠右越宽、越靠右走得越快」是渲染器算出来的，
+          和这张图本来「左窄右宽」的透视方向天然吻合，不是靠拉伸伪造的；
+        · 转轴与观察点重合，所以左端在整段动画里牢牢钉在屏幕左边缘，高度也不缩，
+          画面左侧始终是满的，只有右侧在长出来。
+
+      节奏：单程扫到位，不做惯性回摆——直接停在 0°。
+      曲线 cubic-bezier(.17,.72,.22,1) 起步就带速度、尾段迅速泄力，
+      最后十几度本身就慢得几乎察觉不到角度变化，收得干净，没有多余的一抖。
+
+      填充模式用 backwards 而不是 both：
+      末帧是 rotateY(0deg)，即恒等变换，和「元素本身没有 transform」完全等价，
+      所以不需要 forwards 去保持它。只保留 backwards（动画开始前套用 0% 关键帧，
+      否则入场前会先闪一下完整彩带）；动画一结束元素就回落到自身样式、
+      3D 合成层当场销毁，静态画面退回普通 2D 渲染，边缘不会留下重采样的淡影。
+    */
+    .stage.is-playing .ribbon-sweep {
+      animation: settle-ribbon-unfurl 720ms cubic-bezier(.17, .72, .22, 1) backwards;
+    }
+
+    @keyframes settle-ribbon-unfurl {
+      0% { opacity: 0; transform: rotateY(84deg); }
+      16% { opacity: 1; }
+      100% { opacity: 1; transform: rotateY(0deg); }
+    }
+
+    /* ① 立绘从屏幕外左侧滑入（彩带铺好并留白之后才开始） */
+    .stage.is-playing .character-wrap {
+      animation: settle-portrait-in 520ms cubic-bezier(.16, .76, .24, 1) var(--intro-delay) both;
+    }
+
+    @keyframes settle-portrait-in {
+      0% { opacity: 0; transform: translateX(-46vw); }
+      78% { opacity: 1; transform: translateX(14px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ② 手牌依次从空中掉落 400ms 起，每张 52ms */
+    .stage.is-playing .mahjong-hand__group img {
+      animation: settle-tile-drop 250ms cubic-bezier(.34, .82, .36, 1) both;
+      animation-delay: calc(var(--intro-delay) + 400ms + var(--tile-index, 0) * 52ms);
+    }
+
+    /* 和牌张单独滞后一拍落下，并且落得更重 */
+    .stage.is-playing .mahjong-hand__key {
+      animation: settle-key-tile-drop 320ms cubic-bezier(.3, .84, .34, 1) both;
+      animation-delay: calc(var(--intro-delay) + 1230ms);
+    }
+
+    @keyframes settle-tile-drop {
+      0% { opacity: 0; transform: translateY(-54px); }
+      70% { opacity: 1; transform: translateY(4px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes settle-key-tile-drop {
+      0% { opacity: 0; transform: translateY(-86px) scale(1.16); }
+      64% { opacity: 1; transform: translateY(6px) scale(1.04); }
+      82% { transform: translateY(-3px) scale(.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ③ 宝牌 / 里宝牌从右侧推入 */
+    .stage.is-playing .bonus-row {
+      animation: settle-slide-from-right 340ms cubic-bezier(.16, .76, .24, 1) both;
+    }
+
+    .stage.is-playing .bonus-row:nth-child(1) { animation-delay: calc(var(--intro-delay) + 1560ms); }
+    .stage.is-playing .bonus-row:nth-child(2) { animation-delay: calc(var(--intro-delay) + 1700ms); }
+
+    @keyframes settle-slide-from-right {
+      0% { opacity: 0; transform: translateX(78px); }
+      78% { opacity: 1; transform: translateX(-8px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ④ 「自摸」砸上去：力道适中，不加冲击波、不带屏震 */
+    .stage.is-playing .win-label-wrap {
+      animation: settle-strike-impact 470ms cubic-bezier(.14, .74, .2, 1) both;
+      animation-delay: calc(var(--intro-delay) + 2000ms);
+    }
+
+    /* ⑤ 役种自左向右依次滑入，番数墨点滞后弹出 */
+    .stage.is-playing .yaku-row {
+      animation: settle-yaku-in 300ms cubic-bezier(.16, .76, .24, 1) both;
+      animation-delay: calc(var(--intro-delay) + var(--row-delay, 0ms));
+    }
+
+    .stage.is-playing .yaku-row .yaku-han {
+      animation: settle-han-pop 260ms cubic-bezier(.2, .8, .3, 1.2) both;
+      animation-delay: calc(var(--intro-delay) + var(--row-delay, 0ms) + 90ms);
+    }
+
+    /*
+      十条役种统一自左向右逐条滑入：先走完左列 5 条，再接右列 5 条，
+      每条间隔 90ms，视线一路从左扫到右，不来回跳。
+    */
+    .stage.is-playing .yaku-row:nth-child(1) { --row-delay: 2420ms; }
+    .stage.is-playing .yaku-row:nth-child(2) { --row-delay: 2510ms; }
+    .stage.is-playing .yaku-row:nth-child(3) { --row-delay: 2600ms; }
+    .stage.is-playing .yaku-row:nth-child(4) { --row-delay: 2690ms; }
+    .stage.is-playing .yaku-row:nth-child(5) { --row-delay: 2780ms; }
+    .stage.is-playing .yaku-row:nth-child(6) { --row-delay: 2870ms; }
+    .stage.is-playing .yaku-row:nth-child(7) { --row-delay: 2960ms; }
+    .stage.is-playing .yaku-row:nth-child(8) { --row-delay: 3050ms; }
+    .stage.is-playing .yaku-row:nth-child(9) { --row-delay: 3140ms; }
+    .stage.is-playing .yaku-row:nth-child(10) { --row-delay: 3230ms; }
+
+    /*
+      役种行自身就靠 translate(var(--x), var(--y)) 定位，
+      所以入场只能在这个位移基础上再叠一段偏移，不能直接写 translateX。
+      统一从左侧进入，左右两列方向一致。
+    */
+    @keyframes settle-yaku-in {
+      0% {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(-80px);
+      }
+      78% {
+        opacity: 1;
+        transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(var(--x), var(--y)) translate(-50%, -50%) translateX(0);
+      }
+    }
+
+    @keyframes settle-han-pop {
+      0% { opacity: 0; transform: scale(.3); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ⑥ 「30符5番」砸上去 */
+    .stage.is-playing .han-score-wrap {
+      animation: settle-strike 400ms cubic-bezier(.14, .72, .2, 1) both;
+      animation-delay: calc(var(--intro-delay) + 3400ms);
+    }
+
+    /* ⑦ 点数：先淡入就位，数字由 JS 滚动 */
+    .stage.is-playing .score-total {
+      animation: settle-score-in 300ms ease-out both;
+      animation-delay: calc(var(--intro-delay) + 3840ms);
+    }
+
+    @keyframes settle-score-in {
+      0% { opacity: 0; transform: rotate(-4deg) translateY(16px); }
+      100% { opacity: 1; transform: rotate(-4deg) translateY(0); }
+    }
+
+    /* 数字滚完时「點」弹一下收尾 */
+    .score-total__unit.is-bumped {
+      animation: settle-unit-bump 260ms cubic-bezier(.2, .8, .3, 1.3);
+    }
+
+    @keyframes settle-unit-bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    /* ⑧ 「滿貫」最后砸下，最重的一击 */
+    .stage.is-playing .rank-label-wrap {
+      animation: settle-strike-heavy 460ms cubic-bezier(.14, .72, .2, 1) both;
+      animation-delay: calc(var(--intro-delay) + 5340ms);
+    }
+
+    /* 通用砸落：横压 → 纵压 → 回正 */
+    @keyframes settle-strike {
+      0% {
+        opacity: 0;
+        transform: translate(var(--hit-x, 0), var(--hit-y, 0)) scale(var(--hit-scale, 2.1));
+      }
+      48% { opacity: 1; transform: translate(0, 0) scale(.9, 1.08); }
+      70% { transform: translate(0, 0) scale(1.06, .96); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+
+    /* 加重版：多一次回弹，尾巴更长 */
+    @keyframes settle-strike-heavy {
+      0% {
+        opacity: 0;
+        transform: translate(var(--hit-x, 0), var(--hit-y, 0)) scale(var(--hit-scale, 2.6));
+      }
+      42% { opacity: 1; transform: translate(0, 0) scale(.86, 1.12); }
+      62% { transform: translate(0, 0) scale(1.09, .93); }
+      80% { transform: translate(0, 0) scale(.97, 1.03); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+
+    /*
+      冲击版：介于普通与加重之间，但砸落段更快。
+      前 42% 完成下落（比普通版的 48% 稍急），落地压扁幅度适中（.87, 1.1），
+      随后三次递减回弹，尾巴比普通版长一点，收得干净。
+    */
+    @keyframes settle-strike-impact {
+      0% {
+        opacity: 0;
+        transform: translate(var(--hit-x, 0), var(--hit-y, 0)) scale(var(--hit-scale, 2.1)) rotate(var(--hit-rotate, 0deg));
+      }
+      42% { opacity: 1; transform: translate(0, 0) scale(.87, 1.1) rotate(0deg); }
+      62% { transform: translate(0, 0) scale(1.07, .95) rotate(0deg); }
+      80% { transform: translate(0, 0) scale(.97, 1.03) rotate(0deg); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+    }
+
+    /* 滿貫落地瞬间的冲击光圈 */
+    .rank-label-wrap::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 220px;
+      height: 220px;
+      margin: -110px 0 0 -110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 214, 110, .5) 0%, rgba(255, 150, 40, .22) 42%, rgba(255, 120, 20, 0) 72%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .stage.is-playing .rank-label-wrap::after {
+      animation: settle-shock-ring 520ms ease-out both;
+      animation-delay: calc(var(--intro-delay) + 5520ms);
+    }
+
+    @keyframes settle-shock-ring {
+      0% { opacity: .9; transform: scale(.2); }
+      100% { opacity: 0; transform: scale(2.1); }
+    }
+
+    /* 滿貫落地时立绘与彩带轻微一震（不动文字，避免整屏重绘） */
+    .stage.is-playing .character-wrap {
+      animation:
+        settle-portrait-in 520ms cubic-bezier(.16, .76, .24, 1) var(--intro-delay) both,
+        settle-shake 300ms ease-out calc(var(--intro-delay) + 5520ms) both;
+    }
+
+    .stage.is-playing .settlement-ribbon {
+      animation: settle-shake 300ms ease-out calc(var(--intro-delay) + 5520ms) both;
+    }
+
+    @keyframes settle-shake {
+      0% { translate: 0 0; }
+      18% { translate: -3px 2px; }
+      38% { translate: 3px -2px; }
+      58% { translate: -2px 1px; }
+      78% { translate: 2px -1px; }
+      100% { translate: 0 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage { --intro-delay: 0ms; }
+
+      .stage.is-playing .ribbon-sweep,
+      .stage.is-playing .character-wrap,
+      .stage.is-playing .mahjong-hand__group img,
+      .stage.is-playing .mahjong-hand__key,
+      .stage.is-playing .win-label-wrap,
+      .stage.is-playing .bonus-row,
+      .stage.is-playing .yaku-row,
+      .stage.is-playing .yaku-row .yaku-han,
+      .stage.is-playing .han-score-wrap,
+      .stage.is-playing .score-total,
+      .stage.is-playing .rank-label-wrap,
+      .stage.is-playing .rank-label-wrap::after,
+      .stage.is-playing .settlement-ribbon {
+        animation-duration: 1ms;
+        animation-delay: 0ms;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" aria-label="麻将结算面板设计预览">
+    <section class="settlement-ribbon" aria-label="麻将结算彩带">
+      <div class="ribbon-sweep">
+        <div class="ribbon-body">
+          <div class="ribbon-piece outer-shape"></div>
+          <div class="ribbon-piece main-blue"></div>
+          <div class="ribbon-piece copper-line top"></div>
+          <div class="ribbon-piece copper-line bottom"></div>
+        </div>
+      </div>
+    </section>
+    <div class="mahjong-hand" aria-label="和牌牌面">
+      <div class="mahjong-hand__group">
+        <img style="--tile-index: 0" src="../assets/mahjong/tiles/hud/6p.png" alt="六筒">
+        <img style="--tile-index: 1" src="../assets/mahjong/tiles/hud/7p.png" alt="七筒">
+        <img style="--tile-index: 2" src="../assets/mahjong/tiles/hud/8p.png" alt="八筒">
+        <img style="--tile-index: 3" src="../assets/mahjong/tiles/hud/2s.png" alt="二索">
+        <img style="--tile-index: 4" src="../assets/mahjong/tiles/hud/3s.png" alt="三索">
+        <img style="--tile-index: 5" src="../assets/mahjong/tiles/hud/4s.png" alt="四索">
+        <img style="--tile-index: 6" src="../assets/mahjong/tiles/hud/5s.png" alt="五索">
+        <img style="--tile-index: 7" src="../assets/mahjong/tiles/hud/6s.png" alt="六索">
+        <img style="--tile-index: 8" src="../assets/mahjong/tiles/hud/7s.png" alt="七索">
+        <img style="--tile-index: 9" src="../assets/mahjong/tiles/hud/4z.png" alt="北">
+        <img style="--tile-index: 10" src="../assets/mahjong/tiles/hud/4z.png" alt="北">
+        <img style="--tile-index: 11" src="../assets/mahjong/tiles/hud/7z.png" alt="中">
+        <img style="--tile-index: 12" src="../assets/mahjong/tiles/hud/7z.png" alt="中">
+      </div>
+      <img class="mahjong-hand__key" src="../assets/mahjong/tiles/hud/7z.png" alt="关键牌中">
+      <span class="win-label-wrap"><span class="win-label" data-text="自摸">自摸</span></span>
+    </div>
+    <div class="bonus-tiles" aria-label="宝牌与里宝牌">
+      <div class="bonus-row">
+        <span class="bonus-label">宝牌</span>
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/6p.png" alt="宝牌指示牌六筒">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+      </div>
+      <div class="bonus-row">
+        <span class="bonus-label">里宝牌</span>
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+        <img class="bonus-tile" src="../assets/mahjong/tiles/hud/back.png" alt="未翻开">
+      </div>
+    </div>
+    <div class="han-score-wrap">
+      <div class="han-score" aria-label="30符5番">
+        <span class="han-score__fu">30符</span>
+        <span class="han-score__han">5</span>
+        <span class="han-score__suffix">番</span>
+      </div>
+    </div>
+    <div class="yaku-list" aria-label="役种列表">
+      <!-- 左侧：竖直严格等距 46px，水平按弧形收拢 -->
+      <div class="yaku-row is-left" style="--x: -196px; --y: -92px;">
+        <span class="yaku-name">立直</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-left" style="--x: -248px; --y: -46px;">
+        <span class="yaku-name">一发</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-left" style="--x: -270px; --y: 0px;">
+        <span class="yaku-name">门前清自摸和</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-left" style="--x: -248px; --y: 46px;">
+        <span class="yaku-name">平和</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-left" style="--x: -196px; --y: 92px;">
+        <span class="yaku-name">断幺九</span>
+        <span class="yaku-han">1番</span>
+      </div>
+
+      <!-- 右侧：与左侧完全镜像 -->
+      <div class="yaku-row is-right" style="--x: 196px; --y: -92px;">
+        <span class="yaku-name">三色同顺</span>
+        <span class="yaku-han">2番</span>
+      </div>
+      <div class="yaku-row is-right" style="--x: 248px; --y: -46px;">
+        <span class="yaku-name">一气通贯</span>
+        <span class="yaku-han">2番</span>
+      </div>
+      <div class="yaku-row is-right" style="--x: 270px; --y: 0px;">
+        <span class="yaku-name">役牌 发</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-right" style="--x: 248px; --y: 46px;">
+        <span class="yaku-name">拔北宝牌</span>
+        <span class="yaku-han">1番</span>
+      </div>
+      <div class="yaku-row is-right" style="--x: 196px; --y: 92px;">
+        <span class="yaku-name">宝牌</span>
+        <span class="yaku-han">3番</span>
+      </div>
+    </div>
+    <!-- 点数称号：当前示例为最低一档「滿貫」，可替换为 跳滿 / 倍滿 / 三倍滿 / 累計役滿 / 役滿 -->
+    <div class="rank-label-wrap">
+      <div class="rank-label" aria-label="点数称号 滿貫">滿貫</div>
+    </div>
+    <!-- 结算点数：普通黑体纯白，无渐变无叠层 -->
+    <div class="score-total" aria-label="结算点数 6000點">
+      <span class="score-total__value" data-score-target="6000">6000</span>
+      <span class="score-total__unit">點</span>
+    </div>
+    <!-- 确定按钮：靛蓝底 + 卡其黄字，右下角 -->
+    <div class="confirm-button" role="button" tabindex="0">确定</div>
+    <div class="character-wrap">
+      <img class="character" src="../../素材/全身照素材/luna-lovegood-order-of-the-phoenix-portrait-2.png" alt="卢娜">
+    </div>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+
+      const stage = document.querySelector('.stage');
+      const confirmButton = document.querySelector('.confirm-button');
+      const scoreValue = document.querySelector('.score-total__value');
+      const scoreUnit = document.querySelector('.score-total__unit');
+
+      // .score-total 在 (intro + 3840ms) 开始淡入、300ms 结束，所以滚动从它淡完的瞬间接上
+      const SCORE_OFFSET = 4140;
+      const SCORE_DURATION = 1100;
+      const target = Number(scoreValue.dataset.scoreTarget) || 0;
+
+      // 彩带展开占用的那段前奏由 CSS 变量 --intro-delay 统一控制，这里读回来保持同步
+      function introDelay() {
+        const raw = getComputedStyle(stage).getPropertyValue('--intro-delay').trim();
+        if (raw.endsWith('ms')) return parseFloat(raw) || 0;
+        if (raw.endsWith('s')) return (parseFloat(raw) || 0) * 1000;
+        return parseFloat(raw) || 0;
+      }
+
+      let scoreTimer = 0;
+      let scoreFrame = 0;
+
+      function stopScore() {
+        clearTimeout(scoreTimer);
+        cancelAnimationFrame(scoreFrame);
+        scoreUnit.classList.remove('is-bumped');
+      }
+
+      function playScore() {
+        stopScore();
+        scoreValue.textContent = '0';
+
+        scoreTimer = setTimeout(() => {
+          const startedAt = performance.now();
+          const step = (now) => {
+            const progress = Math.min(1, (now - startedAt) / SCORE_DURATION);
+            // 三次 ease-out：开头猛冲，末尾平滑贴住目标值
+            const eased = 1 - ((1 - progress) ** 3);
+            scoreValue.textContent = String(Math.round(target * eased));
+            if (progress < 1) {
+              scoreFrame = requestAnimationFrame(step);
+              return;
+            }
+            scoreValue.textContent = String(target);
+            // 数字停住的瞬间让「點」弹一下收尾
+            void scoreUnit.offsetWidth;
+            scoreUnit.classList.add('is-bumped');
+          };
+          scoreFrame = requestAnimationFrame(step);
+        }, introDelay() + SCORE_OFFSET);
+      }
+
+      function play() {
+        stopScore();
+        stage.classList.remove('is-playing');
+        // 强制重排，保证连续点击时所有动画都能重新播放
+        void stage.offsetWidth;
+        stage.classList.add('is-playing');
+        playScore();
+      }
+
+      confirmButton.addEventListener('click', play);
+      confirmButton.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          play();
+        }
+      });
+
+      // 打开页面即演一次
+      play();
+    })();
+  </script>
+</body>
+</html>

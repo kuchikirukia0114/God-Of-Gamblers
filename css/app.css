@@ -1,0 +1,222 @@
+/* ═══════════════════════════════════════════════════════════
+   页面级导航：左上角墨迹玩法切换栏
+
+   炭黑墨块 + 粉笔白字，切角边缘，无金色。
+   麻将页不走这里（main.js 里提前分流），所以本文件只管
+   21 点 / 德州。
+   ═══════════════════════════════════════════════════════════ */
+
+.game-nav {
+  position: absolute;
+  left: calc(env(safe-area-inset-left, 0px) + 24px);
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 麻将页：左上角留给宝牌/点棒面板，切换栏改贴右上角 */
+.game-nav--right {
+  left: auto;
+  right: calc(env(safe-area-inset-right, 0px) + 24px);
+}
+
+.game-nav__group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  /* 100% 不透明：DESIGN.md 禁止半透明底色 */
+  background: #090a0b;
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 18%, calc(100% - 3px) 46%, 100% 78%, calc(100% - 4px) 100%,
+    2px 100%, 0 82%, 3px 52%, 0 20%
+  );
+  filter: drop-shadow(1px 3px 0 rgba(0, 0, 0, .55));
+}
+
+/* 通用钱包余额：位于「21点」标签左侧，与顶栏一体 */
+.game-nav__wallet {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 12px 4px 10px;
+  margin-right: 3px;
+  border-right: 2px solid #2b2926;
+  color: #f7f4e9;
+  font: 400 17px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.game-nav__wallet-sign {
+  color: #e5b84b;
+  font: 700 21px/1 "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+  text-shadow: 1px 2px 0 #050606;
+  transform: translateY(1px);
+}
+
+.game-nav__wallet-val {
+  color: #f7f4e9;
+  text-shadow: 1px 2px 0 #050606;
+}
+
+.game-nav__item {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 14px 5px;
+  color: rgba(222, 219, 208, .46);
+  text-decoration: none;
+  font: 400 17px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .9);
+  transition: color .14s ease, background .14s ease;
+}
+
+.game-nav__item-en {
+  font: 400 12px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .08em;
+  opacity: .62;
+}
+
+.game-nav__item:hover {
+  color: rgba(247, 244, 233, .85);
+}
+
+.game-nav__item:focus-visible {
+  outline: 2px solid rgba(247, 244, 233, .7);
+  outline-offset: 2px;
+}
+
+.game-nav__item.is-on {
+  color: #f7f4e9;
+  background: #3d3a35;
+  clip-path: polygon(
+    2px 0, calc(100% - 2px) 0,
+    100% 20%, calc(100% - 2px) 78%, calc(100% - 3px) 100%,
+    3px 100%, 0 76%, 2px 22%
+  );
+}
+
+.game-nav__item.is-on .game-nav__item-en {
+  color: #dedbd0;
+  opacity: .92;
+}
+
+/* 静音 / 设置：与玩法标签同一套切角墨块 */
+
+.game-nav__icon,
+.game-nav__sound,
+.game-nav__settings {
+  width: 36px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: #090a0b;
+  color: #dedbd0;
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 24%, calc(100% - 2px) 78%, calc(100% - 4px) 100%,
+    2px 100%, 0 76%, 2px 22%
+  );
+  filter: drop-shadow(1px 3px 0 rgba(0, 0, 0, .55));
+  transition: color .14s ease, transform .14s ease;
+}
+
+.game-nav__icon:hover,
+.game-nav__sound:hover,
+.game-nav__settings:hover {
+  color: #fff;
+}
+
+.game-nav__icon:focus-visible,
+.game-nav__sound:focus-visible,
+.game-nav__settings:focus-visible {
+  outline: 2px solid rgba(247, 244, 233, .7);
+  outline-offset: 2px;
+}
+
+/* 重开：环形箭头，转动 30° 让开口朝右上 */
+.game-nav__icon svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  transform: rotate(30deg);
+  transition: transform .18s ease;
+}
+
+.game-nav__icon:active svg {
+  transform: rotate(30deg) scale(.9);
+}
+
+.game-nav__settings.is-open svg {
+  transform: rotate(36deg);
+}
+
+.game-nav__sound.is-off { color: #8c625d; }
+
+.game-nav__sound svg,
+.game-nav__settings svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  transition: transform .18s ease;
+}
+
+/* ── 启动失败 ── */
+
+.boot-error {
+  position: absolute;
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(520px, calc(100vw - 40px)); padding: 28px;
+  border-radius: 14px; color: #e6dcc8; background: #17130f;
+  border: 1px solid #76502f; box-shadow: 0 15px 50px #000;
+}
+.boot-error h1 { margin-bottom: 14px; font-size: 22px; color: #e39a75; }
+.boot-error p { margin-top: 9px; line-height: 1.6; color: #afa491; }
+
+@media (max-width: 720px) {
+  .game-nav {
+    left: calc(env(safe-area-inset-left, 0px) + 10px);
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    gap: 6px;
+  }
+  /* 右上对齐时必须撤销上面的 left，否则会被拉成通栏 */
+  .game-nav--right {
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + 10px);
+  }
+  .game-nav__group { padding: 3px 4px; }
+  .game-nav__wallet {
+    padding: 4px 8px 3px 6px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .game-nav__wallet-sign {
+    font-size: 17px;
+  }
+  .game-nav__item {
+    padding: 5px 9px 4px;
+    font-size: 15px;
+    gap: 4px;
+  }
+  .game-nav__item-en { font-size: 10px; }
+  .game-nav__icon,
+  .game-nav__sound,
+  .game-nav__settings { width: 32px; height: 31px; }
+  .game-nav__icon svg,
+  .game-nav__sound svg,
+  .game-nav__settings svg { width: 14px; height: 14px; }
+}
+
+/* 手机竖屏：麻将页多一颗「重开」按钮，隐去拉丁小标才塞得下 390px 宽 */
+@media (max-width: 520px) {
+  .game-nav__item-en { display: none; }
+}

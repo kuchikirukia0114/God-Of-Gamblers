@@ -1,0 +1,160 @@
+/* 中央关键牌局提示：正式效果源自已确认的 HUD 视觉稿。 */
+.game-callout { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+
+.game-callout__action {
+  --game-callout-target-x: -42vw;
+  --game-callout-target-y: 20vh;
+  position: absolute; left: 50%; top: 50%;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  transform: translate(-50%, -50%) scale(.88); transform-origin: center;
+  opacity: 0; will-change: transform, opacity;
+}
+.game-callout__action.is-entering { animation: game-action-enter 180ms cubic-bezier(.18,.78,.3,1) forwards; }
+.game-callout__action.is-leaving { animation: game-action-leave 520ms cubic-bezier(.38,0,.72,.34) forwards; }
+.game-callout__action-name {
+  color: #f4f0e7; font: 400 27px/.92 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .1em; text-indent: .1em; white-space: nowrap;
+  filter: drop-shadow(2px 3px 0 rgba(0,0,0,.72));
+}
+.game-callout__action-text {
+  color: #f1c94d; font: 400 28px/.9 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .025em; text-indent: .025em; white-space: nowrap;
+  text-shadow: 3px 4px 0 rgba(57,31,12,.76);
+}
+@keyframes game-action-enter {
+  from { opacity: 0; transform: translate(-50%,-50%) scale(.88); }
+  to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+}
+@keyframes game-action-leave {
+  from { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  71% { opacity: 1; } 90% { opacity: .78; }
+  to { opacity: 0; transform: translate(-50%,-50%) translate(var(--game-callout-target-x),var(--game-callout-target-y)) scale(.16); }
+}
+
+.game-callout__all-in {
+  position: absolute; left: 50%; top: 50%; width: 440px;
+  transform: translate(-50%,calc(-50% - 52px)); opacity: 0;
+}
+.game-callout__all-in.is-active { opacity: 1; }
+.game-callout__all-in-title { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.game-callout__word { display: inline-block; }
+.game-callout__all-in .game-callout__word {
+  color: #d9a441;
+  background: repeating-linear-gradient(90deg,#d9a441 0,#f1ddb0 40px,#c97836 80px,#8e3828 120px,#b66a32 160px,#d9a441 200px);
+  background-size: 200px 100%; background-position: 0 50%; background-clip: text; -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font: 700 80px/.9 "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+  letter-spacing: .035em; opacity: 0; filter: drop-shadow(2px 3px 0 rgba(55,27,16,.82));
+  animation: game-all-gradient 2.4s linear infinite;
+}
+.game-callout__all-in-all { transform: translateX(-250px); }
+.game-callout__all-in-in { transform: translateX(-78px); }
+.game-callout__all-in-rule {
+  width: 100%; height: 2px; margin-top: 15px;
+  background: linear-gradient(90deg,transparent,rgba(142,56,40,.82) 16%,#d9a441 38%,#f1ddb0 50%,#d9a441 62%,rgba(142,56,40,.82) 84%,transparent);
+  transform: scaleX(0); transform-origin: center; opacity: 0;
+}
+.game-callout__all-in-name {
+  margin-top: 13px; color: #f4f0e7; font: 400 45px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .12em; text-indent: .12em; text-align: center;
+  filter: drop-shadow(3px 4px 0 rgba(0,0,0,.76)); opacity: 0; transform: translateY(-18px);
+}
+.game-callout__all-in.is-entering .game-callout__all-in-all { animation: game-all-enter 220ms cubic-bezier(.16,.78,.22,1) forwards, game-all-gradient 2.4s linear infinite; }
+.game-callout__all-in.is-entering .game-callout__all-in-in { animation: game-in-enter 210ms cubic-bezier(.16,.78,.22,1) 135ms forwards, game-all-gradient 2.4s linear infinite; }
+.game-callout__all-in.is-active:not(.is-entering) .game-callout__word { opacity: 1; transform: translateX(0); }
+.game-callout__all-in.is-entering .game-callout__all-in-rule { animation: game-all-rule 190ms ease-out 330ms forwards; }
+.game-callout__all-in.is-entering .game-callout__all-in-name { animation: game-all-name 190ms cubic-bezier(.2,.72,.28,1) 470ms forwards; }
+.game-callout__all-in.is-leaving { animation: game-all-leave 150ms ease-out forwards; }
+@keyframes game-all-gradient { to { background-position: -200px 50%; } }
+@keyframes game-all-enter { to { opacity: 1; transform: translateX(0); } }
+@keyframes game-in-enter { to { opacity: 1; transform: translateX(0); } }
+@keyframes game-all-rule { to { opacity: 1; transform: scaleX(1); } }
+@keyframes game-all-name { to { opacity: 1; transform: translateY(0); } }
+@keyframes game-all-leave {
+  from { opacity: 1; transform: translate(-50%,calc(-50% - 52px)); }
+  72% { opacity: 1; }
+  to { opacity: 0; transform: translate(calc(50vw + 50% + 40px),calc(-50% - 52px)); }
+}
+
+.game-callout__headline { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); opacity: 0; }
+.game-callout__headline-text {
+  position: relative; display: block; font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+  font-weight: 700; line-height: .9; white-space: nowrap; opacity: 0;
+  transform: translateX(-250px) skewX(-10deg); will-change: transform,opacity;
+}
+.game-callout__headline.is-showdown .game-callout__headline-text {
+  color: #f1c94d; font-size: 72px; font-style: italic; letter-spacing: .025em;
+  text-shadow: 3px 4px 0 rgba(57,31,12,.72);
+}
+.game-callout__headline.is-entering { opacity: 1; }
+.game-callout__headline.is-entering .game-callout__headline-text { animation: game-headline-enter 330ms cubic-bezier(.14,.76,.22,1) forwards; }
+.game-callout__headline.is-showdown.is-leaving { opacity: 1; }
+.game-callout__headline.is-showdown.is-leaving .game-callout__headline-text { animation: game-showdown-leave 160ms cubic-bezier(.55,.02,1,.42) forwards; }
+@keyframes game-headline-enter { to { opacity: 1; transform: translateX(0) skewX(-10deg); } }
+@keyframes game-showdown-leave {
+  from { opacity: 1; transform: translateX(0) skewX(-10deg); }
+  to { opacity: 1; transform: translateX(280px) skewX(-10deg); }
+}
+
+.game-callout__headline.is-blackjack .game-callout__headline-text {
+  z-index: 0; display: inline-flex; align-items: baseline; gap: 0;
+  color: #111313; font-size: 88px; font-style: normal; letter-spacing: .01em;
+  opacity: 1; transform: none; overflow: visible;
+}
+.game-callout__headline.is-blackjack .game-callout__word { position: relative; z-index: 0; flex: 0 0 auto; will-change: transform,opacity; }
+.game-callout__headline-black { margin-right: -.01em; }
+.game-callout__headline.is-blackjack .game-callout__word::before {
+  content: attr(data-text); position: absolute; left: 2px; top: 2px; z-index: -1; color: #f4f2e9;
+}
+.game-callout__headline.is-blackjack.is-entering .game-callout__headline-text { animation: none; }
+.game-callout__headline.is-blackjack.is-entering .game-callout__headline-black { animation: game-black-collide 760ms linear forwards; }
+.game-callout__headline.is-blackjack.is-entering .game-callout__headline-jack { animation: game-jack-collide 760ms linear forwards; }
+.game-callout__headline.is-leaving:not(.is-showdown) { animation: game-headline-leave 150ms ease-out forwards; }
+@keyframes game-black-collide {
+  0% {
+    opacity: 0; transform: translateX(-380px) scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(.08,.72,.12,1);
+  }
+  10% { opacity: 1; }
+  45% {
+    opacity: 1; transform: translateX(0) scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(.12,0,.22,1);
+  }
+  51% {
+    transform: translateX(9px) scaleX(.94) scaleY(1.045);
+    animation-timing-function: cubic-bezier(.18,.72,.32,1);
+  }
+  65% {
+    transform: translateX(-12px) scaleX(1.018) scaleY(.99);
+    animation-timing-function: cubic-bezier(.22,.58,.3,1);
+  }
+  79% { transform: translateX(4px) scaleX(.992) scaleY(1.006); animation-timing-function: ease-out; }
+  90% { transform: translateX(-2px) scaleX(1) scaleY(1); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: translateX(0) scaleX(1) scaleY(1); }
+}
+@keyframes game-jack-collide {
+  0% {
+    opacity: 0; transform: translateX(380px) scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(.08,.72,.12,1);
+  }
+  10% { opacity: 1; }
+  45% {
+    opacity: 1; transform: translateX(0) scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(.12,0,.22,1);
+  }
+  51% {
+    transform: translateX(-9px) scaleX(.94) scaleY(1.045);
+    animation-timing-function: cubic-bezier(.18,.72,.32,1);
+  }
+  65% {
+    transform: translateX(12px) scaleX(1.018) scaleY(.99);
+    animation-timing-function: cubic-bezier(.22,.58,.3,1);
+  }
+  79% { transform: translateX(-4px) scaleX(.992) scaleY(1.006); animation-timing-function: ease-out; }
+  90% { transform: translateX(2px) scaleX(1) scaleY(1); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: translateX(0) scaleX(1) scaleY(1); }
+}
+@keyframes game-headline-leave {
+  from { opacity: 1; transform: translate(-50%,-50%); }
+  to { opacity: 0; transform: translate(-50%,-54%); }
+}

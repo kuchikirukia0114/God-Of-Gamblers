@@ -1,0 +1,98 @@
+/* 地和：牌山抽牌演出，标题使用日金与月青交界的书法配色。 */
+.mj-chiihou-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-chiihou-fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  width: min(820px, 78vw);
+  height: min(300px, 34vh);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 39% 55%, rgba(255, 220, 124, .16), transparent 43%),
+    radial-gradient(ellipse at 61% 55%, rgba(125, 226, 244, .14), transparent 43%);
+  filter: blur(20px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.78);
+}
+.mj-chiihou-fx.is-active { opacity: 1; }
+.mj-chiihou-fx.is-active::before {
+  animation: mj-chiihou-bloom 680ms ease-out 2902ms forwards;
+}
+.mj-chiihou-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(80px) scale(.985);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-chiihou-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(66px, 12vh, 120px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(50px, 10vw, 150px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mj-chiihou-fx__word {
+  display: block;
+  width: 1.12em;
+  opacity: 0;
+  color: #fffef0;
+  font: clamp(104px, 14vw, 156px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 3px #183b63;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #fffef1 0%, #ffe894 31%, #fbfff1 55%, #a9eff0 81%, #75d6e6 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(4px 6px 0 rgba(9, 38, 67, .78))
+    drop-shadow(0 0 7px rgba(255, 224, 128, .25))
+    drop-shadow(0 0 10px rgba(103, 220, 234, .2));
+  transform: translate(var(--from-x), var(--from-y)) scale(2);
+  will-change: transform, opacity;
+}
+.mj-chiihou-fx__word:nth-child(1) { --from-x: -100px; --from-y: -55px; --delay: 0ms; }
+.mj-chiihou-fx__word:nth-child(2) { --from-x: 100px; --from-y: -55px; --delay: 180ms; }
+.mj-chiihou-fx.has-words .mj-chiihou-fx__word {
+  animation: mj-chiihou-word-hit 420ms var(--delay) cubic-bezier(.15,.8,.24,1.18) forwards;
+}
+
+@keyframes mj-chiihou-word-hit {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(2); }
+  58% { opacity: 1; transform: translate(0, 0) scale(.91, 1.08); }
+  78% { transform: translate(0, 0) scale(1.05, .97); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes mj-chiihou-bloom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.78); }
+  to { opacity: .8; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-chiihou-fx__title { top: 10%; gap: 8vw; }
+  .mj-chiihou-fx__word {
+    font-size: clamp(72px, 23vw, 112px);
+    -webkit-text-stroke-width: 2.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-chiihou-fx__word,
+  .mj-chiihou-fx.is-active::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

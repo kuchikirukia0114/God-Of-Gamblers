@@ -1,0 +1,69 @@
+.raise-panel {
+  position: absolute;
+  left: calc(50% + 142px);
+  bottom: calc(100% + 12px);
+  width: 290px;
+  padding: 13px 18px 11px;
+  border: 1px solid #d8d5ca;
+  border-radius: 8px;
+  color: #394144;
+  background: #f7f6f1;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .42);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity .15s ease, transform .2s ease;
+}
+.raise-panel.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.raise-panel__title {
+  margin-bottom: 11px;
+  font: 400 16px/1 "FZFW Zhu", sans-serif;
+  letter-spacing: .14em;
+  text-align: center;
+}
+.raise-panel__amount {
+  margin-left: 5px;
+  color: #bd4438;
+  font: 400 22px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .02em;
+}
+.raise-panel__quick,
+.raise-panel__actions { display: grid; gap: 5px; }
+.raise-panel__quick { grid-template-columns: repeat(4, 1fr); margin-bottom: 8px; }
+.raise-panel__actions { grid-template-columns: 2fr 1fr; }
+.raise-panel button {
+  height: 28px;
+  border: 1px solid #cfd4d1;
+  border-radius: 5px;
+  color: #536064;
+  background: #eef1ee;
+  box-shadow: inset 0 -3px 5px rgba(66, 77, 77, .12), 0 2px 0 rgba(73, 84, 83, .18);
+  font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  cursor: pointer;
+  transition: color .13s ease, background .13s ease, border-color .13s ease, transform .08s ease, box-shadow .08s ease;
+}
+.raise-panel button:hover {
+  color: #263438;
+  border-color: #9faeab;
+  background: #f8faf7;
+}
+.raise-panel button:active { transform: translateY(2px); box-shadow: inset 0 3px 6px rgba(51, 63, 62, .2); }
+.raise-panel button:focus-visible,
+.raise-panel input:focus-visible { outline: 2px solid rgba(245, 230, 190, .86); outline-offset: 3px; }
+.raise-panel .raise-panel__confirm {
+  height: 33px;
+  color: #fff8ef;
+  border-color: #a8342d;
+  background: #be473b;
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .27), 0 2px 0 rgba(105, 31, 26, .42);
+  letter-spacing: .18em;
+}
+.raise-panel .raise-panel__confirm:hover {
+  background: #d15345;
+  border-color: #e07769;
+}
+.raise-panel .raise-panel__cancel { height: 33px; letter-spacing: .12em; }

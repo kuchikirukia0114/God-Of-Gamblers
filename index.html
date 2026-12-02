@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>赌博达人 · 固定视角 3D 牌桌</title>
+
+  <!-- 皮肤：只有这一行需要换，就能整桌换装 -->
+  <link rel="stylesheet" href="./skins/classic-green/theme.css" id="skin">
+
+  <link rel="stylesheet" href="./css/fonts.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/table.css">
+  <link rel="stylesheet" href="./css/card.css">
+  <link rel="stylesheet" href="./css/chip.css">
+  <link rel="stylesheet" href="./css/panel.css">
+  <link rel="stylesheet" href="./css/hud/top-status/top-status.css">
+  <link rel="stylesheet" href="./css/hud/game-callout/game-callout.css">
+  <link rel="stylesheet" href="./css/hud/amount-chip-3d/amount-chip-3d.css">
+  <link rel="stylesheet" href="./css/hud/holdem-actions/holdem-actions.css">
+  <link rel="stylesheet" href="./css/hud/holdem-raise/holdem-raise.css">
+  <link rel="stylesheet" href="./css/hud/holdem-player-overview/holdem-player-overview.css">
+  <link rel="stylesheet" href="./css/hud/holdem-showdown-results/holdem-showdown-results.css">
+  <link rel="stylesheet" href="./css/hud/blackjack-bet/blackjack-bet.css">
+  <link rel="stylesheet" href="./css/hud/blackjack-player-overview/blackjack-player-overview.css">
+  <link rel="stylesheet" href="./css/mahjong.css">
+  <link rel="stylesheet" href="./css/mahjong/hud-base.css">
+  <link rel="stylesheet" href="./css/mahjong/info.css">
+  <link rel="stylesheet" href="./css/mahjong/wait.css">
+  <link rel="stylesheet" href="./css/mahjong/actions.css">
+  <link rel="stylesheet" href="./css/mahjong/settlement.css">
+  <link rel="stylesheet" href="./css/mahjong/menu.css">
+  <!-- 设置系统弹窗与 7 大板块样式 -->
+  <link rel="stylesheet" href="./css/settings/settings-modal.css">
+
+  <!-- 原版 stage3d 与 Three.js addons 使用裸模块名；保持原版 import 方式。 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="app"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+
+</html>

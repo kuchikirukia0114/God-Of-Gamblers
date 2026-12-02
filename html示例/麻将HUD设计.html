@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>麻将 HUD 设计画布</title>
+    <style>
+      /* 汉仪尚巍手书W：先用本机安装的，再直接读素材目录里的 TTF */
+      @font-face {
+        font-family: 'HY ShangWei ShouShu';
+        src:
+          local('汉仪尚巍手书W'),
+          local('HYShangWeiShouShuW'),
+          local('HYShangWeiShouShu W'),
+          url('../../素材/麻将相关素材/字体/汉仪尚巍手书W.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+      /* Aa深夜食堂：点棒数字用 */
+      @font-face {
+        font-family: 'Aa ShenYe ShiTang';
+        src: url('../../素材/麻将相关素材/字体/AaShenYeShiTang-2.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background:
+          radial-gradient(130% 100% at 50% 40%, #2c4a70 0%, #1d3350 55%, #12203a 100%),
+          #12203a;
+        color: #f1e9d8;
+        font:
+          14px/1.5 'Microsoft YaHei',
+          sans-serif;
+        overflow: hidden;
+      }
+
+      .mj-hud-stage {
+        position: fixed;
+        inset: 0;
+      }
+      /* ============ 左上局况面板：铜色八角框 ============ */
+      .mj-info {
+        position: absolute;
+        left: 16px;
+        top: 16px;
+        width: 256px;
+        /* 整块面板统一缩放，改这一个数就行 */
+        transform: scale(0.88);
+        transform-origin: top left;
+        /* 八个角切 10px */
+        --cut: 10px;
+        --oct: polygon(
+          var(--cut) 0,
+          calc(100% - var(--cut)) 0,
+          100% var(--cut),
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          var(--cut) 100%,
+          0 calc(100% - var(--cut)),
+          0 var(--cut)
+        );
+        clip-path: var(--oct);
+        /* 外层就是铜边：纯色 */
+        background: #b47c46;
+        filter: drop-shadow(0 4px 8px #05101f99);
+      }
+      /* 内层深蓝底，留出 3px 铜边，同样切八角 */
+      .mj-info::before {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        --cut: 8px;
+        clip-path: var(--oct);
+        background: #1f2f44;
+        box-shadow: 0 0 0 1px #0b1522 inset;
+      }
+
+      /* 宝牌指示行：5 张牌排满 */
+      .mj-info .dora {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 1px;
+        padding: 10px 10px 8px;
+      }
+      .mj-info .tile {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        object-fit: contain;
+      }
+
+      /* 点棒行 */
+      .mj-info .sticks {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        gap: 0;
+        padding: 4px 14px 12px;
+      }
+      .mj-info .stick-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      /* 竖直白点棒 */
+      .mj-info .stick {
+        position: relative;
+        width: 12px;
+        height: 30px;
+        border-radius: 4px;
+        background: #f4f0e6;
+        box-shadow:
+          0 0 0 1px #0a1220 inset,
+          0 1px 2px #00000080;
+      }
+      /* 千点棒：中间一个红点 */
+      .mj-info .stick.k1::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: #a81c22;
+      }
+      /* 百点棒：内嵌 SVG 精确画两列 8 个黑点 */
+      .mj-info .stick.h1 svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .mj-info .stick-label {
+        display: flex;
+        align-items: baseline;
+        gap: 2px;
+        color: #f1ece0;
+        line-height: 1;
+      }
+      /* × 用默认字体 */
+      .mj-info .stick-label .x {
+        font-size: 18px;
+      }
+      /* 数字用汉仪尚巍手书 */
+      .mj-info .stick-label .n {
+        font-family: 'HY ShangWei ShouShu', 'Microsoft YaHei', sans-serif;
+        font-size: 34px;
+      }
+
+      /* ============ 吃牌选择面板 ============ */
+      .mj-chi {
+        position: absolute;
+        left: 50%;
+        bottom: 40px;
+        transform: translateX(-50%);
+        width: 470px;
+      }
+
+      /* 标题条：暗红底 + 金边，两头切角 */
+      .mj-chi-title {
+        position: relative;
+        width: 280px;
+        /* 负值越大 = 标题条越往下压进主体框 */
+        margin: 0 auto -16px;
+        z-index: 2;
+        --cut: 9px;
+        --oct: polygon(
+          var(--cut) 0,
+          calc(100% - var(--cut)) 0,
+          100% var(--cut),
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          var(--cut) 100%,
+          0 calc(100% - var(--cut)),
+          0 var(--cut)
+        );
+        clip-path: var(--oct);
+        /* 铜边：中间亮、两头暗 */
+        background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+        /* 用 padding 撑出上下金边，避免子元素 margin 折叠跑到框外 */
+        padding: 1px;
+        filter: drop-shadow(0 3px 6px #05101f80);
+      }
+      .mj-chi-title span {
+        position: relative;
+        display: block;
+        --cut: 8px;
+        clip-path: var(--oct);
+        padding: 5px 0 6px;
+        background: linear-gradient(#5a1626, #3a0e1a);
+        text-align: center;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #f6e6c4aa;
+        text-shadow: 0 2px 3px #00000090;
+      }
+
+      /* 主体八角框 */
+      .mj-chi-box {
+        position: relative;
+        --cut: 14px;
+        --oct: polygon(
+          var(--cut) 0,
+          calc(100% - var(--cut)) 0,
+          100% var(--cut),
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          var(--cut) 100%,
+          0 calc(100% - var(--cut)),
+          0 var(--cut)
+        );
+        clip-path: var(--oct);
+        /* 铜边：中间亮、两头暗 */
+        background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+        filter: drop-shadow(0 5px 10px #05101f99);
+      }
+      .mj-chi-box::before {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        --cut: 12px;
+        clip-path: var(--oct);
+        /* 藏蓝底：中间亮、两头暗 */
+        background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+        box-shadow: 0 0 0 1px #08101c inset;
+      }
+
+      /* 候选牌组 */
+      .mj-chi-groups {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        gap: 34px;
+        padding: 18px 22px 16px;
+      }
+      .mj-chi-group {
+        display: flex;
+        gap: 2px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: transform 0.12s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mj-chi-group:hover {
+        transform: translateY(-3px);
+      }
+      .mj-chi-group:focus-visible {
+        outline: 2px solid #f0d090;
+        outline-offset: 4px;
+      }
+      .mj-chi-group img {
+        display: block;
+        width: 50px;
+        height: 71px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px #00000070);
+      }
+
+      /* 右上八角返回按钮
+         放在 .mj-chi 下，不能塞进 .mj-chi-box —— 父级 clip-path 会把它裁掉 */
+      .mj-chi-back {
+        position: absolute;
+        /* 骑在主体框右上角：标题条约 38px 高、margin-bottom -16px，
+           所以主体框顶边约在 22px，按钮 44px 高，取 22-22=0 让它正好压住那条边 */
+        right: -14px;
+        top: 12px;
+        z-index: 3;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        --cut: 8px;
+        --oct: polygon(
+          var(--cut) 0,
+          calc(100% - var(--cut)) 0,
+          100% var(--cut),
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          var(--cut) 100%,
+          0 calc(100% - var(--cut)),
+          0 var(--cut)
+        );
+        clip-path: var(--oct);
+        /* 铜边：中间亮、两头暗 */
+        background: linear-gradient(135deg, #6d4a20 0%, #b98f4e 26%, #e2bd7c 50%, #b98f4e 74%, #6d4a20 100%);
+        filter: drop-shadow(0 3px 6px #05101f90);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mj-chi-back::before {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        --cut: 6px;
+        clip-path: var(--oct);
+        background: #16233a;
+      }
+      .mj-chi-back svg {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 24px;
+        height: 24px;
+        color: #c9a05c;
+      }
+      .mj-chi-back:hover {
+        filter: drop-shadow(0 4px 8px #05101f90) brightness(1.08);
+      }
+      .mj-chi-back:active {
+        filter: drop-shadow(0 2px 4px #05101f90) brightness(0.95);
+      }
+      .mj-chi-back:focus-visible {
+        outline: 2px solid #f0d090;
+        outline-offset: 3px;
+      }
+
+      /* ============ 两张牌选择面板（同款八角框） ============ */
+      .mj-pick {
+        position: absolute;
+        right: 48px;
+        top: 46%;
+      }
+      .mj-pick-box {
+        position: relative;
+        --cut: 14px;
+        --oct: polygon(
+          var(--cut) 0,
+          calc(100% - var(--cut)) 0,
+          100% var(--cut),
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          var(--cut) 100%,
+          0 calc(100% - var(--cut)),
+          0 var(--cut)
+        );
+        clip-path: var(--oct);
+        /* 铜边：中间亮、两头暗 */
+        background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+        filter: drop-shadow(0 5px 10px #05101f99);
+      }
+      .mj-pick-box::before {
+        content: '';
+        position: absolute;
+        inset: 3px;
+        --cut: 12px;
+        clip-path: var(--oct);
+        /* 藏蓝底：中间亮、两头暗 */
+        background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+        box-shadow: 0 0 0 1px #08101c inset;
+      }
+
+      .mj-pick-items {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        gap: 24px;
+        padding: 14px 28px 10px;
+      }
+      .mj-pick-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        transition: transform 0.12s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mj-pick-item:hover {
+        transform: translateY(-3px);
+      }
+      .mj-pick-item:focus-visible {
+        outline: 2px solid #f0d090;
+        outline-offset: 4px;
+      }
+      .mj-pick-item img {
+        display: block;
+        width: 62px;
+        height: 88px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px #00000070);
+      }
+      /* 蓝色圆角张数标签 */
+      .mj-pick-item .count {
+        min-width: 46px;
+        padding: 3px 8px 4px;
+        border-radius: 5px;
+        background: linear-gradient(#264a78, #1c3a5e);
+        box-shadow: 0 2px 3px #00000040;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'SimSun', 'STSong', serif;
+        letter-spacing: 0.15em;
+        color: #b8c8dc;
+        text-shadow: 0 1px 2px #00000080;
+      }
+      /* 振听红色变体 */
+      .mj-pick-item .count.is-furiten {
+        background: linear-gradient(#78263a, #5e1c2e);
+        color: #dcb8b8;
+      }
+
+
+
+
+
+      /* ============ 行动按钮 ============ */
+      .mj-act-row {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+      }
+
+      .mj-act {
+        position: relative;
+        width: 168px;
+        height: 64px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* 后一颗压在前一颗下面，隔开一些 */
+      .mj-act + .mj-act {
+        margin-left: 12px;
+        z-index: -1;
+      }
+
+      /* 碰：青四色渐变 */
+      .mj-act.is-call {
+        --deco: #0a4560;
+        --ink: #074050;
+        --fill-a: #67d0d3;
+        --fill-b: #8ee4e8;
+        --fill-c: #c4f0f5;
+        --fill-d: #f0fbff;
+        --face: linear-gradient(
+          135deg,
+          #30d0e8 0%,
+          #1cb0d0 33%,
+          #0c80a4 66%,
+          #074a64 100%
+        );
+      }
+      /* 跳過：灰四色渐变 */
+      .mj-act.is-pass {
+        --deco: #4a4a44;
+        --ink: #3f3f3a;
+        --fill-a: #a09e96;
+        --fill-b: #bfbdb6;
+        --fill-c: #dddcd6;
+        --fill-d: #f4f3ee;
+        --face: linear-gradient(
+          135deg,
+          #b8b8b2 0%,
+          #949490 33%,
+          #6e6e68 66%,
+          #4e4e48 100%
+        );
+      }
+      /* 吃：绿四色渐变 */
+      .mj-act.is-chi {
+        --deco: #1a5c3a;
+        --ink: #14492e;
+        --fill-a: #6cd8a0;
+        --fill-b: #90e6b8;
+        --fill-c: #b8f0d4;
+        --fill-d: #d8fbe8;
+        --face: linear-gradient(
+          135deg,
+          #44d080 0%,
+          #28b060 33%,
+          #188848 66%,
+          #0c4a2a 100%
+        );
+      }
+      /* 自摸：红四色渐变 */
+      .mj-act.is-tsumo {
+        --deco: #5e1830;
+        --ink: #4a1228;
+        --fill-a: #e33773;
+        --fill-b: #ec6a90;
+        --fill-c: #f4b0a8;
+        --fill-d: #fef1cf;
+        --face: linear-gradient(
+          135deg,
+          #c84058 0%,
+          #a82e48 33%,
+          #8a2142 66%,
+          #54122a 100%
+        );
+      }
+      /* 立直：金四色渐变 */
+      .mj-act.is-riichi {
+        --deco: #6e4418;
+        --ink: #5a3610;
+        --fill-a: #efa29a;
+        --fill-b: #f4be9e;
+        --fill-c: #f8dab0;
+        --fill-d: #fbf9c8;
+        --face: linear-gradient(
+          135deg,
+          #cc8a40 0%,
+          #b87a34 33%,
+          #aa6e2f 66%,
+          #7a4e1c 100%
+        );
+      }
+      /* 杠：紫四色渐变 */
+      .mj-act.is-kan {
+        --deco: #6a2868;
+        --ink: #52205a;
+        --fill-a: #dd78b2;
+        --fill-b: #e49cc0;
+        --fill-c: #ebc2d0;
+        --fill-d: #e3dfd6;
+        --face: linear-gradient(
+          135deg,
+          #c860b0 0%,
+          #b850a0 33%,
+          #ae47a3 66%,
+          #7a2e72 100%
+        );
+      }
+      /* 和：红四色渐变 */
+      .mj-act.is-ron {
+        --deco: #6e1a18;
+        --ink: #581210;
+        --fill-a: #e56838;
+        --fill-b: #e88048;
+        --fill-c: #ebd67d;
+        --fill-d: #fcf5d8;
+        --face: linear-gradient(
+          135deg,
+          #d04838 0%,
+          #c03c30 33%,
+          #b43431 66%,
+          #7a2220 100%
+        );
+      }
+      /* 拔北：粉紫四色渐变 */
+      .mj-act.is-kita {
+        --deco: #7a2858;
+        --ink: #5e1c44;
+        --fill-a: #ff89ac;
+        --fill-b: #fda4c0;
+        --fill-c: #fbc2d8;
+        --fill-d: #fcd9ef;
+        --face: linear-gradient(
+          135deg,
+          #d86090 0%,
+          #d05484 33%,
+          #c54b7e 66%,
+          #8a3058 100%
+        );
+      }
+      /* 流局：灰藕紫四色渐变 */
+      .mj-act.is-draw {
+        --deco: #4e3450;
+        --ink: #3e283f;
+        --fill-a: #b490b8;
+        --fill-b: #cdb0ce;
+        --fill-c: #e2cfe2;
+        --fill-d: #f4eef4;
+        --face: linear-gradient(
+          135deg,
+          #a888ab 0%,
+          #98769c 33%,
+          #86648a 66%,
+          #5c4060 100%
+        );
+      }
+
+
+
+
+
+
+
+      /* 梯形底板 */
+      .mj-act .plate {
+        position: absolute;
+        inset: 0;
+        clip-path: polygon(4% 64%, 88% 0%, 100% 88%, 12% 96%);
+        background: var(--face);
+        filter: drop-shadow(0 5px 6px #07122a8c);
+      }
+      .mj-act .plate::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          178deg,
+          #00000055 0%,
+          #00000022 28%,
+          #00000000 55%,
+          #ffffff10 100%
+        );
+      }
+
+      .mj-act:hover .plate {
+        filter: drop-shadow(0 7px 8px #07122a8c) brightness(1.06);
+      }
+      .mj-act:active .plate {
+        filter: drop-shadow(0 3px 4px #07122a8c) brightness(0.96);
+      }
+      .mj-act:focus-visible {
+        outline: 2px solid #ffe6a8;
+        outline-offset: 5px;
+      }
+
+      /* 五矣花：暗色，左小右大 */
+      .mj-act .petal {
+        position: absolute;
+        color: var(--deco);
+        pointer-events: none;
+        z-index: 1;
+        transform: rotate(20deg);
+      }
+      .mj-act .petal.s {
+        width: 28px;
+        height: 28px;
+        left: 16px;
+        bottom: 2px;
+      }
+      .mj-act .petal.b {
+        width: 42px;
+        height: 42px;
+        right: 2px;
+        bottom: 2px;
+      }
+
+      /* 文字：两层叠
+         ::before → 8方向 text-shadow 做连续包边（底层）
+         ::after  → background-clip:text 做渐变填充（顶层） */
+      .mj-act .label {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        transform: translateY(-65%);
+        z-index: 2;
+        font-family: 'HY ShangWei ShouShu', 'Microsoft YaHei', sans-serif;
+        font-size: 64px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        text-align: center;
+        white-space: nowrap;
+        user-select: none;
+        color: transparent;
+      }
+      /* 跳過两个字稍小一点 */
+      .mj-act.is-pass .label {
+        font-size: 55px;
+      }
+      /* 自摸两个字 */
+      .mj-act.is-tsumo .label {
+        font-size: 65px;
+        transform: translateY(-72%);
+      }
+      /* 吃字上移一些 */
+      .mj-act.is-chi .label {
+        transform: translateY(-70%);
+      }
+      /* 立直两个字 */
+      .mj-act.is-riichi .label {
+        font-size: 65px;
+        transform: translateY(-70%);
+      }
+      /* 杠单字 */
+      .mj-act.is-kan .label {
+        font-size: 68px;
+        transform: translateY(-68%);
+      }
+      /* 和单字 */
+      .mj-act.is-ron .label {
+        font-size: 78px;
+        transform: translateY(-70%);
+      }
+      /* 拔北两字 */
+      .mj-act.is-kita .label {
+        font-size: 60px;
+        transform: translateY(-64%);
+      }
+      /* 流局两字 */
+      .mj-act.is-draw .label {
+        font-size: 62px;
+        transform: translateY(-64%);
+      }
+
+
+
+
+      .mj-act .label::before,
+      .mj-act .label::after {
+        content: attr(data-text);
+        position: absolute;
+        inset: 0;
+      }
+      /* 包边层 */
+      .mj-act .label::before {
+        z-index: 0;
+        color: var(--ink);
+        text-shadow:
+          3px 0 0 var(--ink),
+          -3px 0 0 var(--ink),
+          0 3px 0 var(--ink),
+          0 -3px 0 var(--ink),
+          2px 2px 0 var(--ink),
+          -2px 2px 0 var(--ink),
+          2px -2px 0 var(--ink),
+          -2px -2px 0 var(--ink),
+          0 4px 5px #00000070;
+      }
+      /* 渐变填充层 */
+      .mj-act .label::after {
+        z-index: 1;
+        color: transparent;
+        background: linear-gradient(var(--fill-a) 0%, var(--fill-b) 30%, var(--fill-c) 65%, var(--fill-d) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mj-hud-stage">
+      <!-- 左上局况面板：铜色八角框 + 深蓝底 -->
+      <div class="mj-info">
+        <div class="dora">
+          <img class="tile face" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/4z.png" alt="北" />
+          <img class="tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/背面 back/b_02.png" alt="背" />
+          <img class="tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/背面 back/b_02.png" alt="背" />
+          <img class="tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/背面 back/b_02.png" alt="背" />
+          <img class="tile" src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/背面 back/b_02.png" alt="背" />
+        </div>
+        <div class="sticks">
+          <div class="stick-group">
+            <span class="stick k1"></span>
+            <span class="stick-label"><span class="x">×</span><span class="n">0</span></span>
+          </div>
+          <div class="stick-group">
+            <span class="stick h1">
+              <svg viewBox="0 0 9 28" aria-hidden="true">
+                <g fill="#1a1a1a">
+                  <circle cx="3.1" cy="6" r="1.05" /><circle cx="5.9" cy="6" r="1.05" />
+                  <circle cx="3.1" cy="11.4" r="1.05" /><circle cx="5.9" cy="11.4" r="1.05" />
+                  <circle cx="3.1" cy="16.8" r="1.05" /><circle cx="5.9" cy="16.8" r="1.05" />
+                  <circle cx="3.1" cy="22.2" r="1.05" /><circle cx="5.9" cy="22.2" r="1.05" />
+                </g>
+              </svg>
+            </span>
+            <span class="stick-label"><span class="x">×</span><span class="n">0</span></span>
+          </div>
+        </div>
+      </div>
+      <!-- 吃牌选择：八角框 + 候选牌 + 八角返回按钮 -->
+      <div class="mj-chi">
+        <div class="mj-chi-title"><span>请选择要吃的牌</span></div>
+        <div class="mj-chi-box">
+          <div class="mj-chi-groups">
+            <button type="button" class="mj-chi-group">
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2p.png" alt="2筒" />
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3p.png" alt="3筒" />
+            </button>
+            <button type="button" class="mj-chi-group">
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/3p.png" alt="3筒" />
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/0p.png" alt="赡5筒" />
+            </button>
+          </div>
+        </div>
+        <button type="button" class="mj-chi-back" aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <!-- 返回箭头：顶部向左的箭头 + 右侧下弯的尾巴 -->
+            <g stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <!-- 横向主干 + 右端下弯 -->
+              <path d="M6.5 9.5h6.5a4.8 4.8 0 0 1 4.8 4.8v3" />
+              <!-- 左端箭头 -->
+              <path d="M10.2 5.8 6 9.5l4.2 3.7" />
+            </g>
+          </svg>
+        </button>
+      </div>
+      <!-- 两张牌选择：同款八角框 + 蓝色张数标签 -->
+      <div class="mj-pick">
+        <div class="mj-pick-box">
+          <div class="mj-pick-items">
+            <button type="button" class="mj-pick-item">
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/9m.png" alt="9万" />
+              <span class="count">4张</span>
+            </button>
+            <button type="button" class="mj-pick-item">
+              <img src="../../素材/麻将相关素材/mahjong_graphic-main/PNG 位图/默认风格 default style/竖 vertical/2p.png" alt="2筒" />
+              <span class="count is-furiten">振听</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+
+
+
+      <div class="mj-act-row">
+        <button type="button" class="mj-act is-riichi">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="立直">立直</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+
+        <button type="button" class="mj-act is-chi">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="吃">吃</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-call">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="碰">碰</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-kan">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="杠">杠</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+
+        <button type="button" class="mj-act is-pass">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="跳過">跳過</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-tsumo">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="自摸">自摸</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-ron">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="和">和</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-kita">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="拔北">拔北</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+        <button type="button" class="mj-act is-draw">
+          <span class="plate"></span>
+          <svg class="petal s" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+          <span class="label" data-text="流局">流局</span>
+          <svg class="petal b" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">
+            <ellipse cx="12" cy="7" rx="2.4" ry="2.8"/><ellipse cx="16.8" cy="10.2" rx="2.4" ry="2.8" transform="rotate(72 16.8 10.2)"/><ellipse cx="14.8" cy="16" rx="2.4" ry="2.8" transform="rotate(144 14.8 16)"/><ellipse cx="9.2" cy="16" rx="2.4" ry="2.8" transform="rotate(216 9.2 16)"/><ellipse cx="7.2" cy="10.2" rx="2.4" ry="2.8" transform="rotate(288 7.2 10.2)"/><circle cx="12" cy="12" r="1.2"/></g>
+          </svg>
+        </button>
+
+
+
+
+      </div>
+    </div>
+  </body>
+</html>

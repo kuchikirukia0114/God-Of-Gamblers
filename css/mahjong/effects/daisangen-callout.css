@@ -1,0 +1,71 @@
+/* 大三元：圆环中央的三字天青紫渐变标题。 */
+.mj-daisangen-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-daisangen-fx.is-active { opacity: 1; }
+.mj-daisangen-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-daisangen-fx__title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 20px);
+  transform: translate(-50%, -50%);
+}
+.mj-daisangen-fx__word {
+  display: block;
+  width: 1.08em;
+  color: #eef7ff;
+  opacity: 0;
+  font: clamp(92px, 12vw, 128px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4.5px #21175d;
+  paint-order: stroke fill;
+  background: linear-gradient(135deg,
+    #f8fbff 0%, #a9ddff 16%, #667eea 34%, #a76ee8 48%,
+    #f7f2ff 53.5%, #8deaff 57.5%, #7356d8 74%, #c5b8ff 90%, #eef7ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(6px 8px 0 rgba(11, 10, 48, .92))
+    drop-shadow(0 0 15px rgba(99, 190, 255, .58))
+    drop-shadow(0 0 7px rgba(194, 113, 255, .5));
+  transform: translateY(70px) scale(1.9);
+}
+.mj-daisangen-fx.is-active .mj-daisangen-fx__word {
+  animation: mj-daisangen-word-strike 390ms cubic-bezier(.14,.72,.2,1) forwards;
+}
+.mj-daisangen-fx__word:nth-child(1) { animation-delay: 1940ms !important; }
+.mj-daisangen-fx__word:nth-child(2) { animation-delay: 2150ms !important; }
+.mj-daisangen-fx__word:nth-child(3) { animation-delay: 2360ms !important; }
+
+@keyframes mj-daisangen-word-strike {
+  0% { opacity: 0; transform: translateY(70px) scale(1.9); }
+  48% { opacity: 1; transform: translateY(0) scale(.9, 1.08); }
+  70% { transform: translateY(0) scale(1.06, .96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-daisangen-fx__title { gap: 2px; }
+  .mj-daisangen-fx__word {
+    font-size: clamp(60px, 18vw, 94px);
+    -webkit-text-stroke-width: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-daisangen-fx__word { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}

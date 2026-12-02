@@ -1,0 +1,361 @@
+/* ═══════════════════════════════════════════════════════════
+   panel.css —— 右下角墨迹聊天区
+
+   【它在桌子外面】
+   聊天区固定贴在窗口右下，不跟着 1200×700 牌桌缩放，
+   字号永远不变。
+
+   【位置】贴底 22px，与视觉原型一致。
+
+   【尺寸策略】
+     width:  min(320px, calc(50vw - 310px), calc(100vw - 48px))
+     height: min(472px, calc(100vh - 118px))
+     · 320px 是刻意压窄的：只占右侧一条，尽量少压牌面。
+     · 100vh - 118px = 底部 22 + 顶部留 96
+       （躲顶部状态与右上牌区，最高到 ~79px）
+     取小值，窗口再矮也不会顶进上方 HUD。
+
+   【为什么不整体上抬】
+   底部中央的操作栏（德州 4 按钮共 556px 宽、21 点押注 130px）
+   是 bottom:22px 居中。聊天区若也贴底靠右，窄窗口下两者矩形会相交。
+   正确做法是保持贴底、把宽度收窄，让出操作栏右边的空间：
+
+     calc(50vw - 310px)
+     310 = 操作栏半宽 278 + 间距 8 + 右外边距 24
+
+   1024 以下实在没空间，才允许视觉层叠；此时操作栏 z-index 20
+   高于聊天区 15，按钮始终在上层可点。
+
+   【层级】
+   z-index 15，低于 HUD 操作层（20）与结算暗幕（35）。
+   这样加注/押注抽屉展开时能盖在聊天上，不会被聊天挡掉滑杆。
+
+   【音效】
+   组件只引用语义 ID（chat.send），具体文件在 js/core/audio.js。
+   ═══════════════════════════════════════════════════════════ */
+
+.table-chat {
+  position: absolute;
+  right: calc(env(safe-area-inset-right, 0px) + 24px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  z-index: 15;
+  width: min(320px, calc(50vw - 310px), calc(100vw - 48px));
+  height: min(472px, calc(100vh - 118px));
+  display: flex;
+  flex-direction: column;
+  /* 外壳不吃鼠标，避免整块矩形盖住牌面背景；
+     消息流自己会把 pointer-events 打回 auto 以便滚轮滚动。 */
+  pointer-events: none;
+}
+
+/* ── 消息流 ── */
+
+.table-chat__stream {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 6px 4px 2px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 11%, #000 100%);
+  mask: linear-gradient(to bottom, transparent 0%, #000 11%, #000 100%);
+  /* 必须吃鼠标才收得到滚轮。
+     它上方没有 HUD 遮挡（右上牌区在更上面），背景是透明的，
+     所以不会像整块外壳那样挡住牌面点击。 */
+  pointer-events: auto;
+}
+
+/* 滚轮落在消息上时不要让整页跟着跳 */
+.table-chat__stream { overscroll-behavior: contain; }
+
+.table-chat__stream::-webkit-scrollbar { width: 5px; }
+.table-chat__stream::-webkit-scrollbar-track { background: transparent; }
+.table-chat__stream::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+/* ── 单条消息 ──
+   NPC：头像在左，铭牌 + 气泡都左对齐。
+   自己：整行镜像（头像在最右），铭牌与气泡右对齐。
+   自己的铭牌样式与 NPC 完全一致（白条在左），不做反向特判。 */
+
+.chat-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  animation: chat-in 180ms cubic-bezier(.16, .82, .24, 1) both;
+  /* 让滚轮穿透到父级消息流 */
+  pointer-events: none;
+}
+
+/* 自己的发言整行镜像：头像落到最右，铭牌与气泡贴着右侧堆叠 */
+.chat-item.is-self {
+  flex-direction: row-reverse;
+}
+
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.chat-item__portrait {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  background: #1c1d1b;
+  pointer-events: auto;
+}
+
+.chat-item__portrait img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.chat-item__box {
+  flex: 1 1 auto;
+  max-width: calc(100% - 54px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.chat-item.is-self .chat-item__box {
+  align-items: flex-end;
+}
+
+/* 角色铭牌：随名字长度自适应 */
+.chat-item__nameplate {
+  width: fit-content;
+  /* flex 居中让字在框内真正对中，不再依赖字体上/下沿 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 垂直 5/3 不对称，是实测出来的，不是随手写的：
+     这个字体 13px 的行盒下伸区是空的（fontAscent 12 / fontDescent 5，
+     而汉字墨迹只占上升 10 / 下降 1）。用行盒居中会让墨迹偏上，
+     截图验证：上下都给 12px 水平与 4px/4px 垂直时，墨迹落在 上 4 / 下 6。
+     上方多给 1px、下方少给 1px，墨迹就回到正中。
+     改字号或换字体后这两个值要重新量。 */
+  padding: 5px 12px 3px;
+
+
+  background: rgba(6, 7, 7, .88);
+  /* 白条用内阴影画：不占布局宽度，否则字会被整体推右 3px */
+  box-shadow: inset 3px 0 0 #96948c;
+  color: #f7f4e9;
+  font: 400 13px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+  pointer-events: auto;
+  clip-path: polygon(
+    0 0, calc(100% - 2px) 0,
+    100% 24%, calc(100% - 3px) 76%, calc(100% - 1px) 100%,
+    0 100%
+  );
+}
+
+/* 台词底部墨块：随字长自适应，字号与字体实时受「通用设置 → 美化」控制 */
+.chat-item__bubble {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 13px 8px 11px;
+  background: rgba(6, 7, 7, .84);
+  color: #dedbd0;
+  font-family: var(--chat-bubble-font, inherit);
+  font-size: var(--chat-bubble-size, 14px);
+  line-height: 1.52;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+  pointer-events: auto;
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 17%, calc(100% - 4px) 36%, calc(100% - 1px) 62%, calc(100% - 3px) 86%, calc(100% - 4px) 100%,
+    2px 100%, 0 84%, 3px 56%, 1px 28%, 0 12%
+  );
+  filter: drop-shadow(1px 3px 0 rgba(0, 0, 0, .42));
+}
+
+.chat-item.is-self .chat-item__bubble {
+  background: rgba(24, 27, 26, .9);
+  color: #f7f4e9;
+  clip-path: polygon(
+    2px 0, calc(100% - 3px) 0,
+    100% 14%, calc(100% - 1px) 32%, calc(100% - 3px) 58%, 100% 84%, calc(100% - 2px) 100%,
+    4px 100%, 3px 86%, 1px 62%, 4px 36%, 0 17%
+  );
+}
+
+/* ═════ 底部输入栏 ═════
+   · 输入框默认 38，最多向上扩展到 3 行（78px）
+   · 发送按钮压低为 36px，底部对齐，输入框增高时按钮纹丝不动 */
+
+.table-chat__composer {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.table-chat__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  max-height: 78px;
+  padding: 9px 13px;
+  /* 浏览器给 textarea 的默认边框是 1px solid #858585，
+     深色底上就是一条刺眼的白边，必须显式清掉。
+     注意：清掉后不要再加任何描边或内阴影——
+     输入框左侧有切角，任何沿左边缘画的线都会破坏那个不规则边。 */
+  border: none;
+  outline: none;
+  background: rgba(6, 7, 7, .84);
+  font-size: 14px;
+  line-height: 20px;
+  color: #f7f4e9;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .88);
+  resize: none;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+  -webkit-user-select: text;
+  user-select: text;
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 19%, calc(100% - 3px) 44%, calc(100% - 1px) 72%, calc(100% - 4px) 100%,
+    2px 100%, 0 82%, 2px 48%, 0 16%
+  );
+  filter: drop-shadow(1px 3px 0 rgba(0, 0, 0, .46));
+  transition: background .15s ease;
+}
+
+.table-chat__input::-webkit-scrollbar { width: 4px; }
+.table-chat__input::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .24);
+  border-radius: 2px;
+}
+
+/* 聚焦只提亮底色。不动 border / outline / box-shadow，
+   否则会沿着左侧切角画出一条线，破坏那个不规则边。 */
+.table-chat__input:focus {
+  background: rgba(6, 7, 7, .93);
+}
+
+.table-chat__input::placeholder {
+  color: rgba(222, 219, 208, .38);
+}
+
+/* 朱砂红切角发送按钮：36px，固定在右下角不随输入框上移 */
+.table-chat__send {
+  position: relative;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #be473b;
+  color: #f7f4e9;
+  font: 400 15px/1 "FZFW Zhu", sans-serif;
+  letter-spacing: .1em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .72);
+  clip-path: polygon(
+    2px 0, calc(100% - 2px) 0,
+    100% 22%, calc(100% - 3px) 54%, calc(100% - 1px) 82%, calc(100% - 3px) 100%,
+    2px 100%, 0 78%, 2px 44%, 0 18%
+  );
+  filter: drop-shadow(1px 3px 0 rgba(0, 0, 0, .46));
+  transition: background .14s ease, color .14s ease, transform .08s ease;
+}
+
+.table-chat__send:hover {
+  background: #d15345;
+  color: #fff;
+}
+
+.table-chat__send:active {
+  transform: translateY(1px);
+}
+
+.table-chat__send-icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  opacity: .92;
+}
+
+/* ═════ 窄屏：只改宽度，高度与贴底位置都不动 ═════
+
+   width 里那个 calc(50vw - 310px) 已经保证让开操作栏。
+   下面这些只是给更小的窗口逐步缩一点，始终贴底。 */
+
+@media (max-width: 1400px) {
+  .table-chat { width: min(320px, calc(50vw - 305px), calc(100vw - 40px)); }
+}
+
+@media (max-width: 1280px) {
+  .table-chat { width: min(300px, calc(50vw - 300px), calc(100vw - 36px)); }
+}
+
+@media (max-width: 1200px) {
+  .table-chat { width: min(290px, calc(50vw - 295px), calc(100vw - 32px)); }
+}
+
+/* 1100 以下桌面操作栏占据中央，宽度已放到下限，允许与操作栏
+   在视觉上贴边；操作栏 z-index 20 高于聊天 15，按钮永远在上层。 */
+@media (max-width: 1100px) {
+  .table-chat { width: min(280px, calc(100vw - 90px)); }
+}
+
+@media (max-width: 900px) {
+  .table-chat { width: min(260px, calc(100vw - 70px)); }
+}
+
+/* ═════ 手机（≤720px）：整个聊天区隐藏 ═════
+
+   不是偷懒，是几何上确实放不下。390×844 实测：
+     · 左下玩家列表  24 ~ 259（235 宽，7 行共 498 高）
+     · 右上公共牌区  152 ~ 368，底边到 y≈104
+     · 底部操作栏   143 ~ 247（z-index 20）
+   留给聊天的最大宽度 ≈ 390 - 259 - 12 = 119px，
+   塞不进一个能读的墨块气泡。
+
+   强行压缩只会得到一个和玩家列表叠在一起的残废面板，
+   所以窄屏直接不渲染这块 UI。桌面/平板不受影响。
+
+   以后真要做手机端，正确方向是「点击展开的全屏聊天浮层」，
+   而不是在牌桌上硬挤一个常驻块。 */
+
+@media (max-width: 720px) {
+  .table-chat { display: none; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-item { animation: none; }
+  .table-chat__stream { scroll-behavior: auto; }
+}

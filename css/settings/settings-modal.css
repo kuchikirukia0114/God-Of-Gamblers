@@ -1,0 +1,3821 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   settings-modal.css —— 赌博达人（Casino2d）设置系统完整样式模块
+
+   【设计铁律（详见根目录 DESIGN.md）】
+   1. 100% 不透明实心色板：严禁使用半透明底色（rgba/transparent）或渐变色作为面板、
+      卡片、凹槽输入框或按钮底色。
+   2. 标准色值：
+      - 弹窗主底板：#090a0b
+      - 右侧内容面板：#0e1011
+      - 卡片容器底色：#141618
+      - 凹槽输入框底色：#050606（配顶部/左侧纯黑暗边与内阴影）
+      - 粉笔白：#f7f4e9 / 浓墨黑字：#121515 / 朱砂红：#be473b / 赌桌绿：#3a6b4c
+   3. 左侧导航栏（.casino-settings-index）：大镖客手绘不规则折线切角（clip-path）
+      + 炭黑选中底色 #3d3a35 + 左侧 4px 朱砂红印记。
+   4. 无缝连通 Tab 栏（用于 Agent配置 与 信息块）：活动 Tab 用 ::after 向下遮盖
+      内容框顶边，配合 JS 整数像素列宽，彻底消除 1px 重影与亚像素缺口。
+
+   【包含板块】
+   - 通用外壳与左侧切角导航栏（.casino-settings-*）
+   - 通用表单控件库（.cs-section / .cs-field / .cs-input / .cs-switch / .cs-slider / .cs-btn）
+   - API配置 四级视图（.cs-api-*）
+   - 预设 六级视图与拖拽排序（.cs-preset-*）
+   - 主聊天 过滤规则与折叠楼层预览（.cs-main-chat-*）
+   - 世界书 四级视图与状态指示灯（.cs-wb-*）
+   - Agent配置 四玩法无缝 Tab、卡片、麻将自定义皮肤抽屉与 1:1 头像裁剪器（.cs-agent-*）
+   - 信息块 四分类无缝 Tab 与手风琴折叠卡片（.cs-info-block-*）
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --chalk: #f7f4e9;
+  --stone: #dedbd0;
+  --ash: #96948c;
+  --charcoal: #3d3a35;
+  --charcoal-edge: #2b2926;
+}
+
+:where(
+  .casino-settings-host button,
+  .casino-settings-host input,
+  .casino-settings-host textarea,
+  .cs-dropdown-portal button
+) {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  outline: none;
+}
+
+.casino-settings-host button,
+.cs-dropdown-portal button {
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   3. 设置弹窗外壳 & 利落细框表单视觉体系（大镖客配色 + 现代可读性）
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --cs-bg-overlay: rgba(3, 4, 4, .72);
+  --cs-bg-window: #090a0b;
+  --cs-bg-pane: #0e1011;
+  --cs-bg-card: #141618;
+  --cs-bg-input: #050606;
+  --cs-border-outer: #4a4740;
+  --cs-border-pane: #383530;
+  --cs-border-subtle: #2b2926;
+  --cs-border-focus: #f7f4e9;
+  --cs-red: #be473b;
+  --cs-red-hover: #d15345;
+  --cs-gold: #d4b475;
+  --cs-green: #6fb382;
+}
+
+.casino-settings-host {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--cs-bg-overlay);
+  backdrop-filter: blur(3px);
+  animation: cs-fade-in 150ms ease-out both;
+}
+
+.casino-settings-host[hidden] {
+  display: none !important;
+}
+
+@keyframes cs-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes cs-win-in {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 弹窗主窗口：外框 2px 实线包边与硬投影，顶部标题栏 + 下方左右分栏 */
+.casino-settings-window {
+  position: relative;
+  width: min(1120px, calc(100vw - 48px));
+  height: min(820px, calc(100vh - 44px));
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  background: var(--cs-bg-window);
+  border: 2px solid var(--cs-border-outer);
+  border-radius: 6px;
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, .85),
+    0 18px 46px rgba(0, 0, 0, .72);
+  color: var(--chalk);
+  overflow: hidden;
+  animation: cs-win-in 170ms cubic-bezier(.16, .84, .26, 1) both;
+}
+
+/* 顶部标题栏 */
+.casino-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 0 20px;
+  background: #141618;
+  border-bottom: 2px solid var(--cs-border-outer);
+}
+
+.casino-settings-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.casino-settings-title {
+  margin: 0;
+  color: var(--chalk);
+  font: 400 21px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .12em;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+}
+
+.casino-settings-title-en {
+  color: var(--ash);
+  font: 400 12px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .12em;
+  opacity: .78;
+}
+
+/* 关闭按钮：只有图标，不要底色/边框的按钮壳；用 flex 精确居中，避免字形基线偏移 */
+.casino-settings-close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ash);
+  line-height: 1;
+  transition: color .14s ease;
+}
+
+.casino-settings-close svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.casino-settings-close:hover {
+  color: var(--chalk);
+  background: none;
+  border-color: transparent;
+}
+
+.casino-settings-close:focus-visible {
+  outline: 2px solid var(--cs-border-pane);
+  outline-offset: 2px;
+}
+
+/* 主体左右分栏（对齐 SillyAssistant 左导航 + 右内容区结构） */
+.casino-settings-view {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+}
+
+/* 左侧导航栏（融合方案B：大镖客不规则切角索引区） */
+.casino-settings-index {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 11px;
+  background: rgba(6, 7, 7, .94);
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 11%, calc(100% - 3px) 34%, 100% 62%, calc(100% - 2px) 86%, calc(100% - 4px) 100%,
+    2px 100%, 0 88%, 3px 56%, 0 26%, 2px 9%
+  );
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, .85),
+    inset 0 0 0 1px rgba(222, 219, 208, .14);
+  filter: drop-shadow(2px 4px 0 rgba(0, 0, 0, .65));
+}
+
+.casino-settings-index-item {
+  position: relative;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 0;
+  border: none;
+  background: rgba(20, 22, 23, .55);
+  color: var(--ash);
+  font: 400 18px/1.1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-align: center;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .9);
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 22%, calc(100% - 3px) 54%, calc(100% - 1px) 84%, calc(100% - 4px) 100%,
+    2px 100%, 0 78%, 3px 44%, 0 18%
+  );
+  transition: color .14s ease, background .14s ease, transform .1s ease;
+}
+
+.casino-settings-index-item:nth-child(even) {
+  clip-path: polygon(
+    2px 0, calc(100% - 4px) 0,
+    100% 18%, calc(100% - 2px) 48%, 100% 79%, calc(100% - 3px) 100%,
+    4px 100%, 0 82%, 2px 52%, 0 24%
+  );
+}
+
+.casino-settings-index-item:hover {
+  color: var(--chalk);
+  background: rgba(61, 58, 53, .48);
+}
+
+.casino-settings-index-item.is-active {
+  color: var(--chalk);
+  background: var(--charcoal);
+  box-shadow: inset 4px 0 0 var(--cs-red);
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .65));
+}
+
+/* 右侧内容主容器 */
+.casino-settings-main {
+  min-width: 0;
+  min-height: 0;
+  display: block;
+}
+
+.casino-settings-panel {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cs-bg-pane);
+  border: 2px solid var(--cs-border-outer);
+  border-radius: 6px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.casino-settings-panel[hidden] {
+  display: none !important;
+}
+
+/* 标准页面骨架：上方滚动区 + 底部右下角操作按钮行 */
+.cs-page {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.cs-scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-scroll::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+/* 顶部样板提示横幅 */
+.cs-showcase-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  background: rgba(6, 7, 7, .92);
+  border: 1px solid var(--cs-border-pane);
+  border-left: 3px solid var(--cs-red);
+  border-radius: 4px;
+  color: var(--stone);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cs-showcase-banner__tag {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  background: var(--cs-red);
+  border: none;
+  border-radius: 2px;
+  color: var(--chalk);
+  font: 400 12px/1.2 "FZFW Zhu", sans-serif;
+  letter-spacing: .08em;
+}
+
+/* 分节卡片（利落细框） */
+.cs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--cs-bg-card);
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+}
+
+/* 场景段只在对应玩法页面显示；display:flex 会盖掉原生 [hidden] */
+.cs-section[hidden] {
+  display: none !important;
+}
+
+.cs-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(222, 219, 208, .08);
+}
+
+.cs-section__title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.cs-section__title {
+  color: var(--chalk);
+  font: 400 17px/1.1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .9);
+}
+
+.cs-section__hint {
+  color: var(--ash);
+  font-size: 12px;
+}
+
+/* 拨动开关（Switch：深黑凹槽 + 开启态实心粉笔白底配浓墨黑滑块，无半透明红） */
+.cs-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.cs-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.cs-switch__track {
+  width: 42px;
+  height: 22px;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .24);
+  border-top-color: rgba(0, 0, 0, .9);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, .88),
+    0 1px 0 rgba(255, 255, 255, .04);
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.cs-switch__thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--ash);
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, .85);
+  transition: transform .15s cubic-bezier(.2, .85, .3, 1), background .15s ease, box-shadow .15s ease;
+}
+
+.cs-switch__input:checked + .cs-switch__track {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, .25),
+    0 1px 3px rgba(0, 0, 0, .65);
+}
+
+.cs-switch__input:checked + .cs-switch__track .cs-switch__thumb {
+  transform: translateX(20px);
+  background: #121515;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+
+/* 表单字段网格 */
+.cs-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cs-field--full {
+  grid-column: 1 / -1;
+}
+
+.cs-field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--stone);
+  font-size: 13px;
+  letter-spacing: .04em;
+}
+
+.cs-field__sub {
+  color: var(--ash);
+  font-size: 11px;
+}
+
+/* 文本/数字输入框 & 多行文本（融合方案B：内阴影深凹槽质感 + 开启文本选中） */
+.cs-input,
+.cs-textarea {
+  width: 100%;
+  padding: 8px 11px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .16);
+  border-top-color: rgba(0, 0, 0, .92);
+  border-left-color: rgba(0, 0, 0, .78);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+  color: var(--chalk);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-user-select: text;
+  user-select: text;
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.cs-input {
+  height: 36px;
+}
+
+.cs-textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.cs-input:focus,
+.cs-textarea:focus {
+  border-color: var(--cs-border-focus);
+  border-top-color: rgba(247, 244, 233, .38);
+  background: rgba(3, 4, 4, .98);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, .92),
+    0 0 0 1px rgba(247, 244, 233, .12);
+}
+
+.cs-input::placeholder,
+.cs-textarea::placeholder {
+  color: rgba(150, 148, 140, .55);
+}
+
+/* 下拉选择按钮（同步凹陷感） */
+.cs-select-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .16);
+  border-top-color: rgba(0, 0, 0, .92);
+  border-left-color: rgba(0, 0, 0, .78);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+  color: var(--chalk);
+  font-size: 13px;
+  text-align: left;
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.cs-select-btn:hover,
+.cs-select-btn[aria-expanded="true"] {
+  border-color: var(--cs-border-focus);
+  background: rgba(10, 12, 13, .98);
+}
+
+.cs-select-btn__arrow {
+  color: var(--ash);
+  font-size: 11px;
+  transition: transform .15s ease;
+}
+
+.cs-select-btn[aria-expanded="true"] .cs-select-btn__arrow {
+  transform: rotate(180deg);
+  color: var(--chalk);
+}
+
+/* 弹出式下拉列表 Portal */
+.cs-dropdown-portal {
+  position: fixed;
+  z-index: 260;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: #0b0c0d;
+  border: 2px solid var(--cs-border-outer);
+  border-radius: 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .78);
+}
+
+.cs-dropdown-option {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 3px;
+  color: var(--stone);
+  font-size: 13px;
+  text-align: left;
+  transition: background .12s ease, color .12s ease;
+}
+
+.cs-dropdown-option:hover {
+  background: rgba(247, 244, 233, .08);
+  color: var(--chalk);
+}
+
+.cs-dropdown-option.is-selected {
+  background: var(--chalk);
+  color: #121515;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* 音量滑块行（深凹槽容器 + 粉笔白高反差滑块） */
+.cs-slider-wrap {
+  height: 36px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .16);
+  border-top-color: rgba(0, 0, 0, .92);
+  border-left-color: rgba(0, 0, 0, .78);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+}
+
+.cs-slider {
+  flex: 1 1 auto;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: rgba(0, 0, 0, .85);
+  border: 1px solid rgba(222, 219, 208, .18);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .95);
+  cursor: pointer;
+}
+
+.cs-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 16px;
+  background: var(--chalk);
+  border: 2px solid #121515;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+  cursor: pointer;
+}
+
+.cs-slider-val {
+  flex: 0 0 32px;
+  text-align: right;
+  color: var(--chalk);
+  font: 400 15px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .04em;
+}
+
+/* 卡片网格样板（对齐 API 卡片 / 标签卡片） */
+.cs-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.cs-card {
+  position: relative;
+  min-height: 68px;
+  padding: 11px 30px 11px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: var(--cs-bg-input);
+  border: 1px solid var(--cs-border-pane);
+  border-radius: 4px;
+  text-align: left;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-card:hover {
+  border-color: var(--cs-border-focus);
+  background: rgba(18, 20, 21, .96);
+}
+
+.cs-card.is-selected {
+  border-color: rgba(212, 180, 117, .65);
+  box-shadow: inset 3px 0 0 var(--cs-gold);
+}
+
+.cs-card__name {
+  color: var(--chalk);
+  font: 400 15px/1.15 "FZFW Zhu", sans-serif;
+  letter-spacing: .05em;
+}
+
+.cs-card__sub {
+  color: var(--ash);
+  font-size: 12px;
+  font-family: "Consolas", "Segoe UI", monospace;
+}
+
+.cs-card__sub--deepseek { color: #73a7f5; }
+.cs-card__sub--claude   { color: #d89b6c; }
+.cs-card__sub--gemini   { color: #84c99b; }
+
+.cs-card__del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: var(--ash);
+  font-size: 15px;
+  transition: color .12s ease, background .12s ease;
+}
+
+.cs-card__del:hover {
+  color: #f07167;
+  background: rgba(190, 71, 59, .18);
+}
+
+.cs-card--add {
+  padding: 11px;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--ash);
+  font-size: 22px;
+}
+
+.cs-card--add:hover {
+  color: var(--chalk);
+  border-color: var(--cs-border-focus);
+}
+
+/* 角色 Agent 绑定行卡片样板 */
+.cs-demo-agent-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  background: var(--cs-bg-input);
+  border: 1px solid var(--cs-border-pane);
+  border-radius: 4px;
+}
+
+.cs-demo-agent-card__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 128px;
+}
+
+.cs-demo-agent-card__avatar {
+  width: 40px;
+  height: 40px;
+  background: #1c1d1b;
+  border: 1px solid rgba(222, 219, 208, .24);
+  border-radius: 3px;
+  overflow: hidden;
+  flex: 0 0 40px;
+}
+
+.cs-demo-agent-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.cs-demo-agent-card__name {
+  color: var(--chalk);
+  font: 400 16px/1.1 "FZFW Zhu", sans-serif;
+  letter-spacing: .06em;
+}
+
+.cs-demo-agent-card__role {
+  color: var(--ash);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.cs-demo-agent-card__binds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+/* 底部操作栏与主次按钮 */
+.cs-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cs-border-subtle);
+}
+
+.cs-btn {
+  height: 34px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #f7f4e9;
+  border: 2px solid #2b2926;
+  border-radius: 5px;
+  box-shadow: none;
+  color: #121515;
+  font: 400 15px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: none;
+  transition: background .14s ease, border-color .14s ease, color .14s ease, transform .08s ease;
+}
+
+.cs-btn:hover {
+  background: #ffffff;
+  border-color: #3d3a35;
+  color: #121515;
+}
+
+.cs-btn:active {
+  transform: translateY(1px);
+}
+
+.cs-btn--primary {
+  background: #be473b;
+  border: 2px solid #2b2926;
+  box-shadow: none;
+  color: #f7f4e9;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.cs-btn--primary:hover {
+  background: #d15345;
+  border-color: #3d3a35;
+  color: #ffffff;
+}
+
+.cs-btn.is-saved {
+  background: #3a6b4c;
+  border-color: #2b2926;
+  box-shadow: none;
+  color: #f7f4e9;
+}
+
+/* 其余6个板块的空白待填占位容器 */
+.cs-empty-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px;
+  text-align: center;
+  color: var(--ash);
+}
+
+.cs-empty-stage__title {
+  color: var(--chalk);
+  font: 400 22px/1.2 "FZFW Zhu", sans-serif;
+  letter-spacing: .1em;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .9);
+}
+
+.cs-empty-stage__desc {
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ash);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   4. API配置板块（1:1 复刻 SillyAssistant 四级视图 + 方案A浓墨细框风）
+   ═══════════════════════════════════════════════════════════ */
+.cs-api-page {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 22px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-api-page::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-api-page::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+/* 4.1 列表视图：单列全宽长条卡片 */
+.cs-api-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cs-api-card {
+  position: relative;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 44px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  background: var(--cs-bg-card);
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  color: var(--chalk);
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-api-card:hover,
+.cs-api-card:focus-visible {
+  border-color: var(--cs-border-focus);
+  background: rgba(18, 20, 21, .96);
+}
+
+.cs-api-card__name,
+.cs-api-card__model {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+}
+
+.cs-api-card__name {
+  font: 400 18px/1.2 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  color: var(--chalk);
+}
+
+.cs-api-card__model {
+  color: #8a8f98;
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: .04em;
+  font-family: "Consolas", "Segoe UI", system-ui, sans-serif;
+}
+
+.cs-api-card__model--gpt,
+.cs-api-card__model--deepseek,
+.cs-api-card__model--gemini,
+.cs-api-card__model--claude,
+.cs-api-card__model--grok {
+  display: inline-block;
+  width: fit-content;
+  text-shadow: none;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cs-api-card__model--gpt {
+  background-image: linear-gradient(90deg, #8fffd0 0%, #00d084 45%, #00a86b 100%);
+}
+
+.cs-api-card__model--deepseek {
+  background-image: linear-gradient(90deg, #4e6cff 0%, #b4cce9 100%);
+}
+
+.cs-api-card__model--gemini {
+  background-image: linear-gradient(90deg, #d8caff 0%, #60a5e9 100%);
+}
+
+.cs-api-card__model--claude {
+  background-image: linear-gradient(90deg, #ffd3a3 0%, #f28a3c 48%, #c96a2c 100%);
+}
+
+.cs-api-card__model--grok {
+  background-image: linear-gradient(90deg, #e6edf6 0%, #8b8b97 100%);
+}
+
+.cs-api-card__delete {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--ash);
+  font-size: 20px;
+  line-height: 1;
+  transition: color .14s ease, background .14s ease;
+}
+
+.cs-api-card__delete:hover {
+  color: #e65b4f;
+  background: rgba(190, 71, 59, .16);
+}
+
+.cs-api-card--add {
+  padding: 10px 16px;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--ash);
+}
+
+.cs-api-card--add:hover {
+  color: var(--chalk);
+  border-color: var(--cs-border-focus);
+}
+
+.cs-api-card__plus {
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* 4.2 详情编辑页（名称 / URL端点 / API_Key / 模型） */
+.cs-api-blank-page,
+.cs-api-model-page,
+.cs-api-config-page-inner {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.cs-api-fields {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.cs-api-field {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--chalk);
+}
+
+.cs-api-field--short {
+  width: 180px;
+  flex: 0 0 auto;
+}
+
+.cs-api-field__title {
+  display: block;
+  color: var(--chalk);
+  font: 400 17px/1.15 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+}
+
+.cs-api-field__title[data-api-url-complete],
+.cs-api-field__title[data-api-key-visibility] {
+  cursor: pointer;
+  width: fit-content;
+  transition: color .14s ease;
+}
+
+.cs-api-field__title[data-api-url-complete]:hover,
+.cs-api-field__title[data-api-key-visibility]:hover {
+  color: var(--cs-gold);
+}
+
+.cs-api-input-card {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .16);
+  border-top-color: rgba(0, 0, 0, .92);
+  border-left-color: rgba(0, 0, 0, .78);
+  border-radius: 4px;
+  color: var(--chalk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.cs-api-input-card:focus-within,
+.cs-api-input-card--picker:hover {
+  border-color: var(--cs-border-focus);
+  border-top-color: rgba(247, 244, 233, .38);
+  background: rgba(3, 4, 4, .98);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, .92),
+    0 0 0 1px rgba(247, 244, 233, .12);
+}
+
+.cs-api-input-card--picker,
+.cs-api-input-card--picker .cs-api-input-card__input {
+  cursor: pointer;
+}
+
+.cs-api-input-card--short {
+  width: 180px;
+}
+
+.cs-api-input-card__input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: .03em;
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-api-input-card__input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.cs-api-input-card__input[type="number"]::-webkit-outer-spin-button,
+.cs-api-input-card__input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.cs-api-input-card__input:disabled {
+  color: rgba(150, 148, 140, .45);
+  cursor: not-allowed;
+}
+
+/* 4.3 模型选择页 */
+.cs-api-model-list {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-api-model-card {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  background: var(--cs-bg-card);
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  color: var(--stone);
+  font-size: 14px;
+  font-family: "Consolas", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .03em;
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .42);
+  transition: border-color .14s ease, color .14s ease, background .14s ease;
+}
+
+.cs-api-model-card:hover,
+.cs-api-model-card:focus-visible {
+  border-color: var(--cs-border-focus);
+  color: var(--chalk);
+  background: rgba(18, 20, 21, .96);
+}
+
+.cs-api-model-card.is-selected {
+  border-color: rgba(111, 179, 130, .78);
+  color: #8fd48f;
+  box-shadow: inset 3px 0 0 #6fb382;
+}
+
+.cs-api-model-card__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-api-model-empty {
+  color: var(--ash);
+  font: 400 16px/1.4 "FZFW Zhu", sans-serif;
+  letter-spacing: .06em;
+}
+
+/* 4.4 高级参数配置子页（三栏布局：左 Temperature/Top_P | 中 流式/请求模式 | 右 DeepSeek/Gemini/防截断） */
+.cs-api-config-content {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 180px minmax(220px, 1fr) minmax(280px, 320px);
+  align-items: start;
+  justify-content: start;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cs-api-param-row {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cs-api-param-title {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ash);
+  cursor: pointer;
+}
+
+.cs-api-param-title.is-enabled {
+  color: var(--chalk);
+}
+
+.cs-api-param-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cs-api-param-toggle-box {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(222, 219, 208, .28);
+  border-top-color: rgba(0, 0, 0, .9);
+  border-radius: 3px;
+  background: rgba(5, 6, 6, .96);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .88);
+  position: relative;
+  transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+
+.cs-api-param-toggle:checked + .cs-api-param-toggle-box {
+  border-color: var(--chalk);
+  background: var(--chalk);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+.cs-api-param-toggle:checked + .cs-api-param-toggle-box::after {
+  content: "✓";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -52%);
+  color: #121515;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* 中栏：流式模式 + 请求模式 */
+.cs-api-runtime-panel {
+  grid-column: 2;
+  min-width: 0;
+  height: 160px;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  padding: 0 18px;
+  border-left: 1px dashed rgba(222, 219, 208, .2);
+  border-right: 1px dashed rgba(222, 219, 208, .2);
+}
+
+.cs-api-runtime-row,
+.cs-api-request-mode {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cs-api-runtime-title,
+.cs-api-deepseek-subtitle,
+.cs-api-gemini-subtitle {
+  color: var(--chalk);
+  font: 400 17px/1.15 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  white-space: nowrap;
+}
+
+.cs-api-request-options,
+.cs-api-deepseek-options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cs-api-request-option,
+.cs-api-deepseek-option {
+  padding: 4px 2px;
+  color: var(--ash);
+  font: 400 17px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  transition: color .12s ease, transform .08s ease;
+}
+
+.cs-api-request-option:hover,
+.cs-api-request-option.is-active {
+  color: var(--chalk);
+}
+
+.cs-api-request-option.is-active {
+  border-bottom: 2px solid var(--cs-red);
+}
+
+/* 右栏：DeepSeek + Gemini + 防截断传输 */
+.cs-api-provider-panels {
+  grid-column: 3;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cs-api-deepseek-panel {
+  min-width: 0;
+  min-height: 160px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(222, 219, 208, .2);
+  display: grid;
+  grid-template-rows: 32px 46px 46px;
+  row-gap: 8px;
+}
+
+.cs-api-deepseek-title.is-enabled {
+  color: #4e8cff;
+}
+
+.cs-api-deepseek-panel:not(.is-enabled) .cs-api-deepseek-subtitle {
+  color: rgba(150, 148, 140, .45);
+}
+
+.cs-api-deepseek-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cs-api-deepseek-strength {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.cs-api-deepseek-option.is-active {
+  color: #4e8cff;
+  border-bottom: 2px solid #4e8cff;
+}
+
+.cs-api-deepseek-option:disabled {
+  color: rgba(150, 148, 140, .38);
+  border-bottom-color: transparent;
+  cursor: not-allowed;
+}
+
+.cs-switch__input:disabled + .cs-switch__track {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.cs-api-gemini-panel {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(222, 219, 208, .2);
+}
+
+.cs-api-gemini-panel:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.cs-api-gemini-title.is-enabled > span:first-child {
+  background: linear-gradient(90deg, #8ab4f8 0%, #a78bfa 54%, #f0abfc 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+.cs-api-gemini-panel:not(.is-enabled) .cs-api-gemini-subtitle {
+  color: rgba(150, 148, 140, .45);
+}
+
+.cs-api-gemini-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-api-gemini-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-api-gemini-select-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .16);
+  border-top-color: rgba(0, 0, 0, .92);
+  border-left-color: rgba(0, 0, 0, .78);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+  color: var(--chalk);
+  font-size: 13px;
+  text-align: left;
+  position: relative;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-api-gemini-select-btn::after {
+  content: "▼";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ash);
+  font-size: 10px;
+}
+
+.cs-api-gemini-select-btn:hover:not(:disabled),
+.cs-api-gemini-select-btn[aria-expanded="true"] {
+  border-color: var(--cs-border-focus);
+}
+
+.cs-api-gemini-select-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* API 底部操作按钮区（左侧配置按钮 + 右侧连接/保存/返回） */
+.cs-api-actions {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cs-border-subtle);
+}
+
+.cs-api-btn--config {
+  order: -1;
+  margin-right: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   5. 预设板块（1:1 复刻 SillyAssistant 六级视图 + 长按拖拽排序 + 凹槽高反差风）
+   ═══════════════════════════════════════════════════════════ */
+.cs-preset-page {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 18px 22px;
+}
+
+.cs-preset-page[data-cs-preset-mode="edit"],
+.cs-preset-page[data-cs-preset-mode="blockEdit"],
+.cs-preset-page[data-cs-preset-mode="infoPick"],
+.cs-preset-page[data-cs-preset-mode="worldBookPick"] {
+  grid-template-rows: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.cs-preset-page[data-cs-preset-mode="preview"] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.cs-preset-content,
+.cs-preset-list,
+.cs-preset-name-panel,
+.cs-preset-block-panel {
+  min-width: 0;
+  min-height: 0;
+}
+
+.cs-preset-content {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-preset-content::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-preset-content::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+.cs-preset-list {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 预设卡片 & 选择器卡片 */
+.cs-preset-card {
+  width: 100%;
+  height: 60px;
+  min-height: 60px;
+  padding: 0 18px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #141618;
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    0 2px 0 rgba(0, 0, 0, .45);
+  color: var(--stone);
+  text-align: left;
+  transition: background .15s ease, border-color .15s ease, transform .08s ease;
+}
+
+.cs-preset-card:hover,
+.cs-preset-card:focus-visible {
+  border-color: var(--cs-border-focus);
+  background: rgba(14, 16, 17, .98);
+  color: var(--chalk);
+}
+
+.cs-preset-card:active {
+  transform: translateY(1px);
+}
+
+.cs-preset-card.is-selected {
+  border-color: rgba(111, 179, 130, .78);
+  box-shadow:
+    inset 3px 0 0 #6fb382,
+    inset 0 2px 5px rgba(0, 0, 0, .85);
+}
+
+.cs-preset-card.is-selected .cs-preset-card__name {
+  color: #8fd48f;
+}
+
+.cs-preset-card__name {
+  font: 400 18px/1.15 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  color: var(--chalk);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-preset-card__delete {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--ash);
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .14s ease, color .14s ease, background .14s ease;
+}
+
+.cs-preset-card:hover .cs-preset-card__delete,
+.cs-preset-card:focus-within .cs-preset-card__delete,
+.cs-preset-block-card:hover .cs-preset-block-card__hover-delete,
+.cs-preset-block-card:focus-within .cs-preset-block-card__hover-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cs-preset-card__delete:hover,
+.cs-preset-card__delete:focus-visible {
+  color: #e65b4f;
+  background: rgba(190, 71, 59, .18);
+}
+
+/* 顶部名称栏 & 下方消息块面板（凹槽容器） */
+.cs-preset-name-panel,
+.cs-preset-block-panel {
+  background: #050606;
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    inset 0 1px 0 rgba(0, 0, 0, .92),
+    0 1px 0 rgba(255, 255, 255, .04);
+}
+
+.cs-preset-name-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+}
+
+.cs-preset-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chalk);
+  font: 400 20px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-preset-browser-title {
+  color: var(--chalk);
+  font: 400 20px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+}
+
+/* 消息块编辑页右上角角色切换按钮 */
+.cs-preset-role-toggle {
+  flex: 0 0 auto;
+  min-width: 112px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--stone);
+  font: 400 19px/1 "FZFW Zhu", "Consolas", sans-serif;
+  letter-spacing: .08em;
+  text-align: right;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  transition: color .14s ease, transform .08s ease;
+}
+
+.cs-preset-role-toggle:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.cs-preset-role-toggle:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cs-preset-role-toggle:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.cs-preset-role-toggle--system     { color: #d8dde0; }
+.cs-preset-role-toggle--user       { color: #8fd98f; }
+.cs-preset-role-toggle--assistant  { color: #4db0ff; }
+.cs-preset-role-toggle--real-turns { color: var(--cs-gold); }
+
+/* 消息块列表区 */
+.cs-preset-block-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cs-preset-block-list-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-preset-block-list-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-preset-block-list-scroll::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+/* 消息块卡片（支持长按拖拽排序） */
+.cs-preset-block-card {
+  width: 100%;
+  height: 62px;
+  min-height: 62px;
+  padding: 8px 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #141618;
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  color: var(--stone);
+  text-align: left;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .48);
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background .15s ease, border-color .15s ease, transform .14s ease, opacity .12s ease;
+}
+
+.cs-preset-block-card:hover,
+.cs-preset-block-card:focus-visible {
+  border-color: var(--cs-border-focus);
+  background: rgba(22, 25, 26, .96);
+}
+
+.cs-preset-block-card.is-dragging-source {
+  display: none;
+}
+
+.cs-preset-block-card.is-drag-ghost {
+  opacity: .92;
+  cursor: grabbing;
+  transform: scale(.96);
+  transform-origin: center center;
+  border-color: var(--chalk);
+  background: rgba(18, 20, 22, .98);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, .78),
+    0 0 0 1px rgba(247, 244, 233, .25);
+}
+
+.cs-preset-block-drop-placeholder {
+  flex: 0 0 auto;
+  min-height: 52px;
+  border: 2px dashed rgba(247, 244, 233, .55);
+  border-radius: 4px;
+  background: rgba(247, 244, 233, .05);
+  pointer-events: none;
+}
+
+.cs-preset-block-card__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.cs-preset-block-card__name {
+  color: var(--chalk);
+  font: 400 17px/1.1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-preset-block-card[data-cs-preset-block-role="_context"] .cs-preset-block-card__name {
+  color: var(--chalk);
+}
+.cs-preset-block-card[data-cs-preset-block-role="_info"] .cs-preset-block-card__name {
+  color: #8fbf9f;
+}
+.cs-preset-block-card[data-cs-preset-block-role="_worldinfo"] .cs-preset-block-card__name {
+  color: #b18cff;
+}
+
+.cs-preset-block-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.cs-preset-block-card__role {
+  font: 400 12px/1 "Consolas", "FZFW Zhu", monospace;
+  letter-spacing: .06em;
+  color: var(--ash);
+}
+
+.cs-preset-block-card__role--system     { color: #9fa7ac; }
+.cs-preset-block-card__role--user       { color: #6fb382; }
+.cs-preset-block-card__role--assistant  { color: #4db0ff; }
+.cs-preset-block-card__role--real-turns { color: var(--cs-gold); }
+
+.cs-preset-block-card__token-count {
+  color: rgba(222, 219, 208, .52);
+  font: 400 11px/1 "Consolas", monospace;
+}
+
+.cs-preset-block-card__token-count:empty {
+  display: none;
+}
+
+.cs-preset-block-card.is-disabled {
+  border-color: rgba(222, 219, 208, .08);
+  background: rgba(6, 7, 7, .72);
+}
+
+.cs-preset-block-card.is-disabled .cs-preset-block-card__name,
+.cs-preset-block-card.is-disabled .cs-preset-block-card__role,
+.cs-preset-block-card.is-disabled .cs-preset-block-card__token-count {
+  color: rgba(150, 148, 140, .42);
+}
+
+/* 消息块卡片内启停滑块（与全局 Switch 统一：深黑凹槽 + 开启态实心粉笔白配浓墨黑） */
+.cs-preset-switch {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.cs-preset-switch__track {
+  width: 40px;
+  height: 20px;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(4, 5, 5, .96);
+  border: 1px solid rgba(222, 219, 208, .24);
+  border-top-color: rgba(0, 0, 0, .9);
+  border-radius: 3px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .88);
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.cs-preset-switch__thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--ash);
+  border-radius: 2px;
+  transition: transform .15s cubic-bezier(.2, .85, .3, 1), background .15s ease;
+}
+
+.cs-preset-switch.is-on .cs-preset-switch__track {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .22);
+}
+
+.cs-preset-switch.is-on .cs-preset-switch__thumb {
+  transform: translateX(20px);
+  background: #121515;
+}
+
+/* 消息块内容编辑器 */
+.cs-preset-block-editor {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cs-preset-block-textarea {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: .03em;
+  -webkit-user-select: text;
+  user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-preset-block-textarea::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-preset-block-textarea::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+/* 预设全文预览视图 */
+.cs-preset-page[data-cs-preset-mode="preview"] .cs-preset-name-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+}
+
+.cs-preset-preview-title {
+  margin: 0;
+  color: var(--chalk);
+  font: 400 22px/1.2 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+}
+
+.cs-preset-preview-body {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-preset-preview-text {
+  color: var(--stone);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-preset-preview-block-name {
+  margin: 0 0 8px 0;
+  font: 400 18px/1.25 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .9);
+  cursor: pointer;
+}
+
+.cs-preset-preview-block-name--system    { color: #9fa7ac; }
+.cs-preset-preview-block-name--user      { color: #6fb382; }
+.cs-preset-preview-block-name--assistant { color: #4db0ff; }
+
+.cs-preset-preview-block-content {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--stone);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-preset-preview-block.is-collapsed .cs-preset-preview-block-content {
+  display: none;
+}
+
+.cs-preset-preview-separator {
+  height: 0;
+  margin: 14px 0;
+  border-top: 1px dashed rgba(222, 219, 208, .2);
+}
+
+.cs-preset-empty {
+  padding: 24px 8px;
+  color: var(--ash);
+  font: 400 16px/1.4 "FZFW Zhu", sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+/* 底部操作栏 & 添加块弹出菜单 */
+.cs-preset-actions {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cs-border-subtle);
+}
+
+.cs-preset-btn--left,
+.cs-preset-add-menu {
+  order: -1;
+  margin-right: auto;
+}
+
+.cs-preset-add-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.cs-preset-add-menu__popup {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  min-width: 136px;
+  display: grid;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(8, 9, 10, .98);
+  border: 1px solid var(--cs-border-outer);
+  border-radius: 4px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .82);
+}
+
+.cs-preset-add-menu__popup[hidden] {
+  display: none !important;
+}
+
+.cs-preset-add-menu__option {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .02);
+  border: 1px solid rgba(222, 219, 208, .12);
+  color: var(--stone);
+  font: 400 15px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-align: center;
+  transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+
+.cs-preset-add-menu__option:hover,
+.cs-preset-add-menu__option:focus-visible {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: #121515;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   6. 主聊天板块（1:1 复刻 SillyAssistant：最近AI/用户消息范围 + XML规则网格 + 楼层折叠预览）
+   ═══════════════════════════════════════════════════════════ */
+.cs-main-chat-page {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px;
+  overflow: hidden;
+}
+
+.cs-main-chat-inner {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.cs-main-chat-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 14px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-main-chat-content::-webkit-scrollbar {
+  width: 5px;
+}
+.cs-main-chat-content::-webkit-scrollbar-thumb {
+  background: rgba(247, 244, 233, .22);
+  border-radius: 3px;
+}
+
+.cs-main-chat-fields {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(190px, 240px));
+  align-items: start;
+  gap: 16px;
+}
+
+.cs-main-chat-field {
+  width: 100%;
+}
+
+.cs-main-chat-input-card {
+  width: 100%;
+}
+
+.cs-main-chat-field-hint {
+  display: block;
+  margin-top: 5px;
+  color: var(--ash);
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: .03em;
+}
+
+.cs-main-chat-rules {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(222, 219, 208, .22);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.cs-main-chat-rules:empty {
+  display: none;
+}
+
+.cs-main-chat-rule {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  background: #141618;
+  border: 2px solid #3a3833;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .46);
+}
+
+.cs-main-chat-rule__top,
+.cs-main-chat-rule__bottom {
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-main-chat-rule__top {
+  grid-template-columns: minmax(0, 1fr) 36px;
+}
+
+.cs-main-chat-rule__bottom {
+  grid-template-columns: minmax(0, 1fr) 72px;
+}
+
+.cs-main-chat-rule__tag,
+.cs-main-chat-rule__n {
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+}
+
+.cs-main-chat-rule__mode {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+}
+
+.cs-main-chat-rule__delete {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--ash);
+  font-size: 22px;
+  line-height: 1;
+  transition: color .14s ease, background .14s ease;
+}
+
+.cs-main-chat-rule__delete:hover,
+.cs-main-chat-rule__delete:focus-visible {
+  color: #e65b4f;
+  background: rgba(190, 71, 59, .18);
+}
+
+.cs-main-chat-preview-body {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 18px;
+  background: #050606;
+  border: 2px solid #3a3833;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .88),
+    0 1px 0 rgba(255, 255, 255, .04);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-main-chat-action-left {
+  margin-right: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   7. 世界书板块（1:1 复刻 SillyAssistant：书列表 / 蓝绿灯条目 / 长按拖拽 / 文本与标签双模关键词 / 预览 / 酒馆导入）
+   ═══════════════════════════════════════════════════════════ */
+.cs-worldbook-browser {
+  position: relative;
+}
+
+.cs-worldbook-browser[data-worldbook-mode="books"] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.cs-worldbook-browser[data-worldbook-mode="entries"] {
+  grid-template-rows: 52px minmax(0, 1fr) auto;
+}
+
+.cs-worldbook-browser[data-worldbook-mode="entry"] {
+  grid-template-rows: 52px auto minmax(0, 1fr) auto;
+}
+
+.cs-worldbook-browser[data-worldbook-mode="preview"] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.cs-worldbook-browser [hidden] {
+  display: none !important;
+}
+
+/* 常驻蓝灯 / 关键词绿灯 条目名称着色 */
+.cs-worldbook-entry-name--blue {
+  color: #73b7ff !important;
+}
+
+.cs-worldbook-entry-name--green {
+  color: #8fd98f !important;
+}
+
+.cs-worldbook-browser .cs-preset-block-card.is-selected {
+  border-color: rgba(111, 179, 130, .78);
+  box-shadow: inset 3px 0 0 #6fb382;
+}
+
+/* 关键词面板（文本 / 标签 双模式） */
+.cs-dynamic-keyword-panel {
+  min-height: 52px;
+  height: auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.cs-dynamic-keyword-mode {
+  flex: 0 0 72px;
+  width: 72px;
+  border: 0;
+  border-right: 1px solid rgba(222, 219, 208, .2);
+  background: rgba(14, 16, 17, .65);
+  color: var(--stone);
+  font: 400 16px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .1em;
+  text-align: center;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, .92);
+  transition: color .14s ease, background .14s ease;
+}
+
+.cs-dynamic-keyword-mode:hover,
+.cs-dynamic-keyword-mode:focus-visible {
+  color: var(--chalk);
+  background: rgba(247, 244, 233, .08);
+}
+
+.cs-dynamic-keyword-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.cs-dynamic-keyword-panel.is-tags-mode .cs-dynamic-keyword-content {
+  height: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.cs-dynamic-keyword-input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 14px;
+  letter-spacing: .04em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-dynamic-keyword-input::placeholder {
+  color: rgba(150, 148, 140, .55);
+}
+
+.cs-dynamic-keyword-tags {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.cs-dynamic-keyword-tag {
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px 0 10px;
+  border: 1px solid rgba(212, 180, 117, .65);
+  border-radius: 3px;
+  background: rgba(20, 22, 23, .92);
+  color: var(--chalk);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.cs-dynamic-keyword-tag.is-editing {
+  min-width: 72px;
+  border-style: dashed;
+  border-color: var(--cs-gold);
+}
+
+.cs-dynamic-keyword-tag-label {
+  color: var(--chalk);
+  font-size: 13px;
+}
+
+.cs-dynamic-keyword-tag > button[data-worldbook-keyword-remove] {
+  color: var(--ash);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cs-dynamic-keyword-tag > button[data-worldbook-keyword-remove]:hover {
+  color: #e65b4f;
+}
+
+.cs-dynamic-keyword-tag-input {
+  width: auto;
+  min-width: 52px;
+  max-width: 100%;
+  height: 22px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cs-gold);
+  font-size: 13px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-dynamic-keyword-add {
+  flex: 0 0 120px;
+  width: 120px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px dashed rgba(212, 180, 117, .55);
+  border-radius: 3px;
+  outline: 0;
+  background: transparent;
+  color: var(--stone);
+  font-size: 12px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-dynamic-keyword-add:focus {
+  border-color: var(--cs-gold);
+  color: var(--chalk);
+}
+
+/* 从酒馆导入世界书弹窗 */
+.cs-worldbook-import-from-tavern-btn {
+  order: -1;
+  margin-right: auto;
+}
+
+.cs-worldbook-import-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(0, 0, 0, .64);
+  backdrop-filter: blur(2px);
+}
+
+.cs-worldbook-import-dialog {
+  width: min(720px, 100%);
+  height: min(560px, 100%);
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 16px;
+  background: #090a0b;
+  border: 2px solid var(--cs-border-outer);
+  border-radius: 5px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .82);
+}
+
+.cs-worldbook-import-body {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 244, 233, .22) transparent;
+}
+
+.cs-worldbook-import-card {
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: rgba(5, 6, 6, .96);
+  border: 1px solid rgba(222, 219, 208, .18);
+  border-radius: 4px;
+}
+
+.cs-worldbook-import-card__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cs-worldbook-import-card__name {
+  color: var(--chalk);
+  font: 400 17px/1.1 "FZFW Zhu", sans-serif;
+  letter-spacing: .06em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-worldbook-import-card__meta,
+.cs-worldbook-import-message {
+  color: var(--ash);
+  font-size: 12px;
+}
+
+.cs-worldbook-import-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cs-border-subtle);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   8. Agent配置 板块（左全高头像 + 右两行 [名字/保存 | API/预设/简介同行] + 底部抽屉输入框）
+   ═══════════════════════════════════════════════════════════ */
+.casino-settings-panel[data-settings-panel="agent"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cs-agent-shell {
+  --cs-agent-tab-height: 42px;
+  --cs-agent-panel-border: #4a4740;
+  --cs-agent-panel-bg: #0e1011;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: var(--cs-agent-tab-height) minmax(0, 1fr);
+  box-sizing: border-box;
+}
+
+.cs-agent-tabs {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  z-index: 2;
+}
+
+.cs-agent-tab {
+  min-width: 0;
+  height: var(--cs-agent-tab-height);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--cs-agent-panel-border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  box-sizing: border-box;
+  outline: 0;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  background: #090a0b;
+  color: #8f8a82;
+  font: 400 18px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000000;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.cs-agent-tab:hover,
+.cs-agent-tab:focus-visible {
+  color: #dedbd0;
+  background: #111315;
+}
+
+.cs-agent-tab.is-active {
+  color: #f7f4e9;
+  z-index: 3;
+  background: var(--cs-agent-panel-bg);
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.cs-agent-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 4px;
+  background: var(--cs-agent-panel-bg);
+  pointer-events: none;
+}
+
+.cs-agent-content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--cs-agent-panel-border);
+  border-radius: 0 0 6px 6px;
+  background: var(--cs-agent-panel-bg);
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.cs-agent-page {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4740 #0e1011;
+}
+
+.cs-agent-page::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cs-agent-page::-webkit-scrollbar-thumb {
+  background: #4a4740;
+  border-radius: 3px;
+}
+
+.cs-agent-card {
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 12px 16px;
+  background: #141618;
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #000000;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-agent-card:hover {
+  border-color: #6f6b62;
+}
+
+/* 卡片上半主区：左头像占满高度 + 右侧两行内容整体右移 */
+.cs-agent-card__body {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+}
+
+.cs-agent-card--no-avatar .cs-agent-card__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cs-agent-card__avatar {
+  width: 72px;
+  height: 72px;
+  min-height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #050606;
+  border: 1px solid #4a4740;
+  box-shadow: inset 0 2px 4px #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color .14s ease;
+}
+
+.cs-agent-card__avatar:hover {
+  border-color: #f7f4e9;
+}
+
+.cs-agent-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+  filter: none !important;
+}
+
+.cs-agent-card__avatar-placeholder {
+  color: var(--ash);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.cs-agent-card--add {
+  min-height: 64px;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #6f6b62;
+  background: #141618;
+  color: var(--stone);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cs-agent-card--add:hover,
+.cs-agent-card--add:focus-visible {
+  border-color: #f7f4e9;
+  color: var(--chalk);
+  background: #1c1f22;
+}
+
+.cs-agent-card__plus {
+  font-size: 28px;
+  line-height: 1;
+  transform: translateY(-2px);
+}
+
+.cs-agent-card__main {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cs-agent-card__head {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cs-agent-card__identity {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.cs-agent-card__top-field {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+
+.cs-agent-card__top-field--poker-seat {
+  width: 162px;
+  flex: 0 0 162px;
+}
+
+/* 麻将卡片第二行：角色 + 皮肤（带暗调小号编辑/删除按钮） */
+.cs-agent-card--mahjong .cs-agent-card__body {
+  grid-template-columns: 108px minmax(0, 1fr);
+}
+
+.cs-agent-card--mahjong .cs-agent-card__avatar {
+  width: 108px;
+  height: 114px;
+}
+
+.cs-agent-card__fields--mahjong-mid {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.55fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.cs-agent-card__voice-row {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-agent-voice-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #2b2926;
+  border-radius: 4px;
+  background: #f7f4e9;
+  box-shadow: none;
+  color: #121515;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .08s ease, background .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.cs-agent-voice-btn:hover,
+.cs-agent-voice-btn:focus-visible {
+  background: #ffffff;
+  border-color: #3d3a35;
+  color: #121515;
+}
+
+.cs-agent-voice-btn:active {
+  transform: translateY(1px);
+}
+
+.cs-agent-voice-btn.is-playing {
+  background: #be473b;
+  border-color: #2b2926;
+  color: #f7f4e9;
+}
+
+.cs-agent-voice-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.cs-agent-card__skin-row {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 98px;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-agent-card__skin-actions {
+  width: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cs-agent-card__skin-actions.is-placeholder {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 皮肤方案专属小号按钮（100% 不透明实心粉笔白/朱砂红，紧凑尺寸不抢风头） */
+.cs-agent-mini-btn {
+  width: 46px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #2b2926;
+  border-radius: 4px;
+  background: #f7f4e9;
+  box-shadow: none;
+  color: #121515;
+  font: 400 14px/24px "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .04em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .08s ease, background .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.cs-agent-mini-btn:hover,
+.cs-agent-mini-btn:focus-visible {
+  background: #ffffff;
+  border-color: #3d3a35;
+  color: #121515;
+}
+
+.cs-agent-mini-btn:active {
+  transform: translateY(1px);
+}
+
+.cs-agent-mini-btn--danger {
+  background: #be473b;
+  border-color: #2b2926;
+  color: #f7f4e9;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.cs-agent-mini-btn--danger:hover,
+.cs-agent-mini-btn--danger:focus-visible {
+  background: #d15345;
+  border-color: #3d3a35;
+  color: #ffffff;
+}
+
+.cs-agent-card__name {
+  color: var(--chalk);
+  font: 400 22px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .07em;
+  text-shadow: 1px 1px 0 #000000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-agent-card__name-input {
+  width: 138px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--chalk);
+  font: 400 21px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 #000000;
+  -webkit-user-select: text;
+  user-select: text;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-agent-card__name-input:hover {
+  border-color: #3a3833;
+  background: #050606;
+}
+
+.cs-agent-card__name-input:focus {
+  border-color: #f7f4e9;
+  background: #050606;
+  box-shadow: inset 0 2px 4px #000000;
+}
+
+/* 麻将自定义皮肤方案创建/编辑抽屉（左二 [1:1 + 3:4] + 右一 [9:16 齐高]） */
+.cs-agent-skin-drawer {
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 14px 16px;
+  background: #090a0b;
+  border: 2px solid #4a4740;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cs-agent-skin-drawer[hidden] {
+  display: none !important;
+}
+
+.cs-agent-skin-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cs-agent-skin-drawer__name-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 260px);
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-agent-skin-Showcase {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cs-agent-skin-col-left,
+.cs-agent-skin-col-right {
+  width: 100%;
+  min-width: 0;
+  padding: 14px 12px;
+  background: #050606;
+  border: 1px solid #2b2926;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.cs-agent-skin-box {
+  padding: 0;
+  background: #090a0b;
+  border: 1px dashed #4a4740;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-agent-skin-box:hover {
+  border-color: #f7f4e9;
+  background: #0e1011;
+}
+
+.cs-agent-skin-box__head {
+  height: 28px;
+  padding: 0 10px;
+  background: #141618;
+  border-bottom: 1px solid #2b2926;
+  border-radius: 3px 3px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--chalk);
+  font: 400 15px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+}
+
+.cs-agent-skin-box__stage {
+  position: relative;
+  width: 100%;
+  background: #050606;
+  border-radius: 0 0 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 左上：角色头像（居中正方形，裁剪后 1:1 贴合） */
+.cs-agent-skin-box--avatar {
+  width: 148px;
+  overflow: hidden;
+}
+
+.cs-agent-skin-box--avatar .cs-agent-skin-box__stage {
+  height: 148px;
+  overflow: hidden;
+}
+
+.cs-agent-skin-box--avatar .cs-agent-skin-box__stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 左下：动作播报（居中 3:4 基准框，图片按框的最高高度 100% 等比定高，框外部分在预览窗隐藏，原图完整保存不裁切） */
+.cs-agent-skin-box--callout {
+  width: 148px;
+}
+
+.cs-agent-skin-box--callout .cs-agent-skin-box__stage {
+  height: 197px;
+  overflow: hidden;
+}
+
+.cs-agent-skin-box--callout .cs-agent-skin-box__stage img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 右侧：结算立绘（居中 9:16 基准框，图片按框的最高高度 100% 等比定高，框外部分在预览窗隐藏，原图完整保存不裁切） */
+.cs-agent-skin-box--full {
+  width: 214px;
+  height: 413px;
+}
+
+.cs-agent-skin-box--full .cs-agent-skin-box__stage {
+  flex: 1 1 auto;
+  height: 385px;
+  overflow: hidden;
+}
+
+.cs-agent-skin-box--full .cs-agent-skin-box__stage img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cs-agent-skin-box__empty {
+  color: var(--ash);
+  font: 400 14px/1.4 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  text-align: center;
+  padding: 0 10px;
+}
+
+/* 角色头像 1:1 交互裁剪弹窗 */
+.cs-avatar-crop-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 4, 4, .78);
+}
+
+.cs-avatar-crop-modal[hidden] {
+  display: none !important;
+}
+
+.cs-avatar-crop-dialog {
+  width: 340px;
+  padding: 16px 18px;
+  background: #141618;
+  border: 2px solid #4a4740;
+  border-radius: 5px;
+  box-shadow: 0 14px 36px #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.cs-avatar-crop-title {
+  width: 100%;
+  color: var(--chalk);
+  font: 400 18px/1.2 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+.cs-avatar-crop-viewport {
+  width: 256px;
+  height: 256px;
+  background: #050606;
+  border: 2px solid #f7f4e9;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cs-avatar-crop-viewport:active {
+  cursor: grabbing;
+}
+
+.cs-avatar-crop-viewport canvas {
+  width: 256px;
+  height: 256px;
+  display: block;
+}
+
+.cs-avatar-crop-zoom {
+  width: 256px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cs-avatar-crop-zoom span {
+  color: var(--stone);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.cs-agent-card__head-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-agent-card__btn {
+  min-width: 68px;
+  height: 30px;
+  padding: 0 14px;
+  border: 2px solid #2b2926;
+  border-radius: 5px;
+  background: #f7f4e9;
+  box-shadow: none;
+  color: #121515;
+  font: 400 16px/26px "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .08em;
+  text-align: center;
+  text-shadow: none;
+  transition: transform .08s ease, border-color .14s ease, color .14s ease, background .14s ease;
+}
+
+.cs-agent-card__btn:hover,
+.cs-agent-card__btn:focus-visible {
+  border-color: #3d3a35;
+  background: #ffffff;
+  color: #121515;
+}
+
+.cs-agent-card__btn:active {
+  transform: translateY(1px);
+}
+
+.cs-agent-card__btn--delete {
+  background: #be473b;
+  border-color: #2b2926;
+  box-shadow: none;
+  color: #f7f4e9;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.cs-agent-card__btn--delete:hover,
+.cs-agent-card__btn--delete:focus-visible {
+  border-color: #3d3a35;
+  background: #d15345;
+  color: #ffffff;
+}
+
+.cs-agent-card__btn.is-saved {
+  border-color: #2b2926;
+  background: #3a6b4c;
+  box-shadow: none;
+  color: #f7f4e9;
+}
+
+/* 第二行：API、预设、简介同一行 */
+.cs-agent-card__fields {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 14px;
+}
+
+.cs-agent-card--no-avatar .cs-agent-card__fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.cs-agent-card__field {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-agent-card__field-label {
+  color: var(--chalk);
+  font: 400 18px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.cs-agent-card__select-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #050606;
+  border: 1px solid #3a3833;
+  border-top-color: #000000;
+  border-left-color: #000000;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 5px #000000;
+  color: var(--chalk);
+  font-size: 13px;
+  text-align: left;
+  transition: border-color .14s ease, background .14s ease;
+}
+
+.cs-agent-card__select-btn:hover,
+.cs-agent-card__select-btn[aria-expanded="true"] {
+  border-color: #f7f4e9;
+  background: #0a0c0d;
+}
+
+.cs-agent-card__select-btn span {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-agent-card__select-btn::after {
+  content: "▾";
+  flex: 0 0 auto;
+  color: var(--ash);
+  font-size: 11px;
+  transition: transform .15s ease;
+}
+
+.cs-agent-card__select-btn[data-agent-bio-toggle][aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+/* 卡片底部抽屉式简介输入框 */
+.cs-agent-card__drawer {
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #3a3833;
+}
+
+.cs-agent-card__drawer[hidden] {
+  display: none !important;
+}
+
+.cs-agent-card__bio-textarea {
+  width: 100%;
+  min-height: 92px;
+  max-height: 220px;
+  padding: 10px 12px;
+  resize: vertical;
+  background: #050606;
+  border: 1px solid #3a3833;
+  border-top-color: #000000;
+  border-left-color: #000000;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 5px #000000;
+  color: var(--chalk);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.cs-agent-card__bio-textarea:focus {
+  border-color: #f7f4e9;
+}
+
+/* 删除角色极简确认弹窗（一行字 + 两个按钮） */
+.cs-agent-confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 4, 4, .72);
+}
+
+.cs-agent-confirm-modal[hidden] {
+  display: none !important;
+}
+
+.cs-agent-confirm-dialog {
+  min-width: 280px;
+  max-width: 380px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background: #141618;
+  border: 2px solid #4a4740;
+  border-radius: 5px;
+  box-shadow: 0 12px 32px #000000;
+}
+
+.cs-agent-confirm-text {
+  color: var(--chalk);
+  font: 400 18px/1.3 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+}
+
+.cs-agent-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   信息块（InfoBlock）模块 —— 1:1 复刻 SillyAssistant 无缝连通 Tab + 手风琴折叠卡片（100% 不透明色板）
+   ══════════════════════════════════════════════════════════════════ */
+.casino-settings-panel[data-settings-panel="infoBlock"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cs-info-block-page {
+  --cs-info-block-tab-height: 42px;
+  --cs-info-block-panel-border: #4a4740;
+  --cs-info-block-panel-bg: #141618;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: var(--cs-info-block-tab-height) minmax(0, 1fr);
+  box-sizing: border-box;
+}
+
+.cs-info-block-tabs {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  z-index: 2;
+}
+
+.cs-info-block-tab {
+  min-width: 0;
+  height: var(--cs-info-block-tab-height);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--cs-info-block-panel-border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  box-sizing: border-box;
+  outline: 0;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  background: #090a0b;
+  color: #8f8a82;
+  font: 400 18px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000000;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.cs-info-block-tab:hover,
+.cs-info-block-tab:focus-visible {
+  color: #dedbd0;
+  background: #111315;
+}
+
+.cs-info-block-tab.is-active {
+  color: #f7f4e9;
+  z-index: 3;
+  background: var(--cs-info-block-panel-bg);
+  text-shadow: 1px 1px 0 #000000;
+}
+
+/* 使用活动 Tab 自身内宽（padding-box）向下遮盖内容框顶边 2px，彻底消除亚像素与 1px 错位缺口 */
+.cs-info-block-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 4px;
+  background: var(--cs-info-block-panel-bg);
+  pointer-events: none;
+}
+
+.cs-info-block-content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--cs-info-block-panel-border);
+  border-radius: 0 0 6px 6px;
+  background: var(--cs-info-block-panel-bg);
+  box-shadow: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.cs-info-block-panel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  min-width: 0;
+  min-height: 0;
+  align-content: start;
+  grid-auto-rows: auto;
+  gap: 10px;
+  padding: 14px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cs-info-block-panel::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.cs-info-block-panel.is-active {
+  display: grid;
+}
+
+.cs-info-block-panel[hidden] {
+  display: none !important;
+}
+
+.cs-info-block-card {
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #3a3833;
+  border-radius: 5px;
+  background: #050606;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  overflow: hidden;
+  color: #f7f4e9;
+  text-align: left;
+  transition: height 360ms ease, background 200ms ease, border-color 200ms ease;
+}
+
+.cs-info-block-card:hover,
+.cs-info-block-card:focus-visible {
+  border-color: #8f8a82;
+  background: #0a0c0d;
+}
+
+.cs-info-block-card.is-expanded {
+  height: 430px;
+  border-color: #8f8a82;
+}
+
+.cs-info-block-card__head {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  box-sizing: border-box;
+  color: #dedbd0;
+  font: 400 18px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-shadow: 1px 1px 0 #000000;
+  cursor: pointer;
+}
+
+.cs-info-block-card.is-expanded .cs-info-block-card__head {
+  color: #f7f4e9;
+}
+
+.cs-info-block-card__body {
+  min-width: 0;
+  min-height: 0;
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 2px dashed #3a3833;
+  padding: 12px 18px;
+  box-sizing: border-box;
+  resize: none;
+  background: #050606;
+  outline: 0;
+  opacity: 0;
+  overflow-y: auto;
+  color: #f7f4e9;
+  font: 400 14px/1.55 "Consolas", "FZFW Zhu", "Source Han Sans SC Backup", monospace;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 1px 0 #000000;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4740 #050606;
+  transition: opacity 220ms ease 90ms;
+}
+
+.cs-info-block-card.is-expanded .cs-info-block-card__body {
+  opacity: 1;
+}
+
+.cs-info-block-card__body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cs-info-block-card__body::-webkit-scrollbar-track {
+  background: #050606;
+  border-radius: 4px;
+}
+
+.cs-info-block-card__body::-webkit-scrollbar-thumb {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #4a4740;
+  min-height: 36px;
+}
+
+.cs-info-block-card__body::-webkit-scrollbar-thumb:hover {
+  background: #6b675e;
+}
+
+.cs-info-block-card__placeholder {
+  padding: 24px 18px;
+  color: #8f8a82;
+  font: 400 17px/1.4 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  text-align: center;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UNO 场景：原版果冻模式切换按钮（No Mercy / Standard）
+   ═══════════════════════════════════════════════════════════ */
+@keyframes cs-uno-jelly-bounce {
+  0% { transform: translateY(5px) scale(1.07, 0.90); }
+  48% { transform: translateY(-3px) scale(0.96, 1.05); }
+  78% { transform: translateY(1px) scale(1.02, 0.99); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy {
+  --cap-bg: #8b3dff;
+  --cap-border-bot: rgba(58, 14, 128, 0.65);
+  --cap-wall: #571eb0;
+  --base-top: #3e1282;
+  --base-mid: #4e199e;
+  --base-bot: #2b0b5c;
+  pointer-events: auto;
+  position: relative;
+  display: inline-block;
+  padding: 0 0 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy.is-off {
+  --cap-bg: #fff6de;
+  --cap-border-bot: rgba(176, 145, 92, 0.55);
+  --cap-wall: #c9b489;
+  --base-top: #9e8960;
+  --base-mid: #b59f74;
+  --base-bot: #7d6b47;
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy .jelly-cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--cap-bg);
+  border-top: 2px solid rgba(255, 255, 255, 0.20);
+  border-bottom: 3px solid var(--cap-border-bot);
+  transform: translateY(0);
+  box-shadow:
+    0 5px 0 var(--cap-wall),
+    0 7px 14px rgba(0, 0, 0, 0.42);
+  transition:
+    transform 0.12s cubic-bezier(0.34, 1.6, 0.64, 1),
+    box-shadow 0.12s cubic-bezier(0.34, 1.6, 0.64, 1),
+    filter 0.1s ease;
+  will-change: transform, box-shadow;
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy .jelly-cap::before,
+.casino-settings-host .jelly-btn.jelly-mercy .jelly-cap::after {
+  display: none !important;
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy .jelly-label {
+  display: inline-block;
+  font-family: 'Comic Sans MS', 'Segoe Print', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  font-synthesis: none;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  padding-left: 0.10em;
+  color: #ffffff;
+  filter: url(#uno-deboss);
+  pointer-events: none;
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy.is-off .jelly-label {
+  color: #ffd014;
+  filter: url(#uno-deboss-color);
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy:not(:disabled):active .jelly-cap,
+.casino-settings-host .jelly-btn.jelly-mercy.is-pressed .jelly-cap {
+  transform: translateY(5px);
+  filter: brightness(0.95);
+  transition:
+    transform 0.025s ease-out,
+    box-shadow 0.025s ease-out,
+    filter 0.025s ease-out;
+  box-shadow:
+    0 0px 0 var(--cap-wall),
+    0 2px 6px rgba(0, 0, 0, 0.42);
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy.is-bouncing .jelly-cap {
+  animation: cs-uno-jelly-bounce 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.casino-settings-host .jelly-btn.jelly-mercy:focus-visible .jelly-cap {
+  outline: 2px solid #ffffff;
+  outline-offset: 6px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   斗地主牌面与牌背缩略图预览选择网格
+   ═══════════════════════════════════════════════════════════ */
+.cs-dz-card-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.cs-dz-card-grid--faces {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+
+.cs-dz-card-grid--backs {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 148px));
+}
+
+.cs-dz-card-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 9px;
+  background: #050606;
+  border: 2px solid #2b2926;
+  border-radius: 5px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .82);
+  color: var(--stone);
+  text-align: center;
+  transition: border-color .14s ease, background .14s ease, transform .1s ease, color .14s ease;
+}
+
+.cs-dz-card-option:hover {
+  background: #101214;
+  border-color: #5b574e;
+  color: var(--chalk);
+}
+
+.cs-dz-card-option.is-selected {
+  background: #1c1b18;
+  border-color: var(--cs-red);
+  color: var(--chalk);
+  box-shadow:
+    inset 0 0 0 1px var(--cs-red),
+    0 3px 8px rgba(0, 0, 0, .65);
+}
+
+.cs-dz-card-option__thumb {
+  width: 76px;
+  aspect-ratio: 448 / 627;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #090a0b;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .72);
+}
+
+.cs-dz-card-option__thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+.cs-dz-card-option__name {
+  font: 400 13px/1.2 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+

@@ -1,0 +1,70 @@
+/* 清老头：上部暖白橙金标题；3D落牌、冲击与飞散由效果模块绘制。 */
+.mj-chinroutou-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-chinroutou-fx.is-active { opacity: 1; }
+.mj-chinroutou-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-chinroutou-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(24px, 8vh, 78px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vw, 26px);
+  transform: translateX(-50%);
+}
+.mj-chinroutou-fx__word {
+  display: block;
+  width: 1.08em;
+  color: #fff1c7;
+  opacity: 0;
+  font: clamp(90px, 12vw, 132px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 4.5px #7d2410;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #fffdf0 0%, #ffe9ae 22%, #ffc04f 46%,
+    #f2873a 68%, #ffd98c 86%, #fff6e0 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(6px 8px 0 rgba(72, 16, 8, .9))
+    drop-shadow(0 0 14px rgba(255, 138, 52, .48));
+  transform: translateX(-110px) scale(.82, 1.18);
+}
+.mj-chinroutou-fx.is-active .mj-chinroutou-fx__word {
+  animation: mj-chinroutou-word-strike 430ms cubic-bezier(.14,.74,.2,1) forwards;
+}
+.mj-chinroutou-fx__word:nth-child(1) { animation-delay: 2780ms !important; }
+.mj-chinroutou-fx__word:nth-child(2) { animation-delay: 2990ms !important; }
+.mj-chinroutou-fx__word:nth-child(3) { animation-delay: 3200ms !important; }
+
+@keyframes mj-chinroutou-word-strike {
+  0% { opacity: 0; transform: translateX(-110px) scale(.82, 1.18); }
+  48% { opacity: 1; transform: translateX(8px) scale(1.06, .96); }
+  72% { transform: translateX(-3px) scale(.98, 1.02); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-chinroutou-fx__title { top: 7%; gap: 3px; }
+  .mj-chinroutou-fx__word {
+    font-size: clamp(58px, 18vw, 92px);
+    -webkit-text-stroke-width: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-chinroutou-fx__word { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}

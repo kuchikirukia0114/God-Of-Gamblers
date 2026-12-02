@@ -1,0 +1,254 @@
+/* 德州摊牌结算面板：复刻“德州玩家列表gpt设计版本”的公共牌框与牌力排行。 */
+.holdem-showdown-results {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #f4f0e7;
+  pointer-events: none;
+}
+
+.holdem-showdown-results.is-hidden { display: none; }
+
+.holdem-showdown-results__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(0, 0, 0, .58);
+  opacity: 0;
+}
+
+/* 暗幕先在 650ms 内缓慢加深，完成后结算内容才开始入场，并保持到“下一手”。 */
+.holdem-showdown-results.is-entering .holdem-showdown-results__backdrop {
+  animation: holdem-showdown-backdrop-enter 650ms ease-out forwards;
+}
+
+.holdem-showdown-results__board {
+  position: relative;
+  z-index: 1;
+  width: 310px;
+  margin-top: 15vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 2px solid rgba(233, 203, 122, .92);
+  background: rgba(6, 7, 7, .34);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, .38);
+}
+
+.holdem-showdown-results__board::before,
+.holdem-showdown-results__board::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 12px;
+  background: #e9cb7a;
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .38));
+}
+
+.holdem-showdown-results__board::before { top: 0; }
+.holdem-showdown-results__board::after { top: 100%; }
+
+.holdem-showdown-results.is-entering .holdem-showdown-results__board {
+  animation: holdem-showdown-board-enter 340ms cubic-bezier(.18, .76, .24, 1) 650ms both;
+}
+
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card {
+  opacity: 0;
+  animation: holdem-showdown-board-card-enter 220ms cubic-bezier(.18, .74, .26, 1) both;
+}
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card:nth-child(1) { animation-delay: 890ms; }
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card:nth-child(2) { animation-delay: 1140ms; }
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card:nth-child(3) { animation-delay: 1390ms; }
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card:nth-child(4) { animation-delay: 1640ms; }
+.holdem-showdown-results.is-entering .holdem-showdown-results__board-card:nth-child(5) { animation-delay: 1890ms; }
+
+.holdem-showdown-results__players {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.holdem-showdown-results__player {
+  position: relative;
+  width: max-content;
+  display: grid;
+  grid-template-columns: 138px 58px max-content 104px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-bottom: 7px;
+}
+
+.holdem-showdown-results__player::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(720px, 94vw);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(233, 203, 122, .72) 12%, #e9cb7a 50%, rgba(233, 203, 122, .72) 88%, transparent);
+  transform: translateX(-50%);
+}
+
+.holdem-showdown-results.is-entering .holdem-showdown-results__player {
+  opacity: 0;
+  animation: holdem-showdown-player-enter 380ms cubic-bezier(.16, .76, .24, 1) var(--showdown-row-delay) both;
+}
+
+.holdem-showdown-results__name {
+  font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, .72));
+}
+
+.holdem-showdown-results__cards {
+  width: 58px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.holdem-showdown-results__board-card {
+  width: 34px;
+  height: 51px;
+  display: block;
+}
+
+.holdem-showdown-results__hole-card {
+  width: 27px;
+  height: 40px;
+  display: block;
+  opacity: 1;
+  transform-origin: center top;
+}
+
+.holdem-showdown-results.is-entering .holdem-showdown-results__hole-card {
+  opacity: 0;
+  animation: holdem-showdown-hole-card-inertia 360ms cubic-bezier(.12, .78, .2, 1) calc(var(--showdown-row-delay) + 30ms) both;
+}
+.holdem-showdown-results.is-entering .holdem-showdown-results__hole-card:nth-child(2) {
+  animation-delay: calc(var(--showdown-row-delay) + 65ms);
+}
+
+/*
+ * 十种牌型流动渐变调色区。
+ * 后续只需修改每类的 --hand-tone-a / --hand-tone-b / --hand-flow-duration；
+ * --hand-flow-size 控制一个渐变循环的宽度。皇家同花顺使用下方独立六色带。
+ */
+.holdem-showdown-results__hand {
+  --hand-tone-a: #79d7c5;
+  --hand-tone-b: #82bced;
+  --hand-flow-size: 180px;
+  --hand-flow-duration: 4.2s;
+  width: auto;
+  color: var(--hand-tone-a);
+  background-image: repeating-linear-gradient(90deg, var(--hand-tone-a) 0, var(--hand-tone-b) 45px, var(--hand-tone-a) 90px);
+  background-size: var(--hand-flow-size) 100%;
+  background-position: 0 50%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .025em;
+  text-align: center;
+  white-space: nowrap;
+  filter: drop-shadow(2px 3px 0 rgba(24, 16, 10, .78));
+  animation: holdem-showdown-hand-color-flow var(--hand-flow-duration) linear infinite;
+}
+
+/* 高牌：雾蓝 + 蜜桃。 */
+.holdem-showdown-results__hand--high-card { --hand-tone-a: #b9d7ee; --hand-tone-b: #f2bea5; --hand-flow-duration: 5.2s; }
+/* 一对：薄荷 + 天蓝。 */
+.holdem-showdown-results__hand--one-pair { --hand-tone-a: #79d7c5; --hand-tone-b: #82bced; --hand-flow-duration: 4.9s; }
+/* 两对：翡翠绿 + 青柠黄。 */
+.holdem-showdown-results__hand--two-pair { --hand-tone-a: #64cc8a; --hand-tone-b: #d2db69; --hand-flow-duration: 4.6s; }
+/* 三条：珊瑚红 + 琥珀橙。 */
+.holdem-showdown-results__hand--trips { --hand-tone-a: #ef6c68; --hand-tone-b: #f2b65d; --hand-flow-duration: 4.3s; }
+/* 顺子：湖蓝 + 长春花紫。 */
+.holdem-showdown-results__hand--straight { --hand-tone-a: #55c2df; --hand-tone-b: #8587ea; --hand-flow-duration: 4s; }
+/* 同花：紫罗兰 + 玫瑰粉。 */
+.holdem-showdown-results__hand--flush { --hand-tone-a: #9b75e7; --hand-tone-b: #e574b4; --hand-flow-duration: 3.8s; }
+/* 葫芦：珊瑚粉 + 玫红粉。 */
+.holdem-showdown-results__hand--full-house { --hand-tone-a: #fd9596; --hand-tone-b: #f269b6; --hand-flow-duration: 3.6s; }
+/* 四条：灿金 + 洋红。 */
+.holdem-showdown-results__hand--quads { --hand-tone-a: #f4cf58; --hand-tone-b: #e770a5; --hand-flow-duration: 3.3s; }
+/* 同花顺：极光青 + 星云紫。 */
+.holdem-showdown-results__hand--straight-flush { --hand-tone-a: #6fddcf; --hand-tone-b: #cc8dec; --hand-flow-duration: 3s; }
+/* 皇家同花顺：独立彩色流动带。 */
+.holdem-showdown-results__hand--royal {
+  --hand-flow-size: 360px;
+  --hand-flow-duration: 4s;
+  background-image: repeating-linear-gradient(90deg, #f8d85b 0, #ef6b51 60px, #d45fa4 120px, #826bd1 180px, #52b8d0 240px, #62c880 300px, #f8d85b 360px);
+  filter: drop-shadow(2px 3px 0 rgba(24, 16, 10, .78)) drop-shadow(0 0 4px rgba(248, 216, 91, .18));
+}
+
+/* 赢家奖金全程固定金色：仅数字上涨，不做铜→金变色，也不附加光晕。 */
+.holdem-showdown-results__winnings {
+  min-width: 104px;
+  color: #f2ce68;
+  font-family: "Octin Sports Bold", "Octin Sports", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .025em;
+  text-align: right;
+  white-space: nowrap;
+  text-shadow: 2px 3px 0 rgba(24, 16, 10, .78);
+}
+
+@keyframes holdem-showdown-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes holdem-showdown-board-enter {
+  from { opacity: 0; transform: translateY(-90px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes holdem-showdown-board-card-enter {
+  from { opacity: 0; transform: translateY(-34px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes holdem-showdown-player-enter {
+  0% { opacity: 0; transform: translateX(-100vw); }
+  78% { opacity: 1; transform: translateX(14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes holdem-showdown-hole-card-inertia {
+  0% { opacity: 0; transform: translateX(-34px) rotate(-13deg); }
+  74% { opacity: 1; transform: translateX(10px) rotate(7deg); }
+  100% { opacity: 1; transform: translateX(0) rotate(0); }
+}
+@keyframes holdem-showdown-hand-color-flow {
+  from { background-position: 0 50%; }
+  to { background-position: calc(-1 * var(--hand-flow-size)) 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holdem-showdown-results__board,
+  .holdem-showdown-results__board-card,
+  .holdem-showdown-results__player,
+  .holdem-showdown-results__hole-card,
+  .holdem-showdown-results__hand { animation: none !important; }
+
+  .holdem-showdown-results.is-entering .holdem-showdown-results__backdrop {
+    animation: none;
+    opacity: 1;
+  }
+}

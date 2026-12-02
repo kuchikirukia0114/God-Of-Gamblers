@@ -1,0 +1,44 @@
+/* ═══════════════════════════════════════════════════════════
+   base.css —— 页面底座
+   只管：清默认样式、铺满窗口、字体、滚动条
+   ═══════════════════════════════════════════════════════════ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-room);
+  color: var(--c-text);
+  font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  /* 防止手机上双击缩放、长按选中 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* 图片默认不可拖拽，否则拖牌会触发浏览器的拖图行为 */
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}

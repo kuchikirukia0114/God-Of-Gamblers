@@ -1,0 +1,1068 @@
+/* ═══════════════════════════════════════════════════════════
+   斗地主 · 旧包间 + UNO 果冻气泡 UI 专属布局
+   uno.css 提供按钮/弹窗/结算的果冻外观，这里只补手牌与操作区结构。
+   ═══════════════════════════════════════════════════════════ */
+
+/* 当前选中「斗地主」按钮：红底 + 白色凹陷字 */
+#toolbar .jelly-tray__item.is-on {
+  background: #e84a43;
+  border-top: 2px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 2.5px solid rgba(140, 22, 18, 0.55);
+  box-shadow:
+    0 3px 0 #9e231e,
+    0 4px 4px rgba(0, 0, 0, 0.35);
+}
+
+#toolbar .jelly-tray__item.is-on .jelly-nav-label__zh {
+  color: #ffffff;
+  filter: url(#uno-deboss-cjk);
+}
+
+/* ── 右上角地主底牌槽与英文倍数（复刻德州右上公共牌/Pot 视觉规范） ── */
+.dz-summary {
+  --dz-summary-scale: .85;
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  right: calc(env(safe-area-inset-right, 0px) + 22px);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  transform: scale(var(--dz-summary-scale));
+  transform-origin: right top;
+  pointer-events: none;
+}
+
+.dz-summary__cards {
+  display: flex;
+  gap: 6px;
+}
+
+.dz-summary__card {
+  display: block;
+  width: 46px;
+  height: 69px;
+  image-rendering: pixelated;
+  transform-origin: center center;
+}
+
+@keyframes dzSummaryCardFlip {
+  0%   { transform: perspective(320px) rotateY(90deg) scale(0.92); opacity: 0.4; }
+  65%  { transform: perspective(320px) rotateY(-8deg) scale(1.04); opacity: 1; }
+  100% { transform: perspective(320px) rotateY(0deg) scale(1); opacity: 1; }
+}
+
+.dz-summary__card.is-revealing {
+  animation: dzSummaryCardFlip 0.34s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.dz-summary__mult {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: #f7f4e9;
+  white-space: nowrap;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+  font-family: "Octin Sports", Impact, sans-serif;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: .015em;
+}
+
+.dz-summary__mult-label,
+.dz-summary__mult-value {
+  font: inherit;
+}
+
+@media (max-height: 800px) {
+  .dz-summary { --dz-summary-scale: .90; }
+}
+
+@media (max-height: 650px) {
+  .dz-summary { --dz-summary-scale: .60; }
+}
+
+/* ── 位于设置按钮与右上地主牌之间的一体式白底抽屉记牌板 ── */
+.dz-counter {
+  position: fixed;
+  top: 0;
+  left: 790px;
+  right: 156px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dz-counter__drawer {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transform: translateY(0);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.dz-counter.is-collapsed .dz-counter__drawer {
+  transform: translateY(calc(-100% + 15px));
+}
+
+.dz-counter__shape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter:
+    drop-shadow(0 2px 0 #d5cfc2)
+    drop-shadow(0 4px 0 #b8b0a0)
+    drop-shadow(0 6px 10px rgba(0, 0, 0, 0.36));
+}
+
+.dz-counter__shell {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(15, 30px);
+  align-items: stretch;
+  padding: 2px 4px;
+  border-radius: 11px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.dz-counter__handle {
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+  padding-top: 2px;
+  width: 58px;
+  height: 22px;
+  border-radius: 0 0 10px 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #636b75;
+  transition: color 0.15s ease;
+}
+
+.dz-counter__handle::before,
+.dz-counter__handle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+
+.dz-counter__handle::before {
+  left: -8px;
+  background: radial-gradient(circle at 0 100%, transparent 8px, #ffffff 8.5px);
+}
+
+.dz-counter__handle::after {
+  right: -8px;
+  background: radial-gradient(circle at 100% 100%, transparent 8px, #ffffff 8.5px);
+}
+
+.dz-counter__drawer:hover .dz-counter__handle {
+  color: #1f2328;
+}
+
+.dz-counter__chevron {
+  width: 12px;
+  height: 8px;
+  display: block;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dz-counter.is-collapsed .dz-counter__chevron {
+  transform: rotate(180deg);
+}
+
+.dz-counter__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0 5px;
+  gap: 4px;
+}
+
+.dz-counter__cell + .dz-counter__cell {
+  border-left: 1px solid rgba(30, 34, 40, 0.09);
+}
+
+.dz-counter__rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  font-family: "Octin Sports", "Comic Sans MS", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #1f2328;
+}
+
+.dz-counter__hat {
+  width: 21px;
+  height: 19px;
+  display: block;
+  overflow: visible;
+}
+
+.dz-counter__cell[data-rank="JR"] .dz-counter__hat {
+  color: #e02b24;
+}
+
+.dz-counter__cell[data-rank="JB"] .dz-counter__hat {
+  color: #1f2328;
+}
+
+.dz-counter__divider {
+  width: 18px;
+  height: 1px;
+  background: rgba(30, 34, 40, 0.11);
+}
+
+.dz-counter__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  font-family: "Octin Sports", "Comic Sans MS", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dz-counter__cell[data-count="4"] .dz-counter__count {
+  color: #e02b24;
+}
+
+.dz-counter__cell[data-count="3"] .dz-counter__count {
+  color: #f06a18;
+}
+
+.dz-counter__cell[data-count="2"] .dz-counter__count {
+  color: #f39a16;
+}
+
+.dz-counter__cell[data-count="1"] .dz-counter__count {
+  color: #e5c310;
+  text-shadow: 0 1px 0 rgba(120, 92, 0, 0.28);
+}
+
+.dz-counter__cell[data-count="0"] .dz-counter__count {
+  color: #8f969e;
+  opacity: 0.42;
+}
+
+/* 开局入口沿用现有果冻按钮，不遮挡桌面的固定牌堆。 */
+.dz-start {
+  position: fixed;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  z-index: 30;
+}
+#start-game { min-width: 190px; }
+#dz-start[hidden], #dz-actions[hidden], #hand-panel[hidden] { display: none !important; }
+
+/* ── 开局底池选择弹窗（复刻德州/21点白色滑块弹窗 + 3D 筹码滑块） ── */
+.dz-pot-panel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: 290px;
+  padding: 13px 18px 11px;
+  border: 1px solid #d8d5ca;
+  border-radius: 8px;
+  color: #394144;
+  background: #f7f6f1;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .42);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity .15s ease, transform .2s ease;
+}
+
+.dz-pot-panel.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.dz-pot-panel__title {
+  margin-bottom: 11px;
+  font: 400 16px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .14em;
+  text-align: center;
+}
+
+.dz-pot-panel__amount {
+  margin-left: 5px;
+  color: #bd4438;
+  font: 400 22px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .02em;
+}
+
+.dz-pot-panel__quick,
+.dz-pot-panel__actions {
+  display: grid;
+  gap: 5px;
+}
+
+.dz-pot-panel__quick {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 8px;
+}
+
+.dz-pot-panel__actions {
+  grid-template-columns: 2fr 1fr;
+}
+
+.dz-pot-panel button {
+  height: 28px;
+  border: 1px solid #cfd4d1;
+  border-radius: 5px;
+  color: #536064;
+  background: #eef1ee;
+  box-shadow: inset 0 -3px 5px rgba(66, 77, 77, .12), 0 2px 0 rgba(73, 84, 83, .18);
+  font-family: "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  cursor: pointer;
+  transition: color .13s ease, background .13s ease, border-color .13s ease, transform .08s ease, box-shadow .08s ease;
+}
+
+.dz-pot-panel button:hover {
+  color: #263438;
+  border-color: #9faeab;
+  background: #f8faf7;
+}
+
+.dz-pot-panel button:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 6px rgba(51, 63, 62, .2);
+}
+
+.dz-pot-panel button:focus-visible,
+.dz-pot-panel input:focus-visible {
+  outline: 2px solid rgba(245, 230, 190, .86);
+  outline-offset: 3px;
+}
+
+.dz-pot-panel .dz-pot-panel__confirm {
+  height: 33px;
+  color: #fff8ef;
+  border-color: #a8342d;
+  background: #be473b;
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .27), 0 2px 0 rgba(105, 31, 26, .42);
+  letter-spacing: .18em;
+}
+
+.dz-pot-panel .dz-pot-panel__confirm:hover {
+  color: #fff8ef;
+  background: #d15345;
+  border-color: #e07769;
+}
+
+.dz-pot-panel .dz-pot-panel__cancel {
+  height: 33px;
+  letter-spacing: .12em;
+}
+
+/* ── 手牌区：单行叠放 ── */
+#hand-panel {
+  bottom: 18px;
+  width: min(92vw, 1180px);
+  padding: 16px 4px 3px;
+}
+
+#hand {
+  --hand-col-width: var(--hand-width, 62px);
+  grid-template-columns: repeat(var(--hand-columns, 17), var(--hand-col-width));
+  grid-template-rows: var(--hand-height, 87px);
+  justify-items: start;
+  gap: 0;
+  min-height: var(--hand-height, 87px);
+  align-items: end;
+  /* 牌会向右溢出最后一个网格，视觉上补回半张，保持整行居中 */
+  transform: translateX(calc((var(--hand-col-width) - var(--hand-width)) / 2));
+}
+
+.dz-hand-card {
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  width: var(--hand-width, 62px);
+  height: var(--hand-height, 87px);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  transition: transform .16s cubic-bezier(.22, 1, .36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.dz-hand-card.is-flipping { perspective: 900px; }
+.dz-hand-card.is-sorting { will-change: transform; }
+
+.dz-hand-card__flip {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.dz-hand-card.is-flipping .dz-hand-card__flip {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.dz-hand-card__flip canvas,
+.dz-hand-card__back {
+  position: absolute;
+  inset: 0;
+}
+.dz-hand-card.is-flipping canvas,
+.dz-hand-card__back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.dz-hand-card__back[hidden] { display: none; }
+.dz-hand-card__back {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  transform: rotateY(180deg);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+
+.dz-hand-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.dz-hand-card canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .5);
+  pointer-events: none;
+  transition: filter .06s ease;
+}
+
+/* 悬停无任何特殊效果；按下（或按住滑选）时对应牌变暗，松开恢复并切换选中上浮 */
+.dz-hand-card:not(:disabled):active canvas,
+.dz-hand-card.is-pressing canvas {
+  filter: brightness(0.72);
+}
+
+.dz-hand-card.is-selected { transform: translateY(-26px); }
+
+/* ── 叫牌/出牌纯文字播报（仅米白色文字，无任何背景框或边框） ── */
+.dz-callouts {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.dz-callout {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: 'YouYuan', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  line-height: 1;
+  color: #fff6e5;
+  background: none;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 #2b1810,
+    0 3px 0 #1a0d08,
+    0 5px 10px rgba(0, 0, 0, 0.55);
+}
+
+.dz-callout[hidden] {
+  display: none !important;
+}
+
+.dz-callout.is-popping {
+  animation: dzCalloutPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dzCalloutPop {
+  0%   { transform: translate(-50%, -50%) scale(0.72); opacity: 0; }
+  70%  { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.dz-callout--self {
+  left: 50%;
+  bottom: 184px;
+  transform: translate(-50%, 0);
+}
+
+@keyframes dzCalloutPopSelf {
+  0%   { transform: translate(-50%, 0) scale(0.72); opacity: 0; }
+  70%  { transform: translate(-50%, 0) scale(1.06); opacity: 1; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+.dz-callout--self.is-popping {
+  animation: dzCalloutPopSelf 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dz-callout--opp1 {
+  left: 50%;
+  top: 36%;
+}
+
+.dz-callout--opp2 {
+  left: 73%;
+  top: 47%;
+}
+
+/* ── 手牌正上方操作按钮栏（无外扩阶梯底座 · 单层圆角果冻键帽 + 白色立体突出字） ── */
+.dz-actions {
+  position: fixed;
+  left: 50%;
+  bottom: 176px;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 76px;
+  pointer-events: none;
+}
+
+.dz-actions[hidden],
+.dz-btn[hidden] {
+  display: none !important;
+}
+
+.dz-actions[data-mode="play"] {
+  gap: 44px;
+}
+
+.dz-btn {
+  position: relative;
+  display: inline-flex;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dz-btn__cap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 122px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: 11px;
+  background: var(--cap-bg, #3ebbf7);
+  border-top: 2px solid rgba(255, 255, 255, 0.32);
+  border-bottom: 3px solid var(--cap-border-bot, rgba(16, 91, 146, 0.52));
+  box-shadow:
+    0 7px 0 var(--cap-wall, #236489),
+    0 10px 16px rgba(0, 0, 0, 0.46);
+  transform-origin: center bottom;
+  transition: transform 0.055s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.055s ease, filter 0.055s ease;
+}
+
+.dz-btn--lg .dz-btn__cap {
+  min-width: 138px;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 11px;
+}
+
+.dz-btn__label {
+  font-family: 'YouYuan', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+  color: #ffffff;
+  line-height: 1;
+  white-space: nowrap;
+  filter: none;
+  text-shadow:
+    0 1px 0 var(--label-wall, #1d5778),
+    0 2px 0 var(--label-wall, #1d5778),
+    0 3px 4px rgba(0, 0, 0, 0.34);
+  transition: transform 0.055s ease;
+  pointer-events: none;
+}
+
+.dz-btn:not(:disabled):active .dz-btn__cap,
+.dz-btn.is-pressed .dz-btn__cap {
+  transform: translateY(7px) scale(1.04, 0.92);
+  border-top-color: rgba(0, 0, 0, 0.18);
+  border-bottom-width: 1px;
+  filter: brightness(0.90);
+  box-shadow:
+    0 0px 0 var(--cap-wall, #236489),
+    0 1px 2px rgba(0, 0, 0, 0.38),
+    inset 0 3px 6px rgba(0, 0, 0, 0.28);
+}
+
+.dz-btn:not(:disabled):active .dz-btn__label,
+.dz-btn.is-pressed .dz-btn__label {
+  transform: translateY(1px);
+}
+
+@keyframes dzBtnBounce {
+  0%   { transform: translateY(7px) scale(1.04, 0.92); }
+  45%  { transform: translateY(-2px) scale(0.98, 1.04); }
+  75%  { transform: translateY(1px) scale(1.01, 0.99); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+.dz-btn.is-bouncing .dz-btn__cap {
+  animation: dzBtnBounce 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dz-btn:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.25) brightness(0.78);
+  opacity: 0.72;
+}
+
+.dz-btn--blue {
+  --cap-bg: #3ebbf7;
+  --cap-border-bot: rgba(16, 91, 146, 0.50);
+  --cap-wall: #22668c;
+  --label-wall: #185172;
+}
+
+.dz-btn--amber {
+  --cap-bg: #ffbe26;
+  --cap-border-bot: rgba(188, 96, 0, 0.50);
+  --cap-wall: #b35e12;
+  --label-wall: #964908;
+}
+
+.dz-btn--green {
+  --cap-bg: #54d440;
+  --cap-border-bot: rgba(36, 114, 26, 0.50);
+  --cap-wall: #317e25;
+  --label-wall: #236419;
+}
+
+.dz-btn--red {
+  --cap-bg: #e84a43;
+  --cap-border-bot: rgba(140, 22, 18, 0.52);
+  --cap-wall: #9c221d;
+  --label-wall: #7d1713;
+}
+
+/* 右上角 Mult 联动弹跳 */
+@keyframes dzHudMultPulse {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.28); color: #67f056; }
+  100% { transform: scale(1); }
+}
+
+.dz-summary__mult-value.is-bumping {
+  display: inline-block;
+  animation: dzHudMultPulse 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   斗地主 · 极简结算面板（整体放大版 + 全套分镜动画）
+   ═══════════════════════════════════════════════════════════ */
+@keyframes dzBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes dzBackdropOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes dzTitleSlam {
+  0%   { opacity: 0; transform: translateY(-22px) scale(1.28); filter: brightness(1.35); }
+  62%  { opacity: 1; transform: translateY(2px) scale(0.96); filter: brightness(1.05); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+
+@keyframes dzCardFlipIn {
+  0%   { opacity: 0; transform: translateY(26px) rotateX(14deg) scale(0.90); }
+  68%  { opacity: 1; transform: translateY(-3px) rotateX(-2deg) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+}
+
+@keyframes dzCardSpringImpact {
+  0%   { transform: scale(1); }
+  30%  { transform: translateY(3px) scale(0.986, 1.012); }
+  65%  { transform: translateY(-2px) scale(1.008, 0.995); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes dzSettleExit {
+  0%   { transform: translateY(0) scale(1); opacity: 1; }
+  26%  { transform: translateY(-4px) scale(1.02); opacity: 1; }
+  100% { transform: translateY(18px) scale(0.88); opacity: 0; }
+}
+
+@keyframes dzSpringStamp {
+  0%   { transform: translateY(-54%) scale(2.15) rotate(-12deg); opacity: 0; }
+  55%  { transform: translateY(-54%) scale(0.92) rotate(3deg); opacity: 1; }
+  78%  { transform: translateY(-54%) scale(1.08) rotate(-1.5deg); opacity: 1; }
+  100% { transform: translateY(-54%) scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes dzSpringSweep {
+  0%   { left: -110%; }
+  100% { left: 165%; }
+}
+
+@keyframes dzMultDoubleBump {
+  0%   { transform: scale(0.78); color: #2b9e1b; }
+  45%  { transform: scale(1.34); color: #36a926; }
+  75%  { transform: scale(0.95); color: #36a926; }
+  100% { transform: scale(1); color: #36a926; }
+}
+
+@keyframes dzDeltaAppear {
+  0%   { opacity: 0; transform: translateX(10px) scale(0.84); }
+  70%  { opacity: 1; transform: translateX(0) scale(1.06); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes dzDeltaSettleWin {
+  0%   { transform: scale(1); filter: brightness(1); }
+  40%  { transform: scale(1.22); filter: brightness(1.25); }
+  72%  { transform: scale(0.96); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes dzDeltaSettleLose {
+  0%   { transform: scale(1); }
+  42%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.dz-settle-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 8, 6, 0.38);
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+
+.dz-settle-backdrop.is-entering {
+  animation: dzBackdropIn 0.26s ease forwards;
+}
+
+.dz-settle-backdrop.is-exiting {
+  animation: dzBackdropOut 0.24s ease forwards;
+  pointer-events: none;
+}
+
+.dz-settle-backdrop[hidden] {
+  display: none !important;
+}
+
+.dz-settle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  transform-origin: center center;
+  perspective: 960px;
+}
+
+.dz-settle.is-exiting {
+  animation: dzSettleExit 0.24s cubic-bezier(0.4, 0, 0.85, 0.35) forwards;
+}
+
+.dz-settle__head {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.dz-settle__title {
+  margin: 0;
+  font-family: 'YouYuan', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-indent: 0.10em;
+  color: #ffcf3f;
+  text-shadow:
+    0 2px 0 #8c4806,
+    0 5px 0 #4d2400,
+    0 10px 20px rgba(0, 0, 0, 0.58);
+}
+
+.dz-settle[data-outcome="lose"] .dz-settle__title {
+  color: #dce4ee;
+  text-shadow:
+    0 2px 0 #364152,
+    0 5px 0 #1b222c,
+    0 10px 20px rgba(0, 0, 0, 0.58);
+}
+
+.dz-settle.is-entering .dz-settle__title {
+  animation: dzTitleSlam 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.dz-settle__spring {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-54%) scale(0);
+  opacity: 0;
+  padding: 6px 13px 7px;
+  border-radius: 9px;
+  background: #47c936;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  font-family: 'YouYuan', 'Microsoft YaHei UI', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #1f6415;
+  box-shadow:
+    0 3px 0 #26781b,
+    0 6px 12px rgba(0, 0, 0, 0.40);
+  transform-origin: left center;
+  overflow: hidden;
+}
+
+.dz-settle__spring::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -120%;
+  width: 65%;
+  height: 140%;
+  transform: skewX(-24deg);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.68) 50%, rgba(255,255,255,0) 100%);
+  pointer-events: none;
+}
+
+.dz-settle__spring[hidden] {
+  display: none !important;
+}
+
+.dz-settle__spring.is-shown {
+  animation: dzSpringStamp 0.38s cubic-bezier(0.20, 1.4, 0.34, 1) forwards;
+}
+
+.dz-settle__spring.is-shown::after {
+  animation: dzSpringSweep 0.52s ease-out 0.14s forwards;
+}
+
+.dz-settle__card {
+  width: min(90vw, 540px);
+  border-radius: 18px;
+  background: #ffffff;
+  padding: 10px 24px;
+  filter:
+    drop-shadow(0 3px 0 #d5cfc2)
+    drop-shadow(0 6px 0 #b8b0a0)
+    drop-shadow(0 14px 28px rgba(0, 0, 0, 0.46));
+  transform-origin: center center;
+}
+
+.dz-settle.is-entering .dz-settle__card {
+  animation: dzCardFlipIn 0.40s cubic-bezier(0.22, 1.22, 0.36, 1) 0.04s both;
+}
+
+.dz-settle__card.is-spring-impact {
+  animation: dzCardSpringImpact 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dz-settle__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.dz-settle__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  height: 72px;
+  padding: 0 4px;
+}
+
+.dz-settle__row + .dz-settle__row {
+  border-top: 1px solid rgba(30, 34, 40, 0.09);
+}
+
+.dz-settle__avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center 20%;
+  background: #ece7dc;
+  border: 1px solid rgba(30, 34, 40, 0.12);
+  display: block;
+  opacity: 0;
+  transform: scale(0.78);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.dz-settle__name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2328;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.dz-settle__row.is-self .dz-settle__name {
+  color: #d93829;
+}
+
+.dz-settle__mult {
+  display: inline-block;
+  min-width: 66px;
+  text-align: right;
+  font-family: "Octin Sports", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: #636b75;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: scale(0.55);
+  transform-origin: right center;
+  transition:
+    opacity 0.20s ease 0.05s,
+    transform 0.28s cubic-bezier(0.22, 1.45, 0.36, 1) 0.05s,
+    color 0.18s ease;
+}
+
+.dz-settle__row.is-base-ready .dz-settle__avatar {
+  opacity: 1;
+  transform: scale(1);
+}
+.dz-settle__row.is-base-ready .dz-settle__name {
+  opacity: 1;
+  transform: translateX(0);
+}
+.dz-settle__row.is-base-ready .dz-settle__mult {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.dz-settle__mult.is-bumping {
+  animation: dzMultDoubleBump 0.44s cubic-bezier(0.20, 1.4, 0.34, 1) forwards;
+}
+
+.dz-settle__delta {
+  display: inline-block;
+  min-width: 124px;
+  text-align: right;
+  font-family: "Octin Sports", Impact, sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: translateX(10px) scale(0.84);
+  transform-origin: right center;
+}
+
+.dz-settle__delta.is-win {
+  color: #e02b24;
+}
+
+.dz-settle__delta.is-lose {
+  color: #57606a;
+}
+
+.dz-settle__delta.is-counting {
+  animation: dzDeltaAppear 0.20s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dz-settle__delta.is-settled.is-win {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: dzDeltaSettleWin 0.32s cubic-bezier(0.20, 1.4, 0.34, 1);
+}
+
+.dz-settle__delta.is-settled.is-lose {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: dzDeltaSettleLose 0.26s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.dz-settle__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 2px;
+  opacity: 0;
+  transform: translateY(14px) scale(0.88);
+  transition:
+    opacity 0.24s ease,
+    transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.dz-settle__actions.is-ready {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.dz-settle__actions .dz-btn__cap {
+  min-width: 156px;
+  height: 58px;
+  padding: 0 32px;
+  border-radius: 13px;
+}
+
+.dz-settle__actions .dz-btn__label {
+  font-size: 28px;
+}

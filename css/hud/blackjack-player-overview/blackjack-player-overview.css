@@ -1,0 +1,166 @@
+/* 21 点左下玩家总览与右上荷官牌区；视觉源自玩家列表正式原型。 */
+.blackjack-overview {
+  --blackjack-overview-scale: .85;
+  --blackjack-dealer-scale: .85;
+  --blackjack-row-width: 276px;
+  --blackjack-row-height: 76px;
+  --blackjack-portrait-size: 60px;
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.blackjack-overview__players {
+  position: absolute;
+  left: calc(var(--safe-x, 0px) + 24px);
+  bottom: calc(var(--safe-y, 0px) + 22px);
+  width: var(--blackjack-row-width);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transform: scale(var(--blackjack-overview-scale));
+  transform-origin: left bottom;
+  isolation: isolate;
+}
+
+.blackjack-overview__player {
+  position: relative;
+  width: var(--blackjack-row-width);
+  height: var(--blackjack-row-height);
+  display: grid;
+  grid-template-columns: var(--blackjack-portrait-size) minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: end;
+  opacity: .94;
+}
+
+.blackjack-overview__portrait {
+  position: relative;
+  width: var(--blackjack-portrait-size);
+  height: var(--blackjack-portrait-size);
+  overflow: hidden;
+  background: #1c1d1b;
+}
+.blackjack-overview__portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 38%, transparent 24%, rgba(5, 5, 4, .18) 64%, rgba(3, 3, 2, .5) 100%),
+    linear-gradient(105deg, rgba(184, 155, 105, .08), transparent 38%),
+    linear-gradient(0deg, rgba(0, 0, 0, .38), transparent 58%);
+}
+.blackjack-overview__portrait img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 25%;
+  filter: saturate(.58) contrast(1.09) brightness(.82) sepia(.16);
+}
+
+.blackjack-overview__copy {
+  min-width: 0;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  padding-right: 14px;
+}
+.blackjack-overview__balance {
+  height: 31px;
+  overflow: hidden;
+  color: #f7f4e9;
+  font: 400 31px/31px "Octin Sports", Impact, sans-serif;
+  letter-spacing: .015em;
+  white-space: nowrap;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+}
+.blackjack-overview__cards {
+  display: none;
+  height: 48px;
+  align-items: flex-end;
+  gap: 3px;
+  white-space: nowrap;
+}
+.blackjack-overview__player.is-card-mode .blackjack-overview__balance { display: none; }
+.blackjack-overview__player.is-card-mode .blackjack-overview__cards { display: flex; }
+.blackjack-overview__card {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 48px;
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* 上下平直、左右撕裂的纯色布带；字面垂直居中并几乎占满布带高度。 */
+.blackjack-overview__detail {
+  position: relative;
+  width: fit-content;
+  max-width: 196px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-left: -2px;
+  padding: 1px 12px 1px 7px;
+  color: #dedbd0;
+  background: rgba(6, 7, 7, .84);
+  clip-path: polygon(
+    3px 0, calc(100% - 2px) 0,
+    100% 17%, calc(100% - 4px) 31%, calc(100% - 1px) 46%,
+    100% 62%, calc(100% - 3px) 78%, calc(100% - 1px) 91%, calc(100% - 4px) 100%,
+    2px 100%, 0 88%, 4px 73%, 1px 57%, 0 42%, 3px 28%, 0 14%
+  );
+  font: 400 15px/16px "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .015em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, .92);
+}
+.blackjack-overview__player:nth-child(even) .blackjack-overview__detail {
+  clip-path: polygon(
+    2px 0, calc(100% - 4px) 0,
+    calc(100% - 1px) 13%, 100% 29%, calc(100% - 3px) 44%,
+    calc(100% - 1px) 59%, 100% 75%, calc(100% - 4px) 89%, calc(100% - 1px) 100%,
+    4px 100%, 1px 86%, 0 71%, 3px 55%, 1px 40%, 0 25%, 3px 11%
+  );
+}
+.blackjack-overview__player.is-turn { opacity: 1; }
+.blackjack-overview__player.is-turn .blackjack-overview__detail {
+  color: #fffdf4;
+  background: rgba(104, 100, 90, .74);
+}
+.blackjack-overview__player.is-acted { opacity: 1; }
+.blackjack-overview__player.is-acted .blackjack-overview__detail {
+  color: #1d1e1b;
+  background: rgba(233, 231, 221, .93);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .32);
+}
+
+.blackjack-overview__dealer {
+  position: absolute;
+  top: calc(var(--safe-y, 0px) + 18px);
+  right: calc(var(--safe-x, 0px) + 22px);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  transform: scale(var(--blackjack-dealer-scale));
+  transform-origin: right top;
+}
+.blackjack-overview__dealer.is-hidden { display: none; }
+.blackjack-overview__dealer .blackjack-overview__card {
+  flex-basis: 46px;
+  width: 46px;
+  height: 69px;
+}
+
+@media (max-height: 800px) {
+  .blackjack-overview { --blackjack-dealer-scale: .90; }
+}
+
+@media (max-height: 650px) {
+  .blackjack-overview { --blackjack-overview-scale: .74; }
+}

@@ -1,0 +1,50 @@
+/* ═══════════════════════════════════════════════════════════
+   皮肤：经典墨绿
+
+   一个皮肤 = 一份 CSS 变量。想加新桌子，复制这个文件改值即可，
+   JS 一行都不用动。
+
+   换桌布 / 换木纹：改 --img-felt / --img-wood 指向别的图。
+   微调色调：改 --felt-hue / --felt-sat，直接对现有贴图做滤镜，
+            不用重新做素材就能出红丝绒、午夜蓝。
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── 贴图 ── */
+  --img-felt: url("../../assets/table/felt.webp");
+  --img-wood: url("../../assets/table/wood.webp");
+  --img-card-back: url("../../assets/cards/3d-atlas/card-back-red.webp");
+
+  /* 贴图平铺尺寸（设计像素）。数字越小纹理越细密 */
+  --felt-tile: 420px;
+  --wood-tile: 320px;
+
+  /* ── 桌布调色（对贴图做滤镜，免做新素材）── */
+  --felt-hue: 0deg;
+  --felt-sat: 1;
+  --felt-bright: 1;
+
+  /* ── 环境色 ── */
+  --bg-room: #0d0b09;
+  --c-text: #e6dcc8;
+  --c-text-dim: #9a917f;
+  --c-brass: #b98d4e;
+  --c-accent: #c8722e;
+
+  /* ── 灯光（不是真光源，是画上去的）── */
+  /* 桌面中央那团暖光 */
+  --light-color: rgba(255, 226, 176, 0.20);
+  --light-size: 62%;
+  /* 四周压暗强度 0~1 */
+  --vignette: 0.55;
+  /* 物件接触阴影 */
+  --shadow-piece: 0 6px 12px rgba(0, 0, 0, .45), 0 2px 3px rgba(0, 0, 0, .35);
+  --shadow-lift: 0 16px 28px rgba(0, 0, 0, .5), 0 4px 6px rgba(0, 0, 0, .4);
+
+  /* ── 桌沿 ── */
+  --rail-width: 34px;
+  --rail-radius: 190px;
+
+  /* ── 牌 ── */
+  --card-radius: 7px;
+}

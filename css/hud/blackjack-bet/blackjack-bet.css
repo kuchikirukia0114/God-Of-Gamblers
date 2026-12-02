@@ -1,0 +1,117 @@
+.blackjack-bet {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  z-index: 20;
+  transform: translateX(-50%);
+}
+.blackjack-bet.is-hidden { display: none; }
+.blackjack-bet__trigger {
+  width: 130px;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  border: 2px solid #b8863a;
+  border-radius: 10px;
+  color: #2b2109;
+  background: #d4a94b;
+  box-shadow: inset 0 -5px 7px rgba(0, 0, 0, .25);
+  cursor: pointer;
+  transition: filter .15s ease, transform .08s ease, border-color .15s ease, box-shadow .08s ease;
+}
+.blackjack-bet__trigger:hover { filter: brightness(1.14) saturate(1.04); }
+.blackjack-bet__trigger:active {
+  transform: translateY(3px);
+  filter: brightness(.96);
+  box-shadow: inset 0 4px 7px rgba(0, 0, 0, .34);
+}
+.blackjack-bet__trigger:focus-visible {
+  outline: 2px solid rgba(245, 230, 190, .86);
+  outline-offset: 3px;
+}
+.blackjack-bet__label {
+  font: 400 19px/1 "FZFW Zhu", sans-serif;
+  letter-spacing: .17em;
+  text-indent: .17em;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.blackjack-bet__sub {
+  font: 400 12px/1 "Octin Sports", Impact, sans-serif;
+  letter-spacing: .14em;
+  text-indent: .14em;
+  opacity: .84;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .38);
+}
+.blackjack-bet__panel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: 290px;
+  padding: 13px 18px;
+  border: 1px solid #d8d5ca;
+  border-radius: 8px;
+  color: #394144;
+  background: #f7f6f1;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .42);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+  transition: opacity .15s ease, transform .2s ease;
+}
+.blackjack-bet__panel.is-open { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.blackjack-bet__title {
+  margin-bottom: 11px;
+  font: 400 16px/1 "FZFW Zhu", sans-serif;
+  letter-spacing: .14em;
+  text-align: center;
+}
+.blackjack-bet__amount {
+  margin-left: 5px;
+  color: #bd4438;
+  font: 400 22px/1 "Octin Sports", Impact, sans-serif;
+}
+.blackjack-bet__quick,
+.blackjack-bet__actions { display: grid; gap: 5px; }
+.blackjack-bet__quick { grid-template-columns: repeat(4, 1fr); margin-bottom: 8px; }
+.blackjack-bet__actions { grid-template-columns: 2fr 1fr; }
+.blackjack-bet__panel button {
+  height: 28px;
+  border: 1px solid #cfd4d1;
+  border-radius: 5px;
+  color: #536064;
+  background: #eef1ee;
+  box-shadow: inset 0 -3px 5px rgba(66, 77, 77, .12), 0 2px 0 rgba(73, 84, 83, .18);
+  font-family: "FZFW Zhu", sans-serif;
+  cursor: pointer;
+  transition: color .13s ease, background .13s ease, border-color .13s ease, transform .08s ease, box-shadow .08s ease;
+}
+.blackjack-bet__panel button:hover {
+  color: #263438;
+}
+.blackjack-bet__panel button:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 6px rgba(51, 63, 62, .2);
+}
+.blackjack-bet__panel button:focus-visible,
+.blackjack-bet__panel input:focus-visible {
+  outline: 2px solid rgba(245, 230, 190, .86);
+  outline-offset: 3px;
+}
+.blackjack-bet__panel .blackjack-bet__confirm {
+  height: 33px;
+  color: #fff8ef;
+  border-color: #a8342d;
+  background: #be473b;
+  box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .27), 0 2px 0 rgba(105, 31, 26, .42);
+  letter-spacing: .18em;
+}
+.blackjack-bet__panel .blackjack-bet__confirm:hover {
+  color: #263438;
+}
+.blackjack-bet__panel .blackjack-bet__cancel { height: 33px; }

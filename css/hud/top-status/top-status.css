@@ -1,0 +1,41 @@
+/* 屏幕级顶部文字，不跟随 1200×700 牌桌缩放。 */
+.top-status {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  left: 50%;
+  z-index: 10;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  color: #f7f4e9;
+  font: 400 22px/1 "FZFW Zhu", "Source Han Sans SC Backup", sans-serif;
+  letter-spacing: .12em;
+  text-indent: .12em;
+  text-align: center;
+  white-space: nowrap;
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, .72));
+  opacity: 1;
+  transition: opacity .16s ease, transform .16s ease;
+  pointer-events: none;
+}
+
+.top-status.is-english {
+  font-family: "Octin Sports", Impact, sans-serif;
+  font-size: 24px;
+  letter-spacing: .08em;
+  text-indent: .08em;
+}
+
+.top-status.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, -4px);
+}
+
+.top-status.is-error { color: #e5a198; }
+
+@media (max-width: 900px) {
+  .top-status { top: calc(env(safe-area-inset-top, 0px) + 72px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-status { transition: none; }
+}

@@ -1,0 +1,95 @@
+/* 四暗刻单骑：五字冷月标题位于最终手牌上方。 */
+.mj-suuankou-tanki-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-suuankou-tanki-fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: min(720px, 72vw);
+  height: min(250px, 30vh);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(180, 215, 255, .15), transparent 66%);
+  filter: blur(18px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.76);
+}
+.mj-suuankou-tanki-fx.is-active { opacity: 1; }
+.mj-suuankou-tanki-fx.has-words::before {
+  animation: mj-suuankou-tanki-bloom 620ms ease-out forwards;
+}
+.mj-suuankou-tanki-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(80px) scale(.985);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+}
+.mj-suuankou-tanki-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(62px, 11vh, 112px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, .8vw, 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mj-suuankou-tanki-fx__word {
+  display: block;
+  width: 1.06em;
+  color: #eaffff;
+  opacity: 0;
+  font: clamp(68px, 8.5vw, 108px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 3px #123f64;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg, #ffffff 0%, #eaf9ff 34%, #9ee9ef 72%, #f8f1d7 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(4px 6px 0 rgba(7, 26, 48, .84)) drop-shadow(0 0 9px rgba(116, 221, 246, .28));
+  transform: translate(var(--from-x), var(--from-y)) scale(2);
+  will-change: transform, opacity;
+}
+.mj-suuankou-tanki-fx__word:nth-child(1) { --from-x: -90px; --from-y: -55px; --delay: 0ms; }
+.mj-suuankou-tanki-fx__word:nth-child(2) { --from-x: -45px; --from-y: -70px; --delay: 150ms; }
+.mj-suuankou-tanki-fx__word:nth-child(3) { --from-x: 0; --from-y: -76px; --delay: 300ms; }
+.mj-suuankou-tanki-fx__word:nth-child(4) { --from-x: 45px; --from-y: -70px; --delay: 450ms; }
+.mj-suuankou-tanki-fx__word:nth-child(5) { --from-x: 90px; --from-y: -55px; --delay: 600ms; }
+.mj-suuankou-tanki-fx.has-words .mj-suuankou-tanki-fx__word {
+  animation: mj-suuankou-tanki-word-hit 420ms var(--delay) cubic-bezier(.15,.8,.24,1.18) forwards;
+}
+
+@keyframes mj-suuankou-tanki-word-hit {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(2); }
+  58% { opacity: 1; transform: translate(0, 0) scale(.91, 1.08); }
+  78% { transform: translate(0, 0) scale(1.05, .97); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes mj-suuankou-tanki-bloom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.76); }
+  to { opacity: .78; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-suuankou-tanki-fx__title { top: 9%; gap: 3px; }
+  .mj-suuankou-tanki-fx__word {
+    font-size: clamp(42px, 12vw, 68px);
+    -webkit-text-stroke-width: 2.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-suuankou-tanki-fx__word,
+  .mj-suuankou-tanki-fx.has-words::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

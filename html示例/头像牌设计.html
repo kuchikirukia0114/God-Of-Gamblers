@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>麻将头像牌 · 1:1 黑底白框，名字在框外</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #121512;
+    color: #e8e3d9;
+    font: 14px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif;
+    padding: 36px 44px 100px;
+  }
+
+  h1 { font-size: 18px; font-weight: 600; color: #dfc28b; letter-spacing: .1em; }
+  .intro { margin: 8px 0 30px; font-size: 12px; color: #7f8a80; max-width: 700px; }
+
+  h2 {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    margin: 48px 0 14px;
+    font-size: 14px; font-weight: 600; color: #dfc28b; letter-spacing: .08em;
+  }
+  h2 em { font-style: normal; font-size: 11px; font-weight: 400; color: #7f8a80; letter-spacing: 0; }
+
+  .felt {
+    display: flex; align-items: flex-end; gap: 46px; flex-wrap: wrap;
+    padding: 38px 40px;
+    border-radius: 8px;
+    background: #175c38;
+    box-shadow: inset 0 0 80px #00000066;
+  }
+
+  /* ════════════════════════════════════════
+     边框只包头像，严格 1:1；名字在框外下方，没有底色。
+     ════════════════════════════════════════ */
+
+  .plate { width: 88px; text-align: center; }
+
+  /* 正方形头像框：宽 = 高 */
+  .plate__box {
+    width: 88px; height: 88px;
+    background: #05070a;
+    border: 2px solid #efe7d5;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .plate__box img {
+    display: block; width: 100%; height: 100%;
+    object-fit: cover; object-position: center top;
+  }
+
+  /* 名字：在框外，直接落在绿呢上 */
+  .plate__name {
+    margin-top: 8px;
+    font-size: 15px; font-weight: 700;
+    letter-spacing: .12em; text-indent: .12em;
+    color: #f7f1e2;
+  }
+
+  /* ── 凸起三档：只作用于白框与名字 ── */
+
+  .r1 .plate__box {
+    box-shadow: 0 2px 5px #00000088;
+  }
+  .r1 .plate__name { text-shadow: 0 1px 2px #000000dd; }
+
+  /* 推荐档 */
+  .r2 .plate__box {
+    border-top-color: #fffaf0;
+    border-bottom-color: #b8ad95;
+    box-shadow:
+      inset 0 0 0 1px #00000099,
+      inset 0 2px 3px #00000055,
+      0 4px 9px #000000aa;
+  }
+  .r2 .plate__name {
+    text-shadow:
+      0 -1px 0 #ffffff33,
+      0 1px 0 #000000,
+      0 2px 4px #000000cc;
+  }
+
+  .r3 .plate__box {
+    border-top-color: #fffdf7;
+    border-left-color: #f7f1e2;
+    border-right-color: #cfc4ab;
+    border-bottom-color: #9c9280;
+    box-shadow:
+      inset 0 0 0 1px #000000b3,
+      inset 0 3px 5px #00000070,
+      0 7px 14px #000000b3;
+  }
+  .r3 .plate__name {
+    text-shadow:
+      0 -1px 0 #ffffff4d,
+      0 1px 0 #000000,
+      0 2px 0 #00000099,
+      0 3px 6px #000000cc;
+  }
+
+  .cap { margin-top: 14px; font-size: 11px; color: #cdd6cf; text-align: center; }
+
+  /* ═════ 位置正视图（1px ≈ 1mm） ═════ */
+
+  .line-wrap {
+    padding: 30px 20px 22px;
+    border-radius: 8px;
+    background: #175c38;
+    box-shadow: inset 0 0 80px #00000066;
+    overflow-x: auto;
+  }
+  .line {
+    position: relative;
+    width: 707px; height: 130px;
+    margin: 0 auto;
+    border-bottom: 2px solid #ffffff33;
+  }
+  .line > * { position: absolute; bottom: 0; }
+
+  .t {
+    width: 20px; height: 28px;
+    background: linear-gradient(#fff9e8 62%, #d96b23 62%);
+    border: 1px solid #00000055;
+    border-radius: 2px;
+  }
+  .t.side { width: 28px; height: 20px; }
+
+  /* 立牌正视：名字区（无底）+ 1:1 白框 */
+  .np { width: 30px; }
+  .np .np__box {
+    width: 30px; height: 30px;
+    background: #05070a;
+    border: 1.5px solid #efe7d5;
+    border-radius: 2px;
+  }
+  .np .np__name {
+    height: 14px; line-height: 14px;
+    font-size: 9px; color: #f7f1e2; text-align: center;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  .mark {
+    position: absolute; bottom: -32px;
+    font-size: 10px; color: #cfe3d6; white-space: nowrap;
+    transform: translateX(-50%);
+  }
+</style>
+</head>
+<body>
+
+<h1>麻将头像牌 · 1:1 黑底白框，名字在框外</h1>
+<p class="intro">
+  边框<b>只包头像</b>、严格正方形；名字在框外下方，没有底色。
+  底色 <b>#05070a</b>、边框 2px 象牙白 <b>#efe7d5</b>。无行动高亮。
+</p>
+
+<h2>凸起强度 <em>只作用于白框和名字</em></h2>
+<div class="felt">
+  <div>
+    <div class="plate r1">
+      <div class="plate__box"><img src="../assets/portraits/hud/hermione.png" alt=""></div>
+      <div class="plate__name">赫敏</div>
+    </div>
+    <div class="cap">弱</div>
+  </div>
+  <div>
+    <div class="plate r2">
+      <div class="plate__box"><img src="../assets/portraits/hud/hermione.png" alt=""></div>
+      <div class="plate__name">赫敏</div>
+    </div>
+    <div class="cap">中 · 推荐</div>
+  </div>
+  <div>
+    <div class="plate r3">
+      <div class="plate__box"><img src="../assets/portraits/hud/hermione.png" alt=""></div>
+      <div class="plate__name">赫敏</div>
+    </div>
+    <div class="cap">强</div>
+  </div>
+</div>
+
+<h2>四家 <em>中等凸起</em></h2>
+<div class="felt">
+  <div class="plate r2">
+    <div class="plate__box"><img src="../assets/portraits/hud/self.png" alt=""></div>
+    <div class="plate__name">你</div>
+  </div>
+  <div class="plate r2">
+    <div class="plate__box"><img src="../assets/portraits/hud/hermione.png" alt=""></div>
+    <div class="plate__name">赫敏</div>
+  </div>
+  <div class="plate r2">
+    <div class="plate__box"><img src="../assets/portraits/hud/draco.png" alt=""></div>
+    <div class="plate__name">德拉科</div>
+  </div>
+  <div class="plate r2">
+    <div class="plate__box"><img src="../assets/portraits/hud/luna.png" alt=""></div>
+    <div class="plate__name">卢娜</div>
+  </div>
+</div>
+
+<h2>摆在哪里 <em>手牌那条线的正视图，1px ≈ 1mm，真实比例</em></h2>
+<p class="intro" style="margin:-4px 0 14px">
+  立牌与手牌<b>同在一条线上</b>（z 相同），在手牌左端再往左 8mm。
+  框 30×30mm，加名字总高 44mm，约为牌高的 1.6 倍。
+</p>
+<div class="line-wrap">
+  <div class="line" id="line"></div>
+</div>
+
+<h2>真实尺寸对照 <em>上面都是放大的；屏幕上实际多大看这里</em></h2>
+<p class="intro" style="margin:-4px 0 14px">
+  对家约为近家的 55%。重点看最右那档：<b>名字没有底色，落在绿呢上还认不认得出。</b>
+</p>
+<div class="felt">
+  <div>
+    <div class="plate r2">
+      <div class="plate__box"><img src="../assets/portraits/hud/hermione.png" alt=""></div>
+      <div class="plate__name">赫敏</div>
+    </div>
+    <div class="cap">近家 100%</div>
+  </div>
+  <div>
+    <div class="plate r2" style="transform:scale(.70);transform-origin:bottom center">
+      <div class="plate__box"><img src="../assets/portraits/hud/draco.png" alt=""></div>
+      <div class="plate__name">德拉科</div>
+    </div>
+    <div class="cap">侧家 70%</div>
+  </div>
+  <div>
+    <div class="plate r2" style="transform:scale(.55);transform-origin:bottom center">
+      <div class="plate__box"><img src="../assets/portraits/hud/luna.png" alt=""></div>
+      <div class="plate__name">卢娜</div>
+    </div>
+    <div class="cap">对家 55%</div>
+  </div>
+</div>
+
+<script>
+/*
+ * 按 layout.js 的真实毫米数生成，不手写位置。
+ * 已校验与代码一致：垫半边 353.4、手牌左端 -155.5、
+ * 间距 21.5、摸牌缝 11.0、副露右端 +311.0
+ */
+const HALF = 353.4;
+const toPx = (mm) => mm + HALF;
+const line = document.getElementById('line');
+
+const put = (el, xmm) => { el.style.left = toPx(xmm) + 'px'; line.appendChild(el); };
+const tile = (xmm, side) => {
+  const d = document.createElement('div');
+  d.className = side ? 't side' : 't';
+  put(d, xmm);
+};
+const label = (xmm, text, dy) => {
+  const d = document.createElement('div');
+  d.className = 'mark';
+  d.textContent = text;
+  if (dy) d.style.bottom = dy + 'px';
+  put(d, xmm);
+};
+
+/* 立牌：框 30mm，外缘 = 手牌左端(-155.5) - 间隙 8 - 30 */
+const S = 30, plateOuter = -155.5 - 8 - S;
+const np = document.createElement('div');
+np.className = 'np';
+np.innerHTML = '<div class="np__name">赫敏</div><div class="np__box"></div>';
+np.style.display = 'flex';
+np.style.flexDirection = 'column-reverse';  /* 名字在下、框在上 */
+put(np, plateOuter);
+label(plateOuter + S / 2, '立牌 框30×30 · 总高44');
+
+/* 手牌 13 张 + 摸牌 */
+for (let i = 0; i < 13; i++) tile(-155.5 + i * 21.5);
+tile(-155.5 + 13 * 21.5 + 11.0);
+label(0, '手牌 13 张 + 摸牌', -48);
+
+/* 副露（一组碰）：右端钉在 +311 */
+tile(311 - 69.8, true);
+tile(311 - 69.8 + 29);
+tile(311 - 69.8 + 50);
+label(311 - 35, '副露（右端钉死）');
+
+/* 两侧垫边 */
+for (const x of [-HALF, HALF]) {
+  const d = document.createElement('div');
+  Object.assign(d.style, { width: '1px', height: '112px', background: '#ffffff40' });
+  put(d, x);
+}
+label(-HALF + 26, '左垫边', -48);
+label(HALF - 26, '右垫边', -48);
+</script>
+
+</body>
+</html>

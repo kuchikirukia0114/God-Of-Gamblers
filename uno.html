@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UNO · 怪奇物语之夜</title>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="./css/fonts.css">
+<link rel="stylesheet" href="./js/uno/uno.css">
+<link rel="stylesheet" href="./css/settings/settings-modal.css"></head><body>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <!-- 零锯齿真·凹陷滤镜：保留原版切口暗线与凹槽内阴影，去掉破坏抗锯齿的 feColorMatrix 硬切 -->
+    <filter id="uno-deboss" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#ffffff" flood-opacity="1" result="whiteFlood"/>
+      <feComposite in="whiteFlood" in2="SourceAlpha" operator="in" result="jellyWhite"/>
+      <feFlood flood-color="#000000" flood-opacity="0.52" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-1.1" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="0.7" result="aoShift"/>
+      <feGaussianBlur in="aoShift" stdDeviation="0.65" result="aoBlur"/>
+      <feComposite in="SourceAlpha" in2="aoBlur" operator="out" result="aoMask"/>
+      <feFlood flood-color="#001020" flood-opacity="0.36" result="aoDark"/>
+      <feComposite in="aoDark" in2="aoMask" operator="in" result="aoShadow"/>
+      <feOffset in="SourceAlpha" dx="0" dy="2.1" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="1.0" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.62" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="jellyWhite"/>
+        <feMergeNode in="aoShadow"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+    <!-- 彩色版真·凹陷滤镜：单层彩色内凹字，无外描边叠层 -->
+    <filter id="uno-deboss-color" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#000000" flood-opacity="0.52" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-1.2" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="0.8" result="aoShift"/>
+      <feGaussianBlur in="aoShift" stdDeviation="0.7" result="aoBlur"/>
+      <feComposite in="SourceAlpha" in2="aoBlur" operator="out" result="aoMask"/>
+      <feFlood flood-color="#001020" flood-opacity="0.38" result="aoDark"/>
+      <feComposite in="aoDark" in2="aoMask" operator="in" result="aoShadow"/>
+      <feOffset in="SourceAlpha" dx="0" dy="2.3" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="1.05" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.64" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="aoShadow"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+    <!-- 针对导航栏小字号中文字形与英文副标题的精细凹陷滤镜 -->
+    <filter id="uno-deboss-cjk" x="-30%" y="-65%" width="160%" height="230%" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#ffffff" flood-opacity="1" result="whiteFlood"/>
+      <feComposite in="whiteFlood" in2="SourceAlpha" operator="in" result="jellyWhite"/>
+      <feFlood flood-color="#000000" flood-opacity="0.46" result="lipColor"/>
+      <feComposite in="lipColor" in2="SourceAlpha" operator="in" result="lipMask"/>
+      <feOffset in="lipMask" dx="0" dy="-0.85" result="lipOffset"/>
+      <feOffset in="SourceAlpha" dx="0" dy="1.15" result="innerShift"/>
+      <feGaussianBlur in="innerShift" stdDeviation="0.65" result="innerBlur"/>
+      <feComposite in="SourceAlpha" in2="innerBlur" operator="out" result="innerMask"/>
+      <feFlood flood-color="#000c18" flood-opacity="0.52" result="innerDark"/>
+      <feComposite in="innerDark" in2="innerMask" operator="in" result="innerShadow"/>
+      <feMerge>
+        <feMergeNode in="lipOffset"/>
+        <feMergeNode in="jellyWhite"/>
+        <feMergeNode in="innerShadow"/>
+      </feMerge>
+    </filter>
+  </defs>
+</svg>
+<header id="toolbar" class="jelly-game-nav" aria-label="玩法切换">
+  <div class="jelly-tray">
+    <div class="jelly-tray__shell">
+      <div class="jelly-tray__wallet" title="通用筹码余额" aria-label="当前筹码余额">
+        <span class="jelly-nav-label jelly-wallet-text">
+          <span class="jelly-wallet-sign">$</span>
+          <span id="wallet-val" class="jelly-wallet-val">2000</span>
+        </span>
+      </div>
+      <a class="jelly-tray__item" href="./?game=blackjack">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">21点</span>
+          <span class="jelly-nav-label__en">BLACKJACK</span>
+        </span>
+      </a>
+      <a class="jelly-tray__item" href="./?game=holdem">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">德州</span>
+          <span class="jelly-nav-label__en">HOLD'EM</span>
+        </span>
+      </a>
+      <a class="jelly-tray__item" href="./?game=mahjong&amp;return=uno">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">麻将</span>
+          <span class="jelly-nav-label__en">RIICHI</span>
+        </span>
+      </a>
+      <span class="jelly-tray__item is-on" aria-current="page">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh keep-en">UNO</span>
+        </span>
+      </span>
+      <a class="jelly-tray__item" href="./doudizhu.html">
+        <span class="jelly-nav-label">
+          <span class="jelly-nav-label__zh">斗地主</span>
+        </span>
+      </a>
+    </div>
+  </div>
+  <button id="restart" type="button" class="jelly-btn jelly-btn--icon jelly-orange jelly-no-gloss" title="新一局" aria-label="新一局">
+    <span class="jelly-cap">
+      <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4l-2.35 2.35z"/></svg></span>
+    </span>
+  </button>
+  <button id="sound-toggle" type="button" class="jelly-btn jelly-btn--icon jelly-green jelly-no-gloss" title="关闭音效" aria-label="关闭音效" aria-pressed="false">
+    <span class="jelly-cap">
+      <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path id="sound-icon-path" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7l1.4 1.4a7 7 0 000-9.8l-1.4 1.4zm2.8-2.8a9 9 0 010 12.6l1.4 1.4a11 11 0 000-15.4l-1.4 1.4z"/></svg></span>
+    </span>
+  </button>
+  <div class="uno-settings-wrap">
+    <button id="settings-toggle" type="button" class="jelly-btn jelly-btn--icon jelly-blue jelly-no-gloss" title="设置" aria-label="设置" aria-expanded="false">
+      <span class="jelly-cap">
+        <span class="jelly-icon-wrap"><svg class="jelly-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.14 7.14 0 00-1.63-.94l-.36-2.54A.49.49 0 0013.9 2h-3.8a.49.49 0 00-.49.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.48a.5.5 0 00.12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"/></svg></span>
+      </span>
+    </button>
+  </div>
+  <button id="help-toggle" type="button" class="jelly-btn jelly-btn--icon jelly-red jelly-no-gloss" title="规则与卡牌说明" aria-label="规则与卡牌说明" aria-expanded="false">
+    <span class="jelly-cap">
+      <span class="jelly-help-glyph">?</span>
+    </span>
+  </button>
+  <button data-view="seat" hidden></button>
+  <button data-view="table" hidden></button>
+  <button data-view="interior" hidden></button>
+</header>
+<div id="uno-callout" class="uno-callout" aria-hidden="true">
+  <div class="uno-callout__portrait">
+    <img id="uno-callout-img" src="./assets/profiles/hermione.webp" alt="">
+  </div>
+  <div class="uno-callout__copy">
+    <span class="uno-callout__word">UNO !</span>
+  </div>
+</div>
+<div id="uno-cue-overlay" class="uno-cue-overlay" aria-hidden="true"></div>
+<div id="turn" class="win-overlay" hidden>
+  <div id="turn-words" class="win-words"></div>
+  <button id="next-round" type="button" class="jelly-btn jelly-yellow win-next-btn">
+    <span class="jelly-cap"><span class="jelly-label">NEXT ROUND?</span></span>
+  </button>
+</div>
+<main id="play-area" aria-label="UNO Actions">
+  <button id="draw" class="jelly-btn jelly-blue"><span class="jelly-cap"><span class="jelly-label">DRAW</span></span></button>
+  <button id="pass" class="jelly-btn jelly-green" hidden><span class="jelly-cap"><span class="jelly-label">PASS</span></span></button>
+</main>
+<dialog id="choose">
+  <div id="choose-title" class="jelly-title" hidden>
+    <span class="jelly-word jelly-word--blue">CHOOSE</span>
+    <span class="jelly-word jelly-word--yellow">YOUR</span>
+    <span class="jelly-word jelly-word--red">COLOR</span>
+  </div>
+  <div id="colors"></div>
+</dialog>
+<dialog id="swap-dialog">
+  <div id="swap-title" class="jelly-title">
+    <span class="jelly-word jelly-word--yellow">SWAP</span>
+    <span class="jelly-word jelly-word--green">HANDS</span>
+    <span class="jelly-word jelly-word--blue">WITH</span>
+  </div>
+  <div id="swap-opponents" class="swap-grid">
+    <button type="button" class="jelly-btn jelly-blue swap-btn" data-seat="1"><span class="jelly-cap"><span class="jelly-label">赫敏</span></span></button>
+    <button type="button" class="jelly-btn jelly-red swap-btn" data-seat="2"><span class="jelly-cap"><span class="jelly-label">罗恩</span></span></button>
+    <button type="button" class="jelly-btn jelly-green swap-btn" data-seat="3"><span class="jelly-cap"><span class="jelly-label">德拉科</span></span></button>
+  </div>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="help-jelly-shell">
+    <header class="help-header">
+      <div id="help-title" class="help-title">
+        <span class="help-title__en" style="color:#ffd426">UNO</span>
+        <span class="help-title__en" style="color:#ff5c59">NO MERCY</span>
+        <span class="help-title__zh" style="color:#4ec6ff">规则与卡牌图鉴</span>
+      </div>
+      <button id="help-close" type="button" class="help-close-x" title="关闭规则说明" aria-label="关闭规则说明">×</button>
+    </header>
+      <div class="help-body">
+        <section class="help-rules-strip" aria-label="核心规则">
+          <article class="help-rule-pill">
+            <div class="help-rule-pill__head" style="color:#ffd426">168 张官方牌组</div>
+            <div class="help-rule-pill__desc">数字牌 80 张（含 7 换牌 8 张、0 传牌 8 张）· 功能牌 64 张 · 万能牌 24 张。</div>
+          </article>
+          <article class="help-rule-pill">
+            <div class="help-rule-pill__head" style="color:#ff5c59">STACKING 罚牌叠加</div>
+            <div class="help-rule-pill__desc">面对加牌时可打出点数 ≥ 当前单张罚值的加牌继续叠加，断链者一次性全收并跳过回合。</div>
+          </article>
+          <article class="help-rule-pill">
+            <div class="help-rule-pill__head" style="color:#5ce346">7 换牌 &amp; 0 传牌</div>
+            <div class="help-rule-pill__desc">打出 7 必须指定一名在场玩家互换整副手牌；打出 0 所有在场玩家按方向传递整副手牌。</div>
+          </article>
+          <article class="help-rule-pill">
+            <div class="help-rule-pill__head" style="color:#4ec6ff">25 张爆牌淘汰</div>
+            <div class="help-rule-pill__desc">手牌达到 25 张或以上立即爆牌淘汰出局！清空手牌或淘汰其余所有玩家即可获胜。</div>
+          </article>
+        </section>
+        <div class="help-section-label">SPECIAL CARDS · 特殊卡牌说明</div>
+        <section class="help-cards-grid" aria-label="特殊卡牌说明">
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/seven-swap-yellow.webp" alt="7 换牌">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#ffd426">7 SWAP</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">7 换牌</div>
+              <div class="help-card-item__desc">打出任意颜色的 7，必须选择一名存活玩家，双方整副手牌互换。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/zero-blue.webp" alt="0 传牌">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#4ec6ff">0 PASS ALL</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">0 全体传牌</div>
+              <div class="help-card-item__desc">打出任意颜色的 0，全场存活玩家按当前顺/逆时针方向把整副手牌传给下家。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/discard-all-red.webp" alt="同色全弃">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#ff5c59">DISCARD ALL</span><span class="help-card-item__count">×12</span></div>
+              <div class="help-card-item__name">同色全弃</div>
+              <div class="help-card-item__desc">打出后立即将自己手中所有与该牌同色的牌一次性全部弃掉。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/skip-everyone-green.webp" alt="全员跳过">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#5ce346">SKIP ALL</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">全员跳过</div>
+              <div class="help-card-item__desc">跳过其余所有玩家一轮，出牌者直接获得额外一个出牌回合。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/four-draw-blue.webp" alt="同色 +4">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#4ec6ff">DRAW +4</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">同色 +4（含 +2 ×12）</div>
+              <div class="help-card-item__desc">罚下家抽 4 张牌并跳过回合，可被 ≥+4 的加牌继续叠加。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/wild-reverse-four-draw.webp" alt="万能反转 +4">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#ff9838">REVERSE +4</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">万能反转 +4</div>
+              <div class="help-card-item__desc">指定新颜色并反转出牌方向，由反转后的下家承受 +4 罚抽（可继续叠加）。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/wild-draw-six.webp" alt="万能 +6">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#ff5d33">WILD +6 / +10</span><span class="help-card-item__count">×4 / ×4</span></div>
+              <div class="help-card-item__name">万能 +6 与 万能 +10</div>
+              <div class="help-card-item__desc">自由改色并施加 +6 或 +10 巨额罚牌，仅能用同级或更高点数的加牌叠加转移。</div>
+            </div>
+          </article>
+          <article class="help-card-item">
+            <img class="help-card-item__img" src="./assets/uno/no-mercy/wild-roulette.webp" alt="颜色轮盘">
+            <div class="help-card-item__info">
+              <div class="help-card-item__title"><span style="color:#ffd426">ROULETTE</span><span class="help-card-item__count">×8</span></div>
+              <div class="help-card-item__name">万能颜色轮盘</div>
+              <div class="help-card-item__desc">下家指定一种目标颜色后不断翻抽牌堆，直到抽中该颜色为止（万能牌不计入）并跳过回合。</div>
+            </div>
+          </article>
+        </section>
+      </div>
+  </div>
+</dialog>
+<section id="hand-panel" aria-label="我的手牌"><div id="hand"></div></section>
+<script type="module" src="./js/uno/app.js"></script></body></html>

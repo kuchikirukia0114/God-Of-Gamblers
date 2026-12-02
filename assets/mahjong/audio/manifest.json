@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "kind": "mahjong-audio",
+  "format": "mp3",
+  "pathBase": "manifest-relative",
+  "defaultVoicePacks": {
+    "player": "yiji_voice",
+    "ai1": "voice_washizu",
+    "ai2": "voice_akagi",
+    "ai3": "voice_sigonghuiye"
+  },
+  "sfx": {
+    "tile-place": {
+      "label": "出牌落桌／牌件接触",
+      "files": [
+        "sfx/tiles/discard_tile.mp3"
+      ]
+    },
+    "tile-shuffle": {
+      "label": "新局发牌／牌山开局",
+      "files": [
+        "sfx/tiles/newround_pais.mp3"
+      ]
+    },
+    "dice-roll": {
+      "label": "掷骰子",
+      "files": []
+    },
+    "stick-place": {
+      "label": "放立直棒",
+      "files": [
+        "sfx/actions/put_liqi.mp3"
+      ]
+    },
+    "stick-collect": {
+      "label": "收取供托棒",
+      "files": []
+    },
+    "settlement-yaku": {
+      "label": "结算役种弹出",
+      "files": [
+        "sfx/settlement/hule_fan_out.mp3"
+      ],
+      "volume": 0.3
+    },
+    "settlement-fu": {
+      "label": "结算符番出现",
+      "files": [
+        "sfx/settlement/fu_appear.mp3"
+      ]
+    },
+    "settlement-point": {
+      "label": "结算点数出现",
+      "files": [
+        "sfx/settlement/hule_point1.mp3"
+      ]
+    },
+    "settlement-mangan": {
+      "label": "结算大字：满贯/跳满",
+      "files": [
+        "sfx/settlement/mangan.mp3"
+      ]
+    },
+    "settlement-beiman": {
+      "label": "结算大字：倍满/三倍满",
+      "files": [
+        "sfx/settlement/beiman.mp3"
+      ]
+    },
+    "settlement-yakuman": {
+      "label": "结算大字：役满/累计役满/多倍役满",
+      "files": [
+        "sfx/settlement/yakuman.mp3"
+      ]
+    },
+    "tile-click": {
+      "label": "点击牌",
+      "files": [
+        "sfx/tiles/click_pai.mp3"
+      ],
+      "volume": 0.55
+    },
+    "tile-show": {
+      "label": "翻牌／展示牌",
+      "files": [
+        "sfx/tiles/showtile.mp3"
+      ]
+    },
+    "dora-open": {
+      "label": "新宝牌／杠宝牌翻开",
+      "files": [
+        "sfx/tiles/new_dora.mp3"
+      ]
+    },
+    "call-meld": {
+      "label": "副露展开（吃/碰）",
+      "files": [
+        "sfx/actions/fulu.mp3"
+      ]
+    },
+    "kan-action": {
+      "label": "杠动作",
+      "files": [
+        "sfx/actions/gang.mp3"
+      ]
+    },
+    "ui-appear": {
+      "label": "按钮出现／操作提示出现",
+      "files": [
+        "sfx/ui/btn_appear.mp3"
+      ],
+      "volume": 0.45
+    },
+    "ui-cancel": {
+      "label": "取消／跳过／关闭",
+      "files": [
+        "sfx/ui/btn_cancel.mp3"
+      ],
+      "volume": 0.55
+    }
+  },
+  "voiceActions": {
+    "chi": "吃",
+    "pon": "碰",
+    "kan": "杠",
+    "riichi": "立直",
+    "double-riichi": "双立直",
+    "ron": "荣和",
+    "tsumo": "自摸"
+  },
+  "voices": {
+    "yiji_voice": {
+      "actions": {
+        "chi": "voices/yiji_voice/chi/act_chi.mp3",
+        "pon": "voices/yiji_voice/pon/act_pon.mp3",
+        "kan": "voices/yiji_voice/kan/act_kan.mp3",
+        "riichi": "voices/yiji_voice/riichi/act_rich.mp3",
+        "double-riichi": "voices/yiji_voice/double-riichi/act_drich.mp3",
+        "ron": "voices/yiji_voice/ron/act_ron.mp3",
+        "tsumo": "voices/yiji_voice/tsumo/act_tumo.mp3"
+      }
+    },
+    "voice_washizu": {
+      "actions": {
+        "chi": "voices/voice_washizu/chi/act_chi.mp3",
+        "pon": "voices/voice_washizu/pon/act_pon.mp3",
+        "kan": "voices/voice_washizu/kan/act_kan.mp3",
+        "riichi": "voices/voice_washizu/riichi/act_rich.mp3",
+        "double-riichi": "voices/voice_washizu/double-riichi/act_drich.mp3",
+        "ron": "voices/voice_washizu/ron/act_ron.mp3",
+        "tsumo": "voices/voice_washizu/tsumo/act_tumo.mp3"
+      }
+    },
+    "voice_akagi": {
+      "actions": {
+        "chi": "voices/voice_akagi/chi/act_chi.mp3",
+        "pon": "voices/voice_akagi/pon/act_pon.mp3",
+        "kan": "voices/voice_akagi/kan/act_kan.mp3",
+        "riichi": "voices/voice_akagi/riichi/act_rich.mp3",
+        "double-riichi": "voices/voice_akagi/double-riichi/act_drich.mp3",
+        "ron": "voices/voice_akagi/ron/act_ron.mp3",
+        "tsumo": "voices/voice_akagi/tsumo/act_tumo.mp3"
+      }
+    },
+    "voice_sigonghuiye": {
+      "actions": {
+        "chi": "voices/voice_sigonghuiye/chi/act_chi.mp3",
+        "pon": "voices/voice_sigonghuiye/pon/act_pon.mp3",
+        "kan": "voices/voice_sigonghuiye/kan/act_kan.mp3",
+        "riichi": "voices/voice_sigonghuiye/riichi/act_rich.mp3",
+        "double-riichi": "voices/voice_sigonghuiye/double-riichi/act_drich.mp3",
+        "ron": "voices/voice_sigonghuiye/ron/act_ron.mp3",
+        "tsumo": "voices/voice_sigonghuiye/tsumo/act_tumo.mp3"
+      }
+    }
+  },
+  "sfxReset": "pending-new-pack"
+}

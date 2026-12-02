@@ -1,0 +1,51 @@
+﻿{
+    "id":  "sakamoto",
+    "name":  "坂本辰马",
+    "enabled":  true,
+    "source":  {
+                   "portraits":  "portraits_Sakamoto.zip",
+                   "voice":  "majsoul_sakamoto.zip"
+               },
+    "assets":  {
+                   "avatar":  "images/avatar.png",
+                   "head":  "images/head.png",
+                   "portrait":  "images/portrait.png",
+                   "waitingroom":  "images/waitingroom.png",
+                   "fullBody":  "images/full.png",
+                   "skins":  [
+                                 {
+                                     "id":  "all-the-world\u0027s-a-table",
+                                     "name":  "All the World\u0027s a Table",
+                                     "dir":  "images/skins/all-the-world\u0027s-a-table"
+                                 },
+                                 {
+                                     "id":  "bond",
+                                     "name":  "Bond",
+                                     "dir":  "images/skins/bond"
+                                 },
+                                 {
+                                     "id":  "default",
+                                     "name":  "Default",
+                                     "dir":  "images/skins/default"
+                                 }
+                             ]
+               },
+    "voice":  {
+                  "enabled":  true,
+                  "actions":  {
+                                  "chi":  "voice/actions/chi.mp3",
+                                  "kan":  "voice/actions/kan.mp3",
+                                  "ron":  "voice/actions/ron.mp3",
+                                  "riichi":  "voice/actions/riichi.mp3",
+                                  "pon":  "voice/actions/pon.mp3",
+                                  "tsumo":  "voice/actions/tsumo.mp3"
+                              },
+                  "fanDir":  "voice/fan",
+                  "gameEndDir":  "voice/gameend",
+                  "miscDir":  "voice/misc",
+                  "spotDir":  "voice/spot"
+              },
+    "ai":  {
+               "style":  "balanced"
+           }
+}

@@ -1,0 +1,105 @@
+/* 四杠子：参考图的白色笔锋、亮粉内沿、紫红厚投影。 */
+.mj-suukantsu-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.mj-suukantsu-fx::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(760px, 76vw);
+  height: min(280px, 32vh);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(255, 248, 255, .2), transparent 25%),
+    radial-gradient(ellipse at 50% 58%, rgba(255, 82, 185, .12), transparent 49%),
+    radial-gradient(ellipse at 50% 60%, rgba(137, 113, 210, .07), transparent 68%);
+  filter: blur(20px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.72);
+}
+.mj-suukantsu-fx.is-active { opacity: 1; }
+.mj-suukantsu-fx.is-active::before {
+  animation: mj-suukantsu-bloom 680ms ease-out 2964ms forwards;
+}
+.mj-suukantsu-fx.is-leaving {
+  opacity: 0;
+  transform: translateX(90px) scale(.98);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+.mj-suukantsu-fx__title {
+  position: absolute;
+  left: 50%;
+  top: clamp(72px, 14vh, 138px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 22px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mj-suukantsu-fx__word {
+  display: block;
+  width: 1.08em;
+  opacity: 0;
+  color: #fffaff;
+  font: clamp(90px, 12vw, 132px)/1 'ZiHun LongMen Action', cursive;
+  text-align: center;
+  -webkit-text-stroke: 3.5px #e52b9c;
+  paint-order: stroke fill;
+  background: linear-gradient(180deg,
+    #ffffff 0%, #fffafe 38%, #f9eefa 70%, #ffffff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(3px 4px 0 rgba(147, 24, 102, .8))
+    drop-shadow(6px 7px 0 rgba(62, 30, 82, .62))
+    drop-shadow(0 0 5px rgba(255, 104, 201, .42));
+  transform: translate(var(--from-x), var(--from-y)) scale(2);
+  will-change: transform, opacity;
+}
+.mj-suukantsu-fx__word:nth-child(1) { --from-x: -90px; --from-y: -55px; --delay: 0ms; }
+.mj-suukantsu-fx__word:nth-child(2) { --from-x: 0px; --from-y: -70px; --delay: 150ms; }
+.mj-suukantsu-fx__word:nth-child(3) { --from-x: 90px; --from-y: -55px; --delay: 300ms; }
+.mj-suukantsu-fx.has-words .mj-suukantsu-fx__word {
+  animation: mj-suukantsu-word-hit 420ms var(--delay) cubic-bezier(.15,.8,.24,1.18) forwards;
+}
+
+/* 与国士无双完全相同的冲入、纵向压缩、横向回弹节奏。 */
+@keyframes mj-suukantsu-word-hit {
+  0% { opacity: 0; transform: translate(var(--from-x), var(--from-y)) scale(2); }
+  58% { opacity: 1; transform: translate(0, 0) scale(.91, 1.08); }
+  78% { transform: translate(0, 0) scale(1.05, .97); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+@keyframes mj-suukantsu-bloom {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.72); }
+  to { opacity: .9; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (max-width: 700px) {
+  .mj-suukantsu-fx__title { top: 12%; gap: 3px; }
+  .mj-suukantsu-fx__word {
+    font-size: clamp(58px, 18vw, 92px);
+    -webkit-text-stroke-width: 3px;
+    filter:
+      drop-shadow(2px 3px 0 rgba(147, 24, 102, .76))
+      drop-shadow(4px 5px 0 rgba(62, 30, 82, .55))
+      drop-shadow(0 0 4px rgba(255, 104, 201, .36));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-suukantsu-fx__word,
+  .mj-suukantsu-fx.is-active::before {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

@@ -1,0 +1,207 @@
+/* 荒牌流局演出：暗场、中央标题、四家听牌提示。 */
+.mj-draw-callout {
+  position: fixed;
+  inset: 0;
+  z-index: 68;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.mj-draw-callout.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mj-draw-callout__shade {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 10, 18, .5);
+}
+
+.mj-draw-callout__title {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: min(430px, 66vw);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(4px 6px 0 rgba(0, 0, 0, .76));
+  opacity: 0;
+}
+
+.mj-draw-callout__title-text {
+  font-family: 'HY ShangWei ShouShu HUD', 'Microsoft YaHei', sans-serif;
+  font-size: 62px;
+  font-weight: 400;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: url(#mj-draw-title-gradient);
+  stroke: #000;
+  stroke-width: 3.6px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+  letter-spacing: -2px;
+}
+
+.mj-draw-callout.is-active .mj-draw-callout__title {
+  animation: mj-draw-title-fade 520ms ease-out 80ms forwards;
+}
+
+.mj-draw-callout__tenpai-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mj-draw-tenpai {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.84);
+  transition: opacity 240ms ease;
+}
+
+.mj-draw-callout.is-active .mj-draw-tenpai {
+  opacity: 1;
+  transition-delay: 360ms;
+}
+
+/* 先给四家各一个可调基准点，后续只改这里即可对位。 */
+.mj-draw-tenpai--seat-0 { left: 50%; top: 69%; }
+.mj-draw-tenpai--seat-1 { left: 73%; top: 39%; }
+.mj-draw-tenpai--seat-2 { left: 50%; top: 13%; }
+.mj-draw-tenpai--seat-3 { left: 27%; top: 39%; }
+
+.mj-draw-tenpai__banner {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  margin-bottom: -2px;
+  padding: 0 27px;
+  background: linear-gradient(
+    90deg,
+    rgba(214, 62, 44, 0) 0%,
+    rgba(220, 72, 50, .34) 14%,
+    rgba(230, 84, 58, .62) 36%,
+    rgba(238, 92, 64, .72) 50%,
+    rgba(230, 84, 58, .62) 64%,
+    rgba(220, 72, 50, .34) 86%,
+    rgba(214, 62, 44, 0) 100%
+  );
+}
+
+.mj-draw-tenpai__text {
+  position: relative;
+  z-index: 1;
+  display: block;
+  color: #fdf3e2;
+  font-family: "华文行楷", "STXingkai", "KaiTi", "Microsoft YaHei", serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.28;
+  letter-spacing: .06em;
+  text-indent: .06em;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 rgba(94, 30, 24, .8),
+    0 3px 6px rgba(0, 0, 0, .4);
+  user-select: none;
+}
+
+.mj-draw-tenpai__frame {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+  filter: drop-shadow(0 5px 10px #05101f99);
+}
+
+.mj-draw-tenpai__frame::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+  box-shadow: 0 0 0 1px #08101c inset;
+}
+
+.mj-draw-tenpai__tiles {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px;
+}
+
+.mj-draw-tenpai__tile {
+  display: block;
+  width: 42px;
+  height: 60px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px #00000070);
+}
+
+.mj-draw-callout__confirm {
+  position: absolute;
+  right: 3.2vw;
+  bottom: 4.5vh;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 30px 5px;
+  border: 1px solid rgba(104, 134, 182, .34);
+  border-radius: 5px;
+  background: linear-gradient(180deg, #2b477f 0%, #223a6d 52%, #1b2f59 100%);
+  color: #c2aa6c;
+  font-family: "MJ Settlement Score", "Microsoft YaHei", sans-serif;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 rgba(150, 178, 224, .13),
+    0 2px 6px rgba(3, 7, 15, .38);
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    background 120ms ease;
+}
+
+.mj-draw-callout.is-active .mj-draw-callout__confirm {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 460ms, 460ms, 0ms;
+}
+
+.mj-draw-callout__confirm:active {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #243d6d 0%, #1d325e 52%, #17294c 100%);
+}
+
+@keyframes mj-draw-title-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-draw-callout,
+  .mj-draw-callout__title,
+  .mj-draw-tenpai,
+  .mj-draw-callout__confirm {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
