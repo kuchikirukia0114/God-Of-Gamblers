@@ -4,17 +4,94 @@ import {createUnoDebugActions} from './debug-actions.mjs';
 import {createUnoTable} from './table3d.js';
 import {createHandUI} from './hand-ui.js';
 import {getBalance} from '../core/wallet.js';
+import {readGameSave,writeGameSave} from '../core/game-save.js';
 import {createSettingsModal} from '../settings/settings-modal.js';
 import {getUnoPreferences,saveUnoPreferences} from './preferences.js';
 import {createUnoAudio} from './audio.js';
 import {createUnoCues,CUE_ACTION_DELAY_MS} from './cues.js';
-import {getUnoSeatName,getUnoSeatAvatar,getUnoSeatFallbackAvatar,escapeCueText} from './players.js';
+import {getUnoSeatName,getUnoSeatAvatar,getUnoSeatFallbackAvatar,getUnoSeatAgent,escapeCueText} from './players.js';
+import {formatUnoInfo,formatUnoLog,setUnoInfoReader} from './info-blocks.js';
+import {beginTableRound,bindPublicTableSpeech} from '../core/table-log.mjs';
+import {createGameChat} from '../ui/panel.js';
+import {mountRoomSeatPreview} from '../ui/seat-preview.js';
+import {createModelChat,publishModelMessages} from '../core/model-turn.js';
+import {applyUnoAction,requestUnoChat,requestUnoMove} from './model-actions.js';
 const $=s=>document.querySelector(s);
 const SOUND_ON_D='M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7l1.4 1.4a7 7 0 000-9.8l-1.4 1.4zm2.8-2.8a9 9 0 010 12.6l1.4 1.4a11 11 0 000-15.4l-1.4 1.4z';
 const SOUND_OFF_D='M11 5L6 9H2v6h4l5 4V5zm9.7 3.7l-1.4-1.4L16.5 10l-2.8-2.7-1.4 1.4 2.8 2.8-2.8 2.8 1.4 1.4 2.8-2.7 2.8 2.7 1.4-1.4-2.8-2.8 2.8-2.8z';
 const RAINBOW_PALETTE=['#ff524f','#ff9429','#ffd426','#5ce346','#29e0b9','#44c4ff','#8278ff','#d268ff','#ff65b3'];
 let gameMode=getUnoPreferences().mode,state=createGame(Math.random,{mode:gameMode}),prevHandLengths=[7,7,7,7],prevDiscardTopId=state.discard.at(-1)?.id??null,calloutTimers=[],lastWinner=null,winClosing=false,timer=null,chooseTimer=0,chooseShrinkTimer=0,chooseAppearTimer=0,chooseClosing=false,swapTimer=0,swapShrinkTimer=0,swapClosing=false,pendingCard=null,pendingSwapCard=null,room=null,table=null,hand=null,busy=true,epoch=0,muted=false;
+const savedRound=readGameSave('uno','round');
+const savedState=savedRound?.state;
+const validCard=(card)=>Number.isInteger(card?.id)&&typeof card.value==='string'&&(card.color==null||COLORS.includes(card.color));
+const validCards=(cards)=>Array.isArray(cards)&&cards.every(validCard);
+const resumed= savedState?.mode===gameMode && validCards(savedState.pile) && validCards(savedState.discard)
+ && Array.isArray(savedState.hands) && savedState.hands.length===4 && savedState.hands.every(validCards)
+ && Number.isInteger(savedState.turn) && savedState.turn>=0 && savedState.turn<4
+ && [-1,1].includes(savedState.direction) && COLORS.includes(savedState.color)
+ && (savedState.winner===null || [0,1,2,3].includes(savedState.winner))
+ && Array.isArray(savedState.eliminated) && savedState.eliminated.length===4;
+if(resumed){
+ state={...savedState,rng:Math.random,burstQueue:[],cueQueue:[],tableLog:Array.isArray(savedState.tableLog)?savedState.tableLog:[]};
+ pendingCard=state.turn===0&&state.hands[0].some(c=>c.id===savedRound.pendingCard)?savedRound.pendingCard:null;
+ pendingSwapCard=state.turn===0&&state.hands[0].some(c=>c.id===savedRound.pendingSwapCard)?savedRound.pendingSwapCard:null;
+}
+let roundNumber=0;
+function saveUnoRound(){
+ if(!roundNumber)return;
+ const {rng,burstQueue,cueQueue,...data}=state;
+ writeGameSave('uno','round',{state:data,number:roundNumber,pendingCard,pendingSwapCard});
+}
+bindPublicTableSpeech('uno', () => table ? state : null);
+let saveQueued=false;
+window.addEventListener('casino2d-table-info-changed',()=>{
+ if(!roundNumber||saveQueued)return;
+ saveQueued=true;
+ queueMicrotask(()=>{saveQueued=false;saveUnoRound();});
+});
+setUnoInfoReader((kind, { agentId, preview = false } = {}) => {
+  if (!table || (!agentId && !preview)) return;
+  const viewer = preview && kind === 'log' ? 0 : [1, 2, 3].find((seat) => getUnoSeatAgent(seat)?.id === agentId);
+  if (viewer === undefined) return;
+  return formatUnoInfo(kind, state, viewer, [0, 1, 2, 3].map(getUnoSeatName));
+});
+let modelRequest=null;
+
+async function runUnoNpc(token){
+ const seat=state.turn, roundState=state;
+ const current=()=>epoch===token&&state===roundState&&state.turn===seat&&seat!==0&&state.winner===null;
+ if(!current()||modelRequest||busy)return;
+ const controller=new AbortController();
+ modelRequest=controller;
+ busy=true;controls();
+ let reply=null;
+ try{
+  reply=await requestUnoMove(roundState,seat,[0,1,2,3].map(getUnoSeatName),current,controller.signal);
+ }catch(error){
+  console.warn('[uno] 无法请求模型动作：',error.message);
+ }finally{
+  if(modelRequest===controller)modelRequest=null;
+ }
+ if(!current())return;
+ if(reply&&applyUnoAction(roundState,seat,reply.action)){
+  showModelChat(roundState,reply);
+ }else{
+  aiStep(roundState);
+ }
+ await update();
+}
+
 const unoAudio=createUnoAudio({getMuted:()=>muted});
+function showModelChat(roundState,reply){
+ for(const {seat,text} of publishModelMessages(roundState,reply)){
+  chatPanel.say({name:getUnoSeatName(seat),avatar:getUnoSeatAvatar(seat),text});
+ }
+}
+const modelChat=createModelChat({
+ request:(text,isCurrent,signal)=>table && requestUnoChat(state,[0,1,2,3].map(getUnoSeatName),text,isCurrent,signal),
+ publish:(reply)=>showModelChat(state,reply),
+});
+const chatPanel=createGameChat(document.body,'uno',{play:()=>unoAudio.playBubbleSingle()},modelChat.ask);
 const unoCues=createUnoCues({audio:unoAudio,setStackPenalty:total=>table?.setStackPenalty(total)});
 function activeTheme(){return gameMode==='nomercy'?'nomercy':getUnoPreferences().theme;}
 function syncWallet(){
@@ -247,6 +324,7 @@ function controls(){
 }
 async function update(initial=false,removedId=null,removedPoint=null){
  const token=epoch;clearTimeout(timer);busy=true;controls();
+ saveUnoRound();
  const pendingCues=state.cueQueue?.splice(0,state.cueQueue.length)??[];
  const nonKoCues=pendingCues.filter(c=>c.type!=='knockout');
  const primaryCue=!initial&&nonKoCues.length?unoCues.flushQueue(nonKoCues):null;
@@ -305,7 +383,11 @@ async function update(initial=false,removedId=null,removedPoint=null){
   openChooseModal(true);
   return;
  }
- if(state.turn!==0&&state.winner===null)timer=setTimeout(()=>{if(token!==epoch)return;aiStep(state);update();},650);
+ if(initial&&state.turn===0&&state.winner===null){
+  if(pendingSwapCard!=null){openSwapModal();return;}
+  if(pendingCard!=null){openChooseModal(false);return;}
+ }
+ if(state.turn!==0&&state.winner===null)timer=setTimeout(()=>{void runUnoNpc(token);},650);
 }
 function select(id){
  if(busy||state.turn!==0||state.awaitingRoulette)return;
@@ -320,12 +402,14 @@ function select(id){
   }
   if(aliveOpponents.length>1){
    pendingSwapCard=id;
+   saveUnoRound();
    openSwapModal();
    return;
   }
  }
  if(!card.color&&card.value!=='wild-roulette'){
   pendingCard=id;
+  saveUnoRound();
   openChooseModal(false);
   return;
  }
@@ -422,10 +506,10 @@ document.querySelectorAll('#swap-opponents .swap-btn').forEach(btn=>{
   });
  };
 });
-$('#choose').addEventListener('cancel',e=>{if(chooseClosing||state.awaitingRoulette){e.preventDefault();return;}pendingCard=null;resetChooseAnim();});
-$('#choose').addEventListener('click',e=>{if(!chooseClosing&&!state.awaitingRoulette&&e.target===$('#choose')){pendingCard=null;$('#choose').close();resetChooseAnim();}});
-$('#swap-dialog').addEventListener('cancel',e=>{if(swapClosing){e.preventDefault();return;}pendingSwapCard=null;resetSwapAnim();});
-$('#swap-dialog').addEventListener('click',e=>{if(!swapClosing&&e.target===$('#swap-dialog')){pendingSwapCard=null;$('#swap-dialog').close();resetSwapAnim();}});
+$('#choose').addEventListener('cancel',e=>{if(chooseClosing||state.awaitingRoulette){e.preventDefault();return;}pendingCard=null;saveUnoRound();resetChooseAnim();});
+$('#choose').addEventListener('click',e=>{if(!chooseClosing&&!state.awaitingRoulette&&e.target===$('#choose')){pendingCard=null;saveUnoRound();$('#choose').close();resetChooseAnim();}});
+$('#swap-dialog').addEventListener('cancel',e=>{if(swapClosing){e.preventDefault();return;}pendingSwapCard=null;saveUnoRound();resetSwapAnim();});
+$('#swap-dialog').addEventListener('click',e=>{if(!swapClosing&&e.target===$('#swap-dialog')){pendingSwapCard=null;saveUnoRound();$('#swap-dialog').close();resetSwapAnim();}});
 let helpCloseTimer=0;
 function openHelpModal(){
  const dlg=$('#help-dialog'),btn=$('#help-toggle');
@@ -458,15 +542,23 @@ $('#help-dialog')?.addEventListener('cancel',e=>{e.preventDefault();closeHelpMod
 $('#help-dialog')?.addEventListener('click',e=>{if(e.target===$('#help-dialog'))closeHelpModal();});
 $('#draw').onclick=()=>{if(!busy&&state.turn===0&&draw(state))update();};
 $('#pass').onclick=()=>{if(!busy&&state.turn===0&&pass(state))update();};
+function beginUnoRound(number){
+ roundNumber=beginTableRound('uno',state,{getNames:()=>[0,1,2,3].map(getUnoSeatName),isFinished:(round)=>round.winner!=null,format:formatUnoLog,number});
+ saveUnoRound();
+}
 async function startNewGame(nextMode=gameMode){
  if(!table)return;
  epoch++;clearTimeout(timer);pendingCard=null;pendingSwapCard=null;
+ modelRequest?.abort();modelRequest=null;
+ modelChat.cancel();
+ chatPanel.clear();
  resetChooseAnim();resetSwapAnim();unoCues.clearAll();table.setStackPenalty(0);
  if($('#choose').open)$('#choose').close();
  if($('#swap-dialog')?.open)$('#swap-dialog').close();
  gameMode=nextMode==='nomercy'?'nomercy':'standard';
  if(getUnoPreferences().mode!==gameMode)saveUnoPreferences({mode:gameMode});
  state=createGame(Math.random,{mode:gameMode});
+ beginUnoRound();
  debug.reset();
  const theme=activeTheme();
  await table.setTheme(theme);
@@ -515,4 +607,4 @@ window.__uno={
   triggerCue:cue=>unoCues.playCue(cue),
   ...debug.actions,
  };
-try{room=await createUnoRoom();$('#exposure').value=String(getUnoPreferences().exposure);$('#exposure').dispatchEvent(new Event('input',{bubbles:true}));hand=createHandUI(select);table=await createUnoTable(room,{handPoint:id=>hand.project(id)});const theme=activeTheme();await table.setTheme(theme);hand.setTheme(theme);document.title=room.sceneId==='private'?'3D UNO · 小包间':'3D UNO · 怪奇物语之夜';await update(true);window.__unoReady=true;}catch(error){console.error(error);window.__unoError=error.message;}
+try{room=await createUnoRoom();$('#exposure').value=String(getUnoPreferences().exposure);$('#exposure').dispatchEvent(new Event('input',{bubbles:true}));hand=createHandUI(select);table=await createUnoTable(room,{handPoint:id=>hand.project(id)});const theme=activeTheme();await table.setTheme(theme);hand.setTheme(theme);document.title=room.sceneId==='private'?'3D UNO · 小包间':'3D UNO · 怪奇物语之夜';beginUnoRound(resumed?savedRound.number:undefined);await update(true);mountRoomSeatPreview($('#sound-toggle'),room,'uno');window.__unoReady=true;}catch(error){console.error(error);window.__unoError=error.message;}

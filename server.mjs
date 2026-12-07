@@ -11,6 +11,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exec } from 'node:child_process';
 import { startPathOf } from './js/games/registry.mjs';
+import { handleModelProxy } from './tools/model-proxy.mjs';
 
 // fileURLToPath(new URL('.', ...)) 在 Windows 下带末尾反斜杠。
 // 后面的安全校验会自己拼 path.sep；先 resolve 去掉尾斜杠，
@@ -70,6 +71,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
     const pathname = decodeURIComponent(url.pathname);
+    if (pathname === '/api/model-proxy') return await handleModelProxy(req, res);
 
     // 供「大镖客UI音效试听.html」直接读写配装方案到 casino2d/html示例/音效配装选择.json
     if (pathname === '/api/sound-picks') {

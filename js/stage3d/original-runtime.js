@@ -4,13 +4,14 @@ import {
 import { createRenderer } from '../original-stage/renderer.mjs';
 import { setupEnvironment } from '../original-stage/environment.mjs';
 import { createLighting } from '../original-stage/lighting.mjs';
-import { createSaloonStage } from '../original-stage/scene-saloon.mjs';
+import { createRoom } from '../original-stage/scene-room.mjs';
+import { createTable } from '../original-stage/scene-table.mjs';
 import { createCardFactory } from '../original-stage/actor-card.mjs';
 import { createChipFactory } from '../original-stage/actor-chip.mjs';
 import { createProfileFactory } from '../original-stage/actor-profile.mjs';
 import { createTextureFactory } from '../original-stage/textures.mjs';
 import {
-  CARD, CHIP, DEAL, tableHeightFor,
+  CARD, CHIP, DEAL, tableHeightFor, BLACKJACK_PLAYER_REGIONS,
 } from '../original-stage/layout.mjs';
 import { HOLDEM_PHYSICAL } from '../original-stage/holdem-layout.mjs';
 import { createAssets } from '../original-core/assets/js/assets.mjs';
@@ -45,28 +46,31 @@ export async function createOriginalRuntime(container, audio, gameId = 'blackjac
   const textures = createTextureFactory({ perf });
   const environment = await setupEnvironment({ log, renderer, scene, assets, perf, theme });
   const lighting = createLighting({ log, scene, theme, perf, tableHeight });
-  const [room, tableModel] = await createSaloonStage({
-    log, scene, theme, perf, tableHeight, gameId,
-  });
+  const room = await createRoom({ log, scene, texture, textures, theme, perf, includeBackWall: true });
+  const tableModel = await createTable({ log, scene, texture, textures, theme, perf, gameId });
   const cardFactory = createCardFactory({
     scene, texture, textures, theme, timeline, perf, audio, tableHeight,
   });
   const chipFactory = createChipFactory({
     scene, texture, textures, theme, timeline, perf, rng, audio, tableHeight,
   });
-  const profileFactory = createProfileFactory({ scene, rendering });
+  const profileFactory = createProfileFactory({ scene, rendering, gameId });
 
   // 原版 player 机位是“展示完整桌子”的验收镜头，位置在桌沿外约 1 米，
   // 会看见整根桌脚。正式玩法把眼睛前移到玩家椅子/桌沿处，形成真正坐下
   // 的第一人称视角；场景、桌体和灯光仍完全使用原版内容。
   const baseSeatedView = {
-    // 再向桌沿前移约 13cm，同时略降视点，接近真人前倾看牌的坐姿。
-    position: [0, 1.15, 0.90],
-    target: [0, 0.775, -0.06],
+    // 镜头和注视点同步向桌心前移 8cm，保持原俯角。
+    position: [0, 1.15, 0.82],
+    target: [0, 0.775, -0.14],
     fov: 43,
   };
-  // 德州与 21 点在酒馆同一张长木桌上统一使用正式坐姿视角，完整展示玩家筹码、下注区与手牌。
-  const defaultSeatedView = baseSeatedView;
+  // 21 点的专用默认机位也前移 8cm；德州的可选 NPC 观察机位不变。
+  const defaultSeatedView = gameId === 'blackjack' ? {
+    ...baseSeatedView,
+    position: [0, 1.15, 0.76],
+    target: [0, 0.775, -0.20],
+  } : baseSeatedView;
   const { view: seatedView, seatId: viewSeat } = holdemObserverView(gameId, defaultSeatedView);
   camera.position.set(...seatedView.position);
   camera.fov = seatedView.fov;
@@ -110,6 +114,19 @@ export async function createOriginalRuntime(container, audio, gameId = 'blackjac
     room,
     tableModel,
     viewSeat,
+    setSeatPreview(id) {
+      if (!id) return headLook.setView(defaultSeatedView);
+      if (gameId === 'holdem') {
+        const view = holdemSeatView(id, defaultSeatedView);
+        return headLook.setView(view);
+      }
+      const region = BLACKJACK_PLAYER_REGIONS[id - 1];
+      if (region) return headLook.setView({ ...defaultSeatedView,
+        position: [region.edge[0] - region.inward[0] * .36, 1.15, region.edge[1] - region.inward[1] * .36],
+        target: [0, .79, -.05],
+      });
+      if (id === 6) return headLook.setView({ ...defaultSeatedView, position: [0, 1.15, -.73], target: [0, .79, .12] });
+    },
     requestRender: rendering.invalidateShadows,
     resize: rendering.resize,
     dispose() {
@@ -141,13 +158,15 @@ function holdemObserverView(gameId, fallback) {
     if (raw !== null && /^[1-6]$/.test(raw)) seatId = Number(raw);
   } catch { /* 非浏览器测试环境使用正式机位 */ }
 
-  const seat = HOLDEM_PHYSICAL.seats[seatId];
-  if (!seat) return { view: fallback, seatId: null };
+  return { seatId, view: holdemSeatView(seatId, fallback) };
+}
+
+function holdemSeatView(seatId, fallback) {
+  const seat = seatId == null ? null : HOLDEM_PHYSICAL.seats[seatId];
+  if (!seat) return fallback;
 
   // 眼睛位于该座桌沿外46cm；目标略高于桌面并偏向桌心，模拟坐姿平视。
   return {
-    seatId,
-    view: {
       position: [
         seat.edge.x - seat.inward.x * .46,
         1.15,
@@ -155,7 +174,6 @@ function holdemObserverView(gameId, fallback) {
       ],
       target: [0, .79, 0],
       fov: 43,
-    },
   };
 }
 
@@ -164,8 +182,8 @@ function createSeatedHeadLook(camera, canvas, view, rendering) {
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const baseTarget = new Vector3(...view.target);
   const forward = baseTarget.sub(camera.position).normalize();
-  const baseYaw = Math.atan2(-forward.x, -forward.z);
-  const basePitch = Math.asin(clamp(forward.y, -1, 1));
+  let baseYaw = Math.atan2(-forward.x, -forward.z);
+  let basePitch = Math.asin(clamp(forward.y, -1, 1));
 
   let yaw = baseYaw;
   let pitch = basePitch;
@@ -232,6 +250,16 @@ function createSeatedHeadLook(camera, canvas, view, rendering) {
   apply();
 
   return {
+    setView(next) {
+      stopLooking();
+      camera.position.set(...next.position);
+      camera.fov = next.fov;
+      camera.updateProjectionMatrix();
+      const direction = new Vector3(...next.target).sub(camera.position).normalize();
+      baseYaw = Math.atan2(-direction.x, -direction.z);
+      basePitch = Math.asin(clamp(direction.y, -1, 1));
+      recenter();
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -529,13 +557,13 @@ function createCardBridge(factory, rendering, toFelt, audio, camera, tableHeight
     return toFelt(x, y);
   };
 
-  async function create({ id, x, y, world, faceUp = true, rot = 0 }) {
-    const stackIndex = nextStackIndex(x, y);
+  async function create({ id, x, y, world, faceUp = true, concealed = false, rot = 0, stackIndex: fixedStackIndex }) {
+    const stackIndex = fixedStackIndex ?? nextStackIndex(x, y);
     const card = await factory.place({
       id, at: cardPoint(x, y, world), lift: stackIndex * STACK_LIFT,
-      yaw: -rot * Math.PI / 180, faceUp,
+      yaw: -rot * Math.PI / 180, faceUp, concealed,
     });
-    decorate(card, { id, x, y, faceUp, stackIndex });
+    decorate(card, { id, x, y, faceUp: concealed ? false : faceUp, concealed, stackIndex });
     live.add(card);
     rendering.invalidateShadows(80);
     return card;

@@ -144,7 +144,7 @@ export class MahjongEngine {
       const discard = { ...tile, riichi: data.p.includes('*'), called: false };
       this.#ponds[seat].push(discard);
       this.#last = { seat, discard };
-      this.#event('discard', { player: pid(seat), face: tile.face });
+      this.#event('discard', { player: pid(seat), face: tile.face, riichi: discard.riichi });
       if (discard.riichi)
         this.#event(g._lizhi[seat] === 2 ? 'double-riichi' : 'riichi', { player: pid(seat) });
     } else if (type === 'fulou') {
@@ -152,6 +152,8 @@ export class MahjongEngine {
         seat = data.l;
       const claimed = this.#last.discard;
       claimed.called = true;
+      claimed.calledBy = pid(seat);
+      claimed.callKind = meld.kind === 'kan' ? 'daiminkan' : meld.kind;
       const tiles = meld.tiles.map((t) =>
         t.called ? { id: claimed.id, face: claimed.face } : this.#take(seat, t.face),
       );
@@ -161,7 +163,7 @@ export class MahjongEngine {
         from: pid(this.#last.seat),
       });
       this.#drawn[seat] = null;
-      this.#event(meld.kind, { player: pid(seat) });
+      this.#event(meld.kind, { player: pid(seat), action: claimed.callKind, claimed: claimed.face, faces: meld.tiles.filter((tile) => !tile.called).map((tile) => tile.face) });
     } else if (type === 'gang') {
       const meld = parseMeld(data.m),
         seat = data.l;
@@ -179,7 +181,7 @@ export class MahjongEngine {
         this.#melds[seat].push({ ...meld, tiles, from: pid(seat) });
       }
       this.#drawn[seat] = null;
-      this.#event('kan', { player: pid(seat) });
+      this.#event('kan', { player: pid(seat), action: meld.added ? 'kakan' : 'ankan', faces: meld.added ? [data.m.at(-1) + data.m[0]] : meld.tiles.map((tile) => tile.face) });
     } else if (type === 'hule') {
       const deltas = Array(4).fill(0);
       data.fenpei.forEach((v, l) => {
@@ -247,7 +249,7 @@ export class MahjongEngine {
         tenpai,
         waits,
       };
-      this.#event('draw-end');
+      this.#event('draw-end', { action: data.name === '九種九牌' ? 'abort_kyuushu' : null, player: pid(model.lunban) });
     } else if (type === 'jieju') {
       this.#result = {
         kind: 'match',
@@ -481,7 +483,7 @@ export class MahjongEngine {
         handCount: hand.length,
         drawnVisible: Boolean(drawn),
         pond: hasBoard
-          ? this.#ponds[l].map(({ id, face, riichi, called }) => ({ id, face, riichi, called }))
+          ? this.#ponds[l].map(({ id, face, riichi, called, calledBy, callKind }) => ({ id, face, riichi, called, calledBy, callKind }))
           : [],
         melds: hasBoard
           ? this.#melds[l].map((meld) => ({

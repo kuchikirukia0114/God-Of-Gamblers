@@ -1,3 +1,6 @@
+import { formatHoldemInfo, holdemOptions, holdemSeatAgent, requestHoldemAction, requestHoldemChat, setHoldemInfoReader, validateHoldemAction } from './model-actions.js';
+import { createModelChat, publishModelMessages } from '../../core/model-turn.js';
+import { recordTableEvent } from '../../core/table-log.mjs';
 /**
  * 七人德州扑克
  *
@@ -30,7 +33,7 @@ import {
   buildPots, evaluate, findWinners, estimateStrength,
 } from './rules.js';
 import { shuffle } from '../blackjack/rules.js';
-import { getBalance, setBalance } from '../../core/wallet.js';
+import { getBalance, checkpointWalletTable, readWalletTableSave } from '../../core/wallet.js';
 
 const START_CHIPS = 2000;
 const SMALL_BLIND = 10;
@@ -79,7 +82,7 @@ export function startHoldem({ table, audio, panel }) {
 
   /* ═════ 玩家数据 ═════ */
 
-  // 新半身像只用于牌桌资料卡；玩家自己不显示资料卡，荷官使用 arthur。
+  // 桌面身份牌复用各玩家头像；我方用已有的钱包头像。
   const profilePortraits = [
     null,
     'hermione', 'ron', 'draco', 'luna', 'ginny', 'arthur',
@@ -134,54 +137,18 @@ export function startHoldem({ table, audio, panel }) {
     };
   });
 
-  function syncPlayerWallet(p) {
-    if (!p?.walletKey) return;
-    setBalance(p.walletKey, p.chips);
-  }
 
   /* ═════ 静态 UI ═════ */
 
-  // 各角色 3D 桌面身份扑克牌平铺在各自手牌旁侧的空旷桌面上，与桌面四向对齐。
-  const profileWorld = (seat) => {
-    if (seat.id === 1) return { x: -0.31, z: 0.22, yaw: 0 };
-    if (seat.id === 6) return { x: 0.31, z: 0.22, yaw: 0 };
-    if (seat.id === 2) return { x: -0.52, z: -0.11, yaw: -Math.PI / 2 };
-    if (seat.id === 5) return { x: 0.52, z: -0.11, yaw: Math.PI / 2 };
-    if (seat.id === 3) return { x: -0.56, z: -0.34, yaw: Math.PI };
-    return { x: 0.56, z: -0.34, yaw: Math.PI };
-  };
-  table.stage.profiles.create({
-    id: 'dealer',
-    world: { x: -DEALER_DECK_WORLD.x, z: DEALER_DECK_WORLD.z, yaw: Math.PI },
-    name: '荷官',
-    portrait: 'arthur',
-    showChips: false,
-  });
-
   for (const p of players) {
-    if (p.profile.self) {
-      // 玩家不创建头像或座位 DOM，仅保留牌局逻辑需要的空接口。
-      p.seatUi = {
-        setChips() {},
-        setOut() {},
-        setTag() {},
-        setTurn() {},
-        thinking() {},
-        say() {},
-      };
-    } else {
-      p.seatUi = table.stage.profiles.create({
-        id: p.id,
-        world: profileWorld(HOLDEM_PHYSICAL.seats[p.id]),
-        name: p.profile.name,
-        portrait: profilePortraits[p.id],
-        chips: p.chips,
-        // 近侧转角的老尹/大山放大30%，左右正侧的阿钱/先生放大10%。
-        screenScale: p.id === 1 || p.id === 6
-          ? 1.3
-          : p.id === 2 || p.id === 5 ? 1.1 : 1,
-      });
-    }
+    p.seatUi = table.stage.profiles.create({
+      id: p.id,
+      world: HOLDEM_PHYSICAL.seats[p.id].profile,
+      name: p.profile.name,
+      portrait: profilePortraits[p.id],
+      portraitUrl: p.profile.self ? overviewPortraits[p.id] : undefined,
+      chips: p.chips,
+    });
   }
 
   // 顶部文字属于屏幕 HUD，不跟随牌桌缩放。
@@ -211,6 +178,43 @@ export function startHoldem({ table, audio, panel }) {
   for (const z of L.seats) table.addSpot({ x: z.bet.x, y: z.bet.y, r: 24, label: '' });
 
   /* ═════ 状态 ═════ */
+
+  const logState = { tableLog: [] };
+  const modelChat = createModelChat({
+    request: (text, isCurrent, signal) => requestHoldemChat({ getView: visibleView, text, isCurrent, signal }),
+    publish: showReply,
+  });
+  let turnToken = 0;
+  const seatNames = () => players.map((p) => p.profile.self ? '玩家' : holdemSeatAgent(p.id)?.name || p.profile.name);
+  const needsAction = (p) => p && !p.folded && !p.allIn && (!p.acted || p.streetBet < currentBet);
+  const optionsFor = (p) => holdemOptions(p, currentBet, minRaise, BIG_BLIND, canActPlayers().some((q) => q !== p));
+  function visibleView(seat) {
+    const order = hasStarted && !settled && acting >= 0 ? players.map((_, i) => (acting + i) % players.length)
+      .filter((i) => needsAction(players[i])) : [];
+    return { names: seatNames(), order, street: !hasStarted ? '待开局' : settled ? '结算' : street,
+      board: board.slice(), dealer: hasStarted ? dealerIndex : -1, pot: settled ? 0 : totalPot(), currentBet,
+      players: players.map(({ id, chips, streetBet, totalBet, folded, allIn }) => ({ id, chips, streetBet, totalBet, folded, allIn })),
+      hole: (players[seat]?.hole ?? []).slice(), events: logState.tableLog };
+  }
+  const record = (seat, ...items) => recordTableEvent(logState, { type: 'action', seat, items });
+  setHoldemInfoReader((kind) => formatHoldemInfo(kind, visibleView(0), 0, !settled && acting === 0 && needsAction(players[0]) ? optionsFor(players[0]) : null));
+  window.addEventListener('casino2d-public-table-speech', ({ detail }) => {
+    if (detail?.game === 'holdem' && typeof detail.text === 'string' && detail.text.trim()) {
+      recordTableEvent(logState, { type: 'speech', seat: 0, text: detail.text.trim() });
+    }
+  });
+  function showReply(reply) {
+    const names = seatNames();
+    for (const { seat, text } of publishModelMessages(logState, reply)) {
+      panel.say({ name: names[seat], avatar: holdemSeatAgent(seat)?.avatar || players[seat]?.profile.avatar, text });
+    }
+  }
+  function normalizeLocal(p, raw, options) {
+    if (raw.type !== 'raise') return raw;
+    if (raw.to >= options.max && options.actions.includes('all_in')) return { type: 'all_in' };
+    if (options.actions.includes(options.type)) return { type: options.type, to: Math.max(options.min, Math.min(raw.to, options.max)) };
+    return { type: options.call > 0 ? 'call' : 'check' };
+  }
 
   let handNo = 1;
   let dealerIndex = players.length - 1; // 第一手 +1 后按钮到玩家位 0
@@ -307,10 +311,13 @@ export function startHoldem({ table, audio, panel }) {
 
   async function startHand() {
     if (busy) return;
+    modelChat.cancel();
     busy = true;
     // 上一手结算面板一直保留到玩家实际点击“下一手”。
     showdownResults.hide();
     hasStarted = true;
+    if (handNo > 1) logState.tableLog = [];
+    acting = -1;
     settled = false;
     actions.clear();
     topStatus.hide();
@@ -343,7 +350,7 @@ export function startHoldem({ table, audio, panel }) {
         clearBankroll(p);
         p.chips = START_CHIPS;
         p.chipInventory = inventoryForAmount(START_CHIPS);
-        syncPlayerWallet(p);
+
       }
       ensureChipInventory(p);
       p.hole = [];
@@ -370,11 +377,10 @@ export function startHoldem({ table, audio, panel }) {
       self.seatUi.setChips(self.chips);
       panel.log('你输光了，牌桌送了你 <b>500</b> 筹码');
       self.chipInventory = inventoryForAmount(500);
-      syncPlayerWallet(self);
+
     }
 
-    // 首次入桌或破产补码时才创建资产实体。普通下一手沿用上一手结算后的
-    // Mesh、槽位和随机面额布局，不发生全量刷新。
+  // 入桌时已摆好的筹码直接沿用；开局只补破产救济等尚无实体筹码的席位。
     await Promise.all(players.map((p) => (
       p.bankrollChips.length === 0 && p.chips > 0 ? renderBankroll(p) : Promise.resolve()
     )));
@@ -424,6 +430,7 @@ export function startHoldem({ table, audio, panel }) {
     if (p.allIn) p.seatUi.setTag('All in', 'allin');
     overview.setBalance(p.id, p.chips);
     overview.setPot(totalPot());
+    record(p.id, amount === SMALL_BLIND ? 'small_blind' : 'big_blind', paid);
     overview.setBlind(p.id, p.streetBet, p.allIn ? '已全押' : label);
     panel.log(`${p.profile.name} 下${label} <b>${paid}</b>`);
   }
@@ -466,6 +473,7 @@ export function startHoldem({ table, audio, panel }) {
 
   async function runTurn() {
     if (settled) return;
+    saveHand('active');
 
     // 只剩一人：不需要继续发公共牌，直接拿池
     if (livePlayers().length === 1) {
@@ -483,11 +491,12 @@ export function startHoldem({ table, audio, panel }) {
     }
 
     const p = players[acting];
-    if (!p || p.folded || p.allIn) {
+    if (!needsAction(p)) {
       acting = nextCanAct(acting);
       return runTurn();
     }
 
+    window.dispatchEvent(new Event('casino2d-table-info-changed'));
     setTurn(acting);
     overview.setTurn(p.id, p.streetBet);
     topStatus.show(p.profile.self ? '您的回合' : `${p.profile.name}的回合`);
@@ -499,24 +508,31 @@ export function startHoldem({ table, audio, panel }) {
       actions.clear();
       p.seatUi.thinking?.(true);
       await sleep(THINK_MIN + Math.random() * (THINK_MAX - THINK_MIN));
+      const token = ++turnToken;
+      const isCurrent = () => token === turnToken && acting === p.id && !settled && needsAction(p);
+      const options = optionsFor(p);
+      let reply;
+      try {
+        reply = await requestHoldemAction({ view: visibleView(p.id), seat: p.id, options, isCurrent });
+      } catch (error) { console.warn('德州模型动作失败：', error.message); }
+      if (!isCurrent()) return;
       p.seatUi.thinking?.(false);
-      const action = decideAi(p);
-      await applyAction(p, action);
+      await applyAction(p, reply?.action ?? normalizeLocal(p, decideAi(p), options), reply);
     }
   }
 
   function showPlayerActions(p) {
-    const toCall = Math.max(0, currentBet - p.streetBet);
-    const canCheck = toCall === 0;
-    const raiseBy = Math.max(minRaise, BIG_BLIND);
-    const raiseTotal = currentBet + raiseBy;
-    const canRaise = p.chips > toCall && p.chips + p.streetBet > currentBet;
+    const options = optionsFor(p);
+    const toCall = options.call;
+    const canCheck = options.actions.includes('check');
+    const raiseTotal = options.min;
+    const canRaise = options.actions.includes(options.type);
 
     actions.set([
       { id: 'fold', label: '弃牌', sub: 'FOLD' },
       { id: 'checkcall', label: canCheck ? '过牌' : `跟注 ${Math.min(toCall, p.chips)}`, sub: canCheck ? 'CHECK' : 'CALL', sound: canCheck ? 'ui.click' : 'ui.confirm' },
       { id: 'raise', label: '加注', sub: `RAISE ${Math.min(raiseTotal, p.chips + p.streetBet)}+`, disabled: !canRaise, sound: false },
-      { id: 'allin', label: '全下', sub: `ALL IN ${p.chips}`, disabled: p.chips <= 0, sound: 'ui.raiseConfirm' },
+      { id: 'allin', label: '全下', sub: `ALL IN ${p.chips}`, disabled: !options.actions.includes('all_in'), sound: 'ui.raiseConfirm' },
     ], (id) => {
       if (id === 'raise') {
         if (raisePanel.isOpen()) {
@@ -532,7 +548,7 @@ export function startHoldem({ table, audio, panel }) {
           pot: totalPot(),
           onConfirm: (to) => {
             actions.clear();
-            launchFlow(() => applyAction(p, { type: 'raise', to }), '加注');
+            launchFlow(() => applyAction(p, { type: options.type, to }), '加注');
           },
         });
         return;
@@ -541,7 +557,7 @@ export function startHoldem({ table, audio, panel }) {
       actions.clear();
       if (id === 'fold') return launchFlow(() => applyAction(p, { type: 'fold' }), '弃牌');
       if (id === 'checkcall') return launchFlow(() => applyAction(p, { type: canCheck ? 'check' : 'call' }), canCheck ? '过牌' : '跟注');
-      if (id === 'allin') return launchFlow(() => applyAction(p, { type: 'raise', to: p.streetBet + p.chips }), 'All in');
+      if (id === 'allin') return launchFlow(() => applyAction(p, { type: 'all_in' }), 'All in');
     });
   }
 
@@ -580,7 +596,18 @@ export function startHoldem({ table, audio, panel }) {
     return { type: 'call' };
   }
 
-  async function applyAction(p, action) {
+  async function applyAction(p, action, reply) {
+    if (settled || acting !== p.id || !needsAction(p)) return;
+    const options = optionsFor(p);
+    if (validateHoldemAction(action, options)) {
+      if (p.profile.self) showPlayerActions(p);
+      return;
+    }
+    ++turnToken;
+    const original = action.type;
+    const before = p.streetBet;
+    if (original === 'all_in') action = options.max <= currentBet ? { type: 'call' } : { type: 'raise', to: options.max };
+    else if (original === 'bet_to' || original === 'raise_to') action = { type: 'raise', to: action.to };
     p.seatUi.setTurn(false);
     const oldCurrentBet = currentBet;
     // 动作执行期间不继续提示上一位的回合，也不额外显示“正在处理”。
@@ -665,6 +692,11 @@ export function startHoldem({ table, audio, panel }) {
       panel.log(`${p.profile.name} ${p.allIn ? '<b>All in</b>' : `加注到 <b>${p.streetBet}</b>`}`);
     }
 
+    const paid = p.streetBet - before;
+    if (original === 'bet_to' || original === 'raise_to' || original === 'all_in') record(p.id, original, p.streetBet, paid);
+    else if (original === 'call') record(p.id, original, paid);
+    else record(p.id, original);
+    showReply(reply);
     await sleep(260);
     overview.setActionAnimating(p.id, false);
 
@@ -755,6 +787,7 @@ export function startHoldem({ table, audio, panel }) {
       await sleep(170);
     }
 
+    record(-1, street, ...board.slice(-count));
     panel.log(`${streetName()}：${board.slice(-count).map(cardLabel).join(' ')}`);
   }
 
@@ -830,6 +863,7 @@ export function startHoldem({ table, audio, panel }) {
         const text = formatHoldemHand(scores.get(p.id), { peers: peerScores });
         handTexts.set(p.id, text);
         overview.revealHand(p.id, p.hole, text);
+        record(p.id, 'reveal', ...p.hole);
         revealedCount += 1;
         // 非末位亮牌停留一秒；末位只停 400ms，随后进入汇总牌力面板。
         // eslint-disable-next-line no-await-in-loop -- 摊牌必须保持逐席可读的节奏
@@ -880,7 +914,7 @@ export function startHoldem({ table, audio, panel }) {
     for (const [id, amount] of awards) {
       const p = players[id];
       p.chips += amount;
-      syncPlayerWallet(p);
+
       p.seatUi.setChips(p.chips);
       p.seatUi.setTag('赢', 'win');
       sayAction(p, 'win', `赢下 ${amount}`);
@@ -934,7 +968,7 @@ export function startHoldem({ table, audio, panel }) {
     await transferPotAwards(new Map([[winner.id, amount]]));
     overview.setPot(0);
     winner.chips += amount;
-    syncPlayerWallet(winner);
+
     winner.seatUi.setChips(winner.chips);
     overview.setBalance(winner.id, winner.chips);
     winner.seatUi.setTag('赢', 'win');
@@ -990,6 +1024,7 @@ export function startHoldem({ table, audio, panel }) {
   async function finishHand() {
     busy = true;
     topStatus.hide();
+    saveHand('between', handNo + 1);
     await collectHandCards();
     handNo += 1;
     busy = false;
@@ -1003,7 +1038,7 @@ export function startHoldem({ table, audio, panel }) {
     p.chips -= paid;
     if (p.chips === 0) p.allIn = true;
     p.seatUi.setChips(p.chips);
-    syncPlayerWallet(p);
+
     return paid;
   }
 
@@ -1738,13 +1773,113 @@ export function startHoldem({ table, audio, panel }) {
     actions.set([{ id: 'reload', label: '重新载入', sub: 'RELOAD' }], () => location.reload());
   }
 
+  const checkpointChips = players.map((p) => p.chips);
+  const saved = readWalletTableSave('holdem');
+  function saveHand(phase, number = handNo) {
+    const deltas = {};
+    for (const p of players) deltas[p.walletKey] = (deltas[p.walletKey] ?? 0) + p.chips - checkpointChips[p.id];
+    const snapshot = { version: 1, phase, handNo: number, dealerIndex, events: logState.tableLog };
+    if (phase === 'active') Object.assign(snapshot, {
+      deck, board, street, currentBet, minRaise, acting,
+      pot: potChips.map((chip) => chip.value),
+      seats: players.map(({ chips, hole, folded, allIn, streetBet, totalBet, acted, betChips }) =>
+        ({ chips, hole, folded, allIn, streetBet, totalBet, acted, betValues: betChips.map((chip) => chip.value) })),
+    });
+    if (checkpointWalletTable('holdem', snapshot, deltas)) {
+      for (const p of players) checkpointChips[p.id] = p.chips;
+    }
+  }
+  function readHand() {
+    if (saved?.version !== 1 || !Number.isInteger(saved.handNo) || saved.handNo < 1
+      || !players[saved.dealerIndex]) return false;
+    if (saved.phase === 'between') {
+      logState.tableLog = Array.isArray(saved.events) ? saved.events : [];
+      handNo = saved.handNo;
+      dealerIndex = saved.dealerIndex;
+      return false;
+    }
+    const validCards = (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string' && /^[SHDC](?:[2-9]|10|[JQKA])$/.test(id));
+    const validChips = (values) => Array.isArray(values) && values.every((value) => CHIP_VALUES.includes(value));
+    const sum = (values) => values.reduce((a, b) => a + b, 0);
+    const amount = (value) => Number.isSafeInteger(value) && value >= 0;
+    if (saved.phase !== 'active' || !validCards(saved.deck) || !validCards(saved.board) || !validChips(saved.pot)
+      || !['preflop', 'flop', 'turn', 'river'].includes(saved.street)
+      || !amount(saved.currentBet) || !amount(saved.minRaise)
+      || !Number.isInteger(saved.acting) || saved.acting < -1 || saved.acting >= players.length
+      || !Array.isArray(saved.seats) || saved.seats.length !== players.length
+      || !saved.seats.every((p) => p && amount(p.chips) && amount(p.streetBet) && amount(p.totalBet)
+        && p.totalBet >= p.streetBet && validCards(p.hole) && p.hole.length <= 2
+        && validChips(p.betValues) && sum(p.betValues) === p.streetBet)
+      || sum(saved.pot) !== saved.seats.reduce((n, p) => n + p.totalBet - p.streetBet, 0)) return false;
+    ({ handNo, dealerIndex, deck, board, street, currentBet, minRaise, acting } = saved);
+    logState.tableLog = Array.isArray(saved.events) ? saved.events : [];
+    for (const p of players) {
+      const { betValues, ...state } = saved.seats[p.id];
+      Object.assign(p, state);
+      checkpointChips[p.id] = p.chips;
+      p.seatUi.setChips(p.chips);
+    }
+    return true;
+  }
+  async function redrawHand() {
+    hasStarted = true;
+    overview.resetForHand(Object.fromEntries(players.map((p) => [p.id, p.chips])), dealerIndex);
+    overview.beginDealing();
+    await ensureVisualDeck();
+    await setDealer(dealerIndex);
+    for (const p of players) {
+      p.seatUi.setOut(p.folded);
+      if (p.folded) overview.setAction(p.id, { action: 'fold', amount: p.streetBet });
+      else if (p.streetBet) overview.setAction(p.id, { action: 'call', amount: p.streetBet, allIn: p.allIn });
+      if (!p.folded) for (const [index, id] of p.hole.entries()) {
+        const at = slotAt(L.seats[p.id].hand, index, 2);
+        const physical = HOLDEM_PHYSICAL.seats[p.id];
+        const side = index - .5;
+        const world = { x: physical.handCenter.x + physical.handStep.x * side, z: physical.handCenter.z + physical.handStep.z * side };
+        p.holeCards.push(await cards.create({ id, ...at, world, rot: physical.yaw * 180 / Math.PI, faceUp: p.profile.self, concealed: !p.profile.self }));
+        overview.dealCard(p.id, id, { hidden: !p.profile.self });
+        takeVisualDeckSource();
+      }
+      for (const value of saved.seats[p.id].betValues) {
+        const pile = nextBetPile(p, value);
+        p.betChips.push(await chipLayer.place({ value, world: pile, level: ++pile.level }));
+      }
+    }
+    for (const [i, id] of board.entries()) {
+      const at = slotAt(L.board, i, board.length);
+      const world = HOLDEM_PHYSICAL.core.board[i + Math.floor((5 - board.length) / 2)];
+      const card = await cards.create({ id, ...at, world });
+      cards.setInspectable(card, true);
+      boardCards.push(card);
+      overview.dealCommunityCard(id);
+      takeVisualDeckSource();
+    }
+    for (const { chip, x, z, level } of layoutPotChips(saved.pot.map((value) => ({ value })))) {
+      potChips.push(await chipLayer.place({ value: chip.value, world: { x, z }, level }));
+    }
+    overview.setPot(totalPot());
+    await runTurn();
+  }
+
   /* ═════ 启动 ═════ */
 
   panel.log('欢迎来到 <b>七人德州扑克</b>');
   panel.log(`盲注 ${SMALL_BLIND}/${BIG_BLIND}，每人 ${START_CHIPS} 筹码`);
-  actions.set([{ id: 'start', label: '开始游戏', sub: 'START' }], () => launchFlow(startHand, '开始游戏'));
+  launchFlow(async () => {
+    const resume = readHand();
+    // 入桌先按各席当前余额摆码，完成后再允许发牌，避免重复创建或提前扣盲注。
+    await Promise.all(players.map((p) => {
+      ensureChipInventory(p);
+      return p.chips > 0 ? renderBankroll(p) : Promise.resolve();
+    }));
+    if (resume) return redrawHand();
+    actions.set([saved?.version === 1 && saved.phase === 'between' && handNo > 1
+      ? { id: 'next', label: '下一手', sub: 'NEXT HAND' }
+      : { id: 'start', label: '开始游戏', sub: 'START' }], () => launchFlow(startHand, '开始游戏'));
+  }, '摆放筹码');
 
   return {
+    askChat: modelChat.ask,
     get started() {
       return hasStarted;
     },

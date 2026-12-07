@@ -1,1 +1,7 @@
-[]
+[
+  "table-ai/doudizhu.json",
+  "table-ai/uno.json",
+  "table-ai/blackjack.json",
+  "table-ai/holdem.json",
+  "table-ai/mahjong.json"
+]

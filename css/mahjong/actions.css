@@ -1,14 +1,4 @@
-/* 行动区：立直 / 吃 / 碰 / 杠 / 和 / 跳過 / 流局
- *
- * 几何（168×64、zoom 0.78、梯形底板、五瓣暗花、字号微调）全部沿用旧设计，
- * 只把四色渐变换成纯色，并按 DESIGN.md 统一 2px 碳墨黑描边。
- *
- * 每个动作只声明四个变量：
- *   --face  底板实心色
- *   --fill  字面颜色
- *   --ink   字形描边颜色
- *   --deco  花瓣颜色
- */
+/* 右边缘由 hud/layout.js 的 right 值锚定；不再水平居中偏移。 */
 .mj-live-actions {
   position: absolute;
   max-width: 92vw;
@@ -20,9 +10,10 @@
   text-align: center;
 }
 .mj-action-hint {
-  color: var(--mj-stone);
+  color: #ecdfc4;
   font-size: 11px;
   white-space: nowrap;
+  text-shadow: 0 1px 4px #000;
 }
 /* 一行最多4颗；row-reverse + 反向DOM：跳過锚定最右，新按钮向左生长；
    wrap-reverse 让多出来的往上叠行（上行也靠右对齐）。
@@ -48,7 +39,7 @@
   z-index: 25;
   min-width: 380px;
 }
-/* 标题条：朱砂红实心底 + 2px 碳墨黑边 */
+/* 标题条：暗红底 + 金边，两头切角 */
 .mj-chi-title {
   position: relative;
   width: 280px;
@@ -57,9 +48,9 @@
   z-index: 2;
   --mj-cut: 9px;
   clip-path: var(--mj-oct);
-  background: var(--mj-line);
+  background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
   padding: 2px;
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  filter: drop-shadow(0 3px 6px #05101f80);
 }
 .mj-chi-title span {
   position: relative;
@@ -67,19 +58,20 @@
   --mj-cut: 7px;
   clip-path: var(--mj-oct);
   padding: 5px 0 6px;
-  background: var(--mj-red);
+  background: linear-gradient(#5a1626, #3a0e1a);
   text-align: center;
   font: 400 17px/1.2 'FZFW Zhu', 'Source Han Sans SC Backup', sans-serif;
   letter-spacing: 0.08em;
-  color: var(--mj-chalk);
+  color: #f6e6c4aa;
+  text-shadow: 0 2px 3px #00000090;
 }
 /* 主体八角框 */
 .mj-chi-box {
   position: relative;
   --mj-cut: 14px;
   clip-path: var(--mj-oct);
-  background: var(--mj-line);
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+  filter: drop-shadow(0 5px 10px #05101f99);
 }
 .mj-chi-box::before {
   content: '';
@@ -87,8 +79,8 @@
   inset: 2px;
   --mj-cut: 12px;
   clip-path: var(--mj-oct);
-  background: var(--mj-panel);
-  box-shadow: inset 0 2px 0 var(--mj-slot);
+  background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+  box-shadow: 0 0 0 1px #08101c inset;
 }
 /* 候选牌组 */
 .mj-chi-groups {
@@ -114,7 +106,7 @@
   transform: translateY(-3px);
 }
 .mj-chi-group:focus-visible {
-  outline: 2px solid var(--mj-chalk);
+  outline: 2px solid #f0d090;
   outline-offset: 4px;
 }
 .mj-chi-group img {
@@ -122,8 +114,9 @@
   width: 50px;
   height: 71px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 4px #00000070);
 }
-/* 右上返回按钮：不能塞进 .mj-chi-box，父级 clip-path 会把它裁掉 */
+/* 右上八角返回按钮：不能塞进 .mj-chi-box，父级 clip-path 会把它裁掉 */
 .mj-chi-back {
   position: absolute;
   right: -14px;
@@ -138,8 +131,8 @@
   cursor: pointer;
   --mj-cut: 8px;
   clip-path: var(--mj-oct);
-  background: var(--mj-line);
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  background: linear-gradient(135deg, #6d4a20 0%, #b98f4e 26%, #e2bd7c 50%, #b98f4e 74%, #6d4a20 100%);
+  filter: drop-shadow(0 3px 6px #05101f90);
   -webkit-tap-highlight-color: transparent;
 }
 .mj-chi-back::before {
@@ -148,7 +141,7 @@
   inset: 2px;
   --mj-cut: 6px;
   clip-path: var(--mj-oct);
-  background: var(--mj-panel);
+  background: #16233a;
 }
 .mj-chi-back svg {
   position: relative;
@@ -156,16 +149,16 @@
   display: block;
   width: 24px;
   height: 24px;
-  color: var(--mj-chalk);
+  color: #c9a05c;
 }
 .mj-chi-back:hover {
-  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(1.12);
+  filter: drop-shadow(0 4px 8px #05101f90) brightness(1.08);
 }
 .mj-chi-back:active {
-  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(0.92);
+  filter: drop-shadow(0 2px 4px #05101f90) brightness(0.95);
 }
 .mj-chi-back:focus-visible {
-  outline: 2px solid var(--mj-chalk);
+  outline: 2px solid #f0d090;
   outline-offset: 3px;
 }
 
@@ -194,84 +187,113 @@
   transition: transform 0.08s ease;
 }
 
-/* 碰：赌桌绿 */
+/* 碰：青四色渐变 */
 .mj-act.is-call {
-  --face: var(--mj-green);
-  --fill: var(--mj-chalk);
-  --ink: #121515;
-  --deco: var(--mj-chalk);
+  --face: linear-gradient(135deg, #30d0e8 0%, #1cb0d0 33%, #0c80a4 66%, #074a64 100%);
+  --ink: #074050;
+  --deco: #0a4560;
+  --fill-a: #67d0d3;
+  --fill-b: #8ee4e8;
+  --fill-c: #c4f0f5;
+  --fill-d: #f0fbff;
 }
-/* 跳過：炭墨黑 */
+/* 跳過：灰四色渐变 */
 .mj-act.is-pass {
-  --face: #2b2926;
-  --fill: var(--mj-stone);
-  --ink: #050606;
-  --deco: var(--mj-ash);
+  --face: linear-gradient(135deg, #b8b8b2 0%, #949490 33%, #6e6e68 66%, #4e4e48 100%);
+  --ink: #3f3f3a;
+  --deco: #4a4a44;
+  --fill-a: #a09e96;
+  --fill-b: #bfbdb6;
+  --fill-c: #dddcd6;
+  --fill-d: #f4f3ee;
 }
-/* 流局：深墨底，弱化处理 */
+/* 流局：灰藕紫四色渐变 */
 .mj-act.is-draw {
-  --face: var(--mj-panel);
-  --fill: var(--mj-ash);
-  --ink: #050606;
-  --deco: var(--mj-ash);
+  --face: linear-gradient(135deg, #a888ab 0%, #98769c 33%, #86648a 66%, #5c4060 100%);
+  --ink: #3e283f;
+  --deco: #4e3450;
+  --fill-a: #b490b8;
+  --fill-b: #cdb0ce;
+  --fill-c: #e2cfe2;
+  --fill-d: #f4eef4;
 }
-/* 吃：赌桌绿 */
+/* 吃：绿四色渐变 */
 .mj-act.is-chi {
-  --face: var(--mj-green);
-  --fill: var(--mj-chalk);
-  --ink: #121515;
-  --deco: var(--mj-chalk);
+  --face: linear-gradient(135deg, #44d080 0%, #28b060 33%, #188848 66%, #0c4a2a 100%);
+  --ink: #14492e;
+  --deco: #1a5c3a;
+  --fill-a: #6cd8a0;
+  --fill-b: #90e6b8;
+  --fill-c: #b8f0d4;
+  --fill-d: #d8fbe8;
 }
-/* 自摸：朱砂红 */
+/* 自摸：红四色渐变 */
 .mj-act.is-tsumo {
-  --face: var(--mj-red);
-  --fill: var(--mj-chalk);
-  --ink: #121515;
-  --deco: var(--mj-chalk);
+  --face: linear-gradient(135deg, #c84058 0%, #a82e48 33%, #8a2142 66%, #54122a 100%);
+  --ink: #4a1228;
+  --deco: #5e1830;
+  --fill-a: #e33773;
+  --fill-b: #ec6a90;
+  --fill-c: #f4b0a8;
+  --fill-d: #fef1cf;
 }
-/* 立直：实心粉笔白 + 浓墨黑字 */
+/* 立直：金四色渐变 */
 .mj-act.is-riichi {
-  --face: var(--mj-chalk);
-  --fill: var(--mj-ink-text);
-  --ink: var(--mj-chalk);
-  --deco: var(--mj-line);
+  --face: linear-gradient(135deg, #cc8a40 0%, #b87a34 33%, #aa6e2f 66%, #7a4e1c 100%);
+  --ink: #5a3610;
+  --deco: #6e4418;
+  --fill-a: #efa29a;
+  --fill-b: #f4be9e;
+  --fill-c: #f8dab0;
+  --fill-d: #fbf9c8;
 }
-/* 杠：赌桌绿 */
+/* 杠：紫四色渐变 */
 .mj-act.is-kan {
-  --face: var(--mj-green);
-  --fill: var(--mj-chalk);
-  --ink: #121515;
-  --deco: var(--mj-chalk);
+  --face: linear-gradient(135deg, #c860b0 0%, #b850a0 33%, #ae47a3 66%, #7a2e72 100%);
+  --ink: #52205a;
+  --deco: #6a2868;
+  --fill-a: #dd78b2;
+  --fill-b: #e49cc0;
+  --fill-c: #ebc2d0;
+  --fill-d: #e3dfd6;
 }
-/* 和：朱砂红 */
+/* 和：红四色渐变 */
 .mj-act.is-ron {
-  --face: var(--mj-red);
-  --fill: var(--mj-chalk);
-  --ink: #121515;
-  --deco: var(--mj-chalk);
+  --face: linear-gradient(135deg, #d04838 0%, #c03c30 33%, #b43431 66%, #7a2220 100%);
+  --ink: #581210;
+  --deco: #6e1a18;
+  --fill-a: #e56838;
+  --fill-b: #e88048;
+  --fill-c: #ebd67d;
+  --fill-d: #fcf5d8;
 }
 
-/* 梯形底板：实心色 + 2px 内描边 + 硬投影 */
+/* 梯形底板 */
 .mj-act .plate {
   position: absolute;
   inset: 0;
   clip-path: polygon(4% 64%, 88% 0%, 100% 88%, 12% 96%);
   background: var(--face);
-  box-shadow: inset 0 0 0 2px var(--mj-line);
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  filter: drop-shadow(0 5px 6px #07122a8c);
+}
+.mj-act .plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(178deg, #00000055 0%, #00000022 28%, #00000000 55%, #ffffff10 100%);
 }
 .mj-act:hover .plate {
-  filter: drop-shadow(2px 3px 0 var(--mj-slot)) brightness(1.06);
+  filter: drop-shadow(0 7px 8px #07122a8c) brightness(1.06);
 }
 /* 按下：整颗放大 */
 .mj-act:active {
   transform: scale(1.12);
 }
 .mj-act:active .plate {
-  filter: drop-shadow(2px 4px 0 var(--mj-slot)) brightness(1.08);
+  filter: drop-shadow(0 8px 10px #07122a8c) brightness(1.08);
 }
 .mj-act:focus-visible {
-  outline: 2px solid var(--mj-chalk);
+  outline: 2px solid #ffe6a8;
   outline-offset: 5px;
 }
 /* 五瓣暗花：左小右大 */
@@ -294,7 +316,7 @@
   right: 2px;
   bottom: 2px;
 }
-/* 文字：::before 打底描边，::after 实心字面 */
+/* 文字：::before 八方向包边（底层），::after 渐变填充（顶层） */
 .mj-act .label {
   position: absolute;
   left: 0;
@@ -355,11 +377,15 @@
     2px 2px 0 var(--ink),
     -2px 2px 0 var(--ink),
     2px -2px 0 var(--ink),
-    -2px -2px 0 var(--ink);
+    -2px -2px 0 var(--ink),
+    0 4px 5px #00000070;
 }
 .mj-act .label::after {
   z-index: 1;
-  color: var(--fill);
+  color: transparent;
+  background: linear-gradient(var(--fill-a) 0%, var(--fill-b) 30%, var(--fill-c) 65%, var(--fill-d) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 @media (max-width: 1100px) {
   .mj-live-actions {

@@ -9,6 +9,8 @@
  * 三家都不叫则重新发牌。第一版不做抢地主与加倍。
  */
 
+import { recordTableEvent } from '../core/table-log.mjs';
+
 export const LANDLORD = 'landlord';
 export const FARMER = 'farmer';
 
@@ -73,6 +75,7 @@ export function createGame(rng = Math.random) {
     bids: [null, null, null],
     turn: 0,
     lastPlay: null,
+    history: [],
     passes: 0,
     winner: null,
     multiplier: 1,
@@ -417,6 +420,7 @@ export function bidCall(state, player, call) {
   if (state.bidTurn !== player) return { ok: false, error: '还没轮到你叫地主' };
 
   state.bids[player] = Boolean(call);
+  recordTableEvent(state, { type: call ? '叫地主' : '不叫', seat: player });
   if (call) {
     assignLandlord(state, player);
     return { ok: true, landlord: player };
@@ -465,6 +469,9 @@ export function playCards(state, player, cards) {
 
   state.hands[player] = hand.filter((card) => !ids.has(card.id));
   state.lastPlay = { player, cards: cards.slice(), combo: detected };
+  const playedIds = cards.map((card) => card.id);
+  (state.history ??= []).push({ seat: player, cards: playedIds });
+  recordTableEvent(state, { type: '出牌', seat: player, cards: playedIds });
   state.passes = 0;
   if (!Array.isArray(state.playCounts)) state.playCounts = [0, 0, 0];
   state.playCounts[player] = (state.playCounts[player] || 0) + 1;
@@ -501,6 +508,8 @@ export function passTurn(state, player) {
   if (state.turn !== player) return { ok: false, error: '还没轮到你' };
   if (!state.lastPlay) return { ok: false, error: '自由出牌不能过' };
 
+  (state.history ??= []).push({ seat: player, cards: [] });
+  recordTableEvent(state, { type: '不出', seat: player });
   state.passes += 1;
   if (state.passes >= 2) {
     state.lastPlay = null;

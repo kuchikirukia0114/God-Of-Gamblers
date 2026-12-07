@@ -6,7 +6,7 @@
  *   - voices/{male|female}/：bid, pass, single, pair, trio, type, beat, alert, msgs, misc
  */
 
-import { getUnoSeatAgent, getUnoSeatAvatar, getUnoSeatName } from '../uno/players.js';
+import { getDoudizhuSeatAgent, getDoudizhuSeatAvatar, getDoudizhuSeatName } from './players.js';
 import { detectCombo } from './rules.mjs';
 
 const AUDIO_ROOT = './assets/doudizhu/audio';
@@ -76,9 +76,9 @@ const MALE_HINTS = [
  */
 export function resolveSeatGender(seat = 0) {
   const idx = Number(seat) || 0;
-  const agent = idx === 0 ? null : getUnoSeatAgent(idx);
-  const avatar = String(getUnoSeatAvatar(idx) || '').toLowerCase();
-  const name = String(getUnoSeatName(idx) || '').toLowerCase();
+  const agent = idx === 0 ? null : getDoudizhuSeatAgent(idx);
+  const avatar = String(getDoudizhuSeatAvatar(idx) || '').toLowerCase();
+  const name = String(getDoudizhuSeatName(idx) || '').toLowerCase();
   const rawGender = String(agent?.gender || '').toLowerCase();
   if (rawGender === 'female' || rawGender === 'f' || rawGender === '女') return 'female';
   if (rawGender === 'male' || rawGender === 'm' || rawGender === '男') return 'male';

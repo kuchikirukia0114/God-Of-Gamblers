@@ -17,6 +17,8 @@
  */
 
 import { settingsStore } from '../settings-store.js';
+import { showSaveFeedback } from '../save-feedback.mjs';
+import { readModelOutput, readPendingModelRequest } from '../../core/model-output.js';
 import { playSettingsSfx as playSfx } from '../sound-helper.js';
 
 const exports = window.Casino2dSettings = window.Casino2dSettings || {};
@@ -41,6 +43,7 @@ const AGENT_TABS = [
   ['blackjack', '21点 · 角色'],
   ['mahjong', '麻将 · 角色'],
   ['uno', 'UNO · 角色'],
+  ['doudizhu', '斗地主 · 角色'],
 ];
 
 const HOLDEM_SEATS = [
@@ -78,6 +81,20 @@ const UNO_SEATS = [
   { id: '2', name: '2号位' },
   { id: '3', name: '3号位' },
 ];
+
+const DOUDIZHU_SEATS = [
+  { id: '', name: '未上桌' },
+  { id: '1', name: '对家' },
+  { id: '2', name: '右家' },
+];
+
+const SEATS_BY_TAB = {
+  holdem: HOLDEM_SEATS,
+  blackjack: BLACKJACK_SEATS,
+  mahjong: MAHJONG_SEATS,
+  uno: UNO_SEATS,
+  doudizhu: DOUDIZHU_SEATS,
+};
 
 const MAHJONG_VOICE_CHARS = [
   { id: 'gintoki', name: '坂田银时', skins: ['default', 'bond', "all-the-world's-a-table"] },
@@ -201,6 +218,7 @@ function getListKey(tab = state.activeTab) {
   if (tab === 'blackjack') return 'blackjackAgents';
   if (tab === 'mahjong') return 'mahjongAgents';
   if (tab === 'uno') return 'unoAgents';
+  if (tab === 'doudizhu') return 'doudizhuAgents';
   return 'agents';
 }
 
@@ -214,13 +232,7 @@ function labelOf(items, id, fallback) {
 
 function resolveSelectLabel(agent, kind, data) {
   if (kind === 'seat') {
-    const seatPool = state.activeTab === 'mahjong'
-      ? MAHJONG_SEATS
-      : state.activeTab === 'blackjack'
-        ? BLACKJACK_SEATS
-        : state.activeTab === 'uno'
-          ? UNO_SEATS
-          : HOLDEM_SEATS;
+    const seatPool = SEATS_BY_TAB[state.activeTab] ?? HOLDEM_SEATS;
     return { text: labelOf(seatPool, String(agent.seat || ''), '未上桌'), inherited: !agent.seat };
   }
   if (kind === 'voiceChar') {
@@ -388,13 +400,7 @@ function openPortal(root, button) {
 
   if (kind === 'seat') {
     selectedId = String(agent.seat || '');
-    options = state.activeTab === 'mahjong'
-      ? MAHJONG_SEATS
-      : state.activeTab === 'blackjack'
-        ? BLACKJACK_SEATS
-        : state.activeTab === 'uno'
-          ? UNO_SEATS
-          : HOLDEM_SEATS;
+    options = SEATS_BY_TAB[state.activeTab] ?? HOLDEM_SEATS;
   } else if (kind === 'voiceChar') {
     selectedId = String(agent.voiceChar || 'gintoki');
     options = MAHJONG_VOICE_CHARS.map((c) => ({ id: c.id, name: c.name }));
@@ -519,8 +525,8 @@ function resolveAvatarSrc(agent, data) {
   const isPathLike = val.startsWith('data:') || val.startsWith('http://') || val.startsWith('https://') || val.startsWith('./') || val.startsWith('../') || val.includes('/');
   if (val) {
     if (isPathLike) return val;
-    // UNO 对局内的立绘用的就是 assets/profiles/*.webp，编辑页保持同一张图
-    if (state.activeTab === 'uno') return `${ASSET_ROOT}profiles/${val}.webp`;
+    // UNO 和斗地主的预览使用与对局相同的头像素材。
+    if (state.activeTab === 'uno' || state.activeTab === 'doudizhu') return `${ASSET_ROOT}profiles/${val}.webp`;
     return `${HUD_PORTRAIT_DIR}${val}.png`;
   }
   if (state.activeTab === 'mahjong') {
@@ -696,6 +702,7 @@ function renderCard(agent, data) {
                 `}
             </div>
             <div class="cs-agent-card__head-actions">
+              ${!isDefault && ['doudizhu', 'uno', 'blackjack', 'holdem', 'mahjong'].includes(state.activeTab) ? `<button class="cs-agent-card__btn" type="button" data-agent-model-output="${esc(agent.id)}">AI 输出</button>` : ''}
               <button class="cs-agent-card__btn" type="button" data-agent-save="${esc(agent.id)}">保存</button>
               ${isDefault ? '' : `<button class="cs-agent-card__btn cs-agent-card__btn--delete" type="button" data-agent-delete="${esc(agent.id)}">删除</button>`}
             </div>
@@ -854,7 +861,64 @@ exports.agentSection = {
     if (!host) return;
     paint(host);
 
+    const outputDialog = document.createElement('dialog');
+    outputDialog.className = 'cs-agent-output-dialog';
+    outputDialog.setAttribute('aria-label', 'AI 输出');
+    outputDialog.innerHTML = `
+      <header><strong data-output-title></strong><span class="cs-agent-output-actions">
+        <button class="cs-agent-card__btn" type="button" data-output-stop hidden>停止等待</button>
+        <button class="cs-agent-card__btn" type="button" data-output-close>关闭</button>
+      </span></header>
+      <p data-output-status role="status"></p>
+      <pre data-output-error hidden></pre>
+      <pre data-output-text tabindex="0"></pre>
+    `;
+    modal.append(outputDialog);
+    const stopButton = outputDialog.querySelector('[data-output-stop]');
+    let outputTarget = null;
+    let displayedRequest;
+    stopButton.addEventListener('click', () => displayedRequest?.cancel());
+    function refreshOutput() {
+      if (!outputTarget || !outputDialog.open) return;
+      const { game, id } = outputTarget;
+      const output = readModelOutput(game, id);
+      displayedRequest = readPendingModelRequest(game, id);
+      stopButton.hidden = !displayedRequest;
+      stopButton.title = displayedRequest?.kind === 'chat' ? '停止等待这条聊天回复' : '停止等待出牌回复，由本地 AI 接手';
+      const error = outputDialog.querySelector('[data-output-error]');
+      outputDialog.querySelector('[data-output-status]').textContent = output?.status || '尚未请求模型';
+      error.textContent = output?.error || '';
+      error.hidden = !output?.error;
+      outputDialog.querySelector('[data-output-text]').textContent = output?.text || '暂无原始输出。';
+    }
+    outputDialog.querySelector('[data-output-close]').addEventListener('click', () => outputDialog.close());
+    outputDialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        outputDialog.close();
+      }
+    });
+    outputDialog.addEventListener('close', () => {
+      outputTarget = null;
+      displayedRequest = undefined;
+      window.removeEventListener('casino2d-model-output-changed', refreshOutput);
+    });
+
+    let savingBlurredField = false;
     host.addEventListener('click', (e) => {
+      const outputButton = e.target.closest('[data-agent-model-output]');
+      if (outputButton) {
+        const agent = getAgentsForTab(exports.store.get()).find((item) => item.id === outputButton.dataset.agentModelOutput);
+        if (!agent || outputDialog.open) return;
+        playSfx('nav.sound');
+        outputTarget = { game: state.activeTab, id: agent.id };
+        outputDialog.querySelector('[data-output-title]').textContent = `${agent.name} · AI 输出`;
+        outputDialog.showModal();
+        window.addEventListener('casino2d-model-output-changed', refreshOutput);
+        refreshOutput();
+        return;
+      }
       const tabBtn = e.target.closest('[data-agent-tab]');
       if (tabBtn) {
         playSfx('nav.switch');
@@ -945,7 +1009,7 @@ exports.agentSection = {
         const editingId = String(state.skinDraft.id || '').trim();
         const targetSkinId = editingId || exports.store.uid('mjskin');
         rememberScroll(host);
-        exports.store.update((draft) => {
+        const saved = exports.store.update((draft) => {
           if (!Array.isArray(draft.mahjongCustomSkins)) draft.mahjongCustomSkins = [];
           const payload = {
             id: targetSkinId,
@@ -961,8 +1025,11 @@ exports.agentSection = {
           const mjTarget = (draft.mahjongAgents || []).find((a) => a.id === agentId);
           if (mjTarget) mjTarget.skin = targetSkinId;
         });
-        state.openSkinCreatorAgentId = '';
+        // Keep editing the same scheme on subsequent saves instead of creating duplicates.
+        state.skinDraft.id = targetSkinId;
+        state.skinDraft.name = schemeName;
         paint(host);
+        showSaveFeedback(host.querySelector('[data-skin-draft-save]'), saved);
         return;
       }
 
@@ -1030,10 +1097,10 @@ exports.agentSection = {
               apiId: '',
               presetId: '',
             });
-          } else if (state.activeTab === 'uno') {
+          } else if (state.activeTab === 'uno' || state.activeTab === 'doudizhu') {
             const portraitPool = ['hermione', 'ron', 'draco', 'luna', 'ginny', 'arthur'];
             arr.push({
-              id: exports.store.uid('uno'),
+              id: exports.store.uid(state.activeTab === 'doudizhu' ? 'dz' : 'uno'),
               name: `新角色 ${npcCount}`,
               defaultName: `新角色 ${npcCount}`,
               avatar: portraitPool[(npcCount - 1) % portraitPool.length],
@@ -1141,20 +1208,17 @@ exports.agentSection = {
         const nameInput = card?.querySelector('[data-agent-name-input]');
         const bioInput = card?.querySelector('[data-agent-bio-input]');
         const listKey = getListKey();
-        if (nameInput || bioInput) {
-          exports.store.update((draft) => {
-            const target = (draft[listKey] || []).find((a) => a.id === agentId);
-            if (!target || target.isDefault) return;
-            if (nameInput) target.name = String(nameInput.value || '').trim().slice(0, 24) || target.defaultName || target.name;
-            if (bioInput) target.bio = String(bioInput.value ?? '');
-          });
-        }
-        saveCardBtn.classList.add('is-saved');
-        saveCardBtn.textContent = '已保存';
-        setTimeout(() => {
-          saveCardBtn.classList.remove('is-saved');
-          saveCardBtn.textContent = '保存';
-        }, 900);
+        let updated = false;
+        const saved = Boolean(nameInput || bioInput) && exports.store.update((draft) => {
+          const target = (draft[listKey] || []).find((a) => a.id === agentId);
+          if (!target || target.isDefault) return;
+          if (nameInput) target.name = String(nameInput.value || '').trim().slice(0, 24) || target.defaultName || target.name;
+          if (bioInput) target.bio = String(bioInput.value ?? '');
+          updated = true;
+        });
+        const currentButton = Array.from(host.querySelectorAll('[data-agent-save]'))
+          .find((button) => button.dataset.agentSave === agentId);
+        showSaveFeedback(currentButton, saved && updated);
       }
     });
 
@@ -1264,31 +1328,28 @@ exports.agentSection = {
       }
 
       const nameInput = e.target.closest('[data-agent-name-input]');
-      if (nameInput) {
-        const agentId = nameInput.dataset.agentNameInput;
-        const listKey = getListKey();
-        exports.store.update((draft) => {
-          const target = (draft[listKey] || []).find((a) => a.id === agentId);
-          if (!target || target.isDefault) return;
-          target.name = String(nameInput.value || '').trim().slice(0, 24) || target.defaultName || target.name;
-        });
-        return;
-      }
-
       const bioInput = e.target.closest('[data-agent-bio-input]');
-      if (bioInput) {
-        const agentId = bioInput.dataset.agentBioInput;
+      if (nameInput || bioInput) {
+        const agentId = nameInput?.dataset.agentNameInput ?? bioInput?.dataset.agentBioInput;
         const listKey = getListKey();
-        exports.store.update((draft) => {
-          const target = (draft[listKey] || []).find((a) => a.id === agentId);
-          if (!target || target.isDefault) return;
-          target.bio = String(bioInput.value ?? '');
-        });
+        // A field's change event can fire before the clicked Save button receives its click.
+        savingBlurredField = true;
+        try {
+          exports.store.update((draft) => {
+            const target = (draft[listKey] || []).find((a) => a.id === agentId);
+            if (!target || target.isDefault) return;
+            if (nameInput) target.name = String(nameInput.value || '').trim().slice(0, 24) || target.defaultName || target.name;
+            if (bioInput) target.bio = String(bioInput.value ?? '');
+          });
+        } finally {
+          savingBlurredField = false;
+        }
       }
     });
 
     window.addEventListener('resize', () => refreshAgentTabsGap(host));
     window.addEventListener('casino2d-settings-changed', () => {
+      if (savingBlurredField) return;
       const activeEl = document.activeElement;
       if (activeEl && host.contains(activeEl) && (activeEl.matches('[data-agent-name-input]') || activeEl.matches('[data-agent-bio-input]') || activeEl.matches('[data-skin-draft-name]'))) {
         return;

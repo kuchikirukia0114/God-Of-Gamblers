@@ -1,3 +1,6 @@
+import { formatBlackjackInfo, getBlackjackAgent, requestBlackjackAction, requestBlackjackChat, setBlackjackInfoReader } from './model-actions.js';
+import { createModelChat, publishModelMessages } from '../../core/model-turn.js';
+import { recordTableEvent } from '../../core/table-log.mjs';
 /**
  * 21 点
  *
@@ -24,7 +27,7 @@ import {
   handValue, dealerShouldHit, settle, shuffle, canDouble,
   shouldDouble, insuranceStake, insurancePayout, evenMoneySettlement, changeSourceValue,
 } from './rules.js';
-import { getBalance, setBalance } from '../../core/wallet.js';
+import { getBalance, checkpointWalletTable, readWalletTableSave } from '../../core/wallet.js';
 
 const START_CHIPS = 2000;
 const MIN_BET = 5;
@@ -37,9 +40,9 @@ const DEALER_CHIP_STACK_SIZE = 20;
 const DEALER_CHIP_SPACING = .12;
 // 左右收码堆离中柱 4cm；相邻面额最内侧两堆之间仍保留约 1mm 安全缝。
 const DEALER_SIDE_OFFSET = .04;
-const DEALER_CHIP_Z = -.475;
-// 非大发牌阶段放在荷官右手侧贴近桌边；补牌直接从这个固定位置抽出。
-const DEALER_DECK_WORLD = { x: .46, z: -.445 };
+const DEALER_CHIP_Z = -.405;
+// 非大发牌阶段放在荷官右手侧；补牌直接从这个固定位置抽出。
+const DEALER_DECK_WORLD = { x: .43, z: -.365 };
 // 只有初始两轮大发牌时，整叠牌才移动到荷官正前方中轴。
 const DEALER_DECK_DEAL_WORLD = { x: 0, z: -.22 };
 const DEALER_DECK_HOVER = .055;
@@ -51,38 +54,24 @@ const NPC_BET_THINK_MIN = 160;
 const NPC_BET_THINK_MAX = 420;
 // 五席统一把资产筹码放在各自视角的扑克左侧、紧贴桌边；不做逐座位左右分支。
 // 两行错落分布在下注圈之前，避免再沿法线排成一条竖线。
-const BANKROLL_LEFT_OFFSET = .135;
+const BANKROLL_LEFT_OFFSET = .105;
 // 筹码直径约3.9cm；5cm槽距配合不超过1.5mm的随机偏移，仍保留安全缝隙。
 const BANKROLL_COLUMN_SPACING = .05;
-const BANKROLL_ROW_INSETS = [.032, .078];
+const BANKROLL_ROW_INSETS = [.035, .085];
+const SELF_BANKROLL_SHIFT_TOWARD_SEAT_CENTER = .025;
 const BANKROLL_JITTER = .0015;
-// 筹码半径约 1.95cm；额外留安全边距，防止切线平移后的筹码边缘超出木桌顶面。
-const BANKROLL_EDGE_CLEARANCE = .028;
-const BLACKJACK_TABLE_STRAIGHT_HALF = .48;
-const BLACKJACK_TABLE_END_RX = .435;
-const BLACKJACK_TABLE_HALF_DEPTH = .545;
-// 复用德州的 3D 半身资料卡。第 3 席是当前玩家，不重复创建自己的资料卡。
+// 筹码半径约 1.95cm；额外留 7mm，防止曲线切线平移后的筹码边缘穿入木沿。
+const BANKROLL_EDGE_CLEARANCE = .027;
+const BLACKJACK_FELT_HALF_WIDTH = .86;
+const BLACKJACK_FELT_HALF_DEPTH = .46;
+// NPC 身份牌配置；我方另用自己的钱包头像。
 const BLACKJACK_NPC_PROFILES = [
   { seatIndex: 0, name: '赫敏', portrait: 'hermione', risk: .028, volatility: .45, chase: .05 },
   { seatIndex: 1, name: '罗恩', portrait: 'ron', risk: .052, volatility: 1.05, chase: .38 },
   { seatIndex: 3, name: '卢娜', portrait: 'luna', risk: .038, volatility: .90, chase: .12 },
   { seatIndex: 4, name: '金妮', portrait: 'ginny', risk: .060, volatility: .65, chase: .22 },
 ];
-// 资料卡中心抬到桌面上方 8.5cm，避免近侧卡片压住底部操作区。
-// 仅改变世界高度；卡片仍沿各席法线定位，屏幕尺寸继续由资料卡系统恒定控制。
-const PROFILE_CENTER_Y = tableHeightFor('blackjack') + .085;
-// 卡心沿各席法线向绒布外移 14.5cm，与约 5.5cm 宽的木沿之间保留约 9cm 净空；
-// 仍沿该席“筹码区 → 桌边中心”的同一法线，因此不会串到相邻玩家区域。
-const PROFILE_EDGE_OUTSET = .145;
-// 罗恩和卢娜使用一对严格镜像的锚点：保留两席原本对称的 X，
-// 再从相同的桌边 Z 向中央玩家方向移动相同距离。
-const NEAR_PLAYER_FORWARD_OFFSET = .17;
-const NEAR_PLAYER_HEIGHT_OFFSET = .05;
-const NEAR_PLAYER_CENTER_OFFSET = .12;
-const isNearPlayerProfile = (seatIndex) => seatIndex === 1 || seatIndex === 3;
-const DEALER_PROFILE_HEIGHT_OFFSET = .085;
-// 所有牌从荷官资料卡正下方发出，而不是从旧右上角牌靴位置出现。
-const DEALER_DEAL_WORLD = { x: 0, z: -(.51 + PROFILE_EDGE_OUTSET) };
+const PROFILE_TABLE_Y = tableHeightFor('blackjack') + .0012;
 
 export function startBlackjack({ table, audio, panel }) {
   const cards = createCardLayer(table, audio);
@@ -95,34 +84,31 @@ export function startBlackjack({ table, audio, panel }) {
   /* ═════ UI ═════ */
 
   const physicalSeats = buildSeats();
-  // 各角色 3D 桌面身份扑克牌位置与朝向（平铺在各自席位旁空旷桌面上，与桌面方向对齐，不与手牌/下注/资产筹码重叠）。
-  const blackjackPhotoSpot = (seatIndex) => {
-    if (seatIndex === 0) return { x: -0.56, z: -0.22, yaw: -Math.PI / 2 };
-    if (seatIndex === 1) return { x: -0.25, z: 0.37, yaw: 0 };
-    if (seatIndex === 3) return { x: 0.25, z: 0.37, yaw: 0 };
-    return { x: 0.56, z: -0.22, yaw: Math.PI / 2 };
-  };
+  const profileWorld = (seatIndex) => ({
+    ...BLACKJACK_PLAYER_REGIONS[seatIndex].profile,
+    tableY: PROFILE_TABLE_Y,
+  });
   const npcPlayers = BLACKJACK_NPC_PROFILES.map((profile) => {
-    const spot = blackjackPhotoSpot(profile.seatIndex);
+    const seat = physicalSeats[profile.seatIndex];
     const profileUi = table.stage.profiles.create({
       id: `blackjack-player-${profile.seatIndex + 1}`,
-      world: spot,
+      world: profileWorld(seat.index),
       name: profile.name,
       portrait: profile.portrait,
       chips: Math.max(0, Math.round(getBalance(profile.portrait))),
-      screenScale: isNearPlayerProfile(profile.seatIndex) ? 1.2 : 1,
     });
     return {
       ...profile,
       chips: Math.max(0, Math.round(getBalance(profile.portrait))),
       bet: 0,
       insuranceBet: 0,
+      evenMoney: false,
       insuranceChips: [],
       doubled: false,
       bustSettled: false,
       ids: [],
       cards: [],
-      seat: physicalSeats[profile.seatIndex],
+      seat,
       profileUi,
       bankrollChips: [],
       bankrollPiles: [],
@@ -132,16 +118,20 @@ export function startBlackjack({ table, audio, panel }) {
     };
   });
 
-  // 荷官身份扑克牌平铺在荷官左侧桌面上（与右侧牌堆对称）。
+  table.stage.profiles.create({
+    id: 'blackjack-self',
+    world: profileWorld(2),
+    name: '您',
+    portraitUrl: './assets/portraits/hud/self.png',
+    showChips: false,
+  });
+
+  // 荷官只保留回合和发言提示，不在桌面放身份牌。
   const dealerProfile = table.stage.profiles.create({
     id: 'blackjack-dealer',
-    world: {
-      x: -0.45,
-      z: -0.445,
-      yaw: Math.PI,
-    },
+    world: { x: 0, z: -.46, tableY: PROFILE_TABLE_Y },
     name: '荷官',
-    portrait: 'arthur',
+    showCard: false,
     showChips: false,
   });
 
@@ -179,16 +169,10 @@ export function startBlackjack({ table, audio, panel }) {
   let bank = Math.max(0, Math.round(getBalance('self')));
   let bet = 0;
 
-  function syncSelfWallet() {
-    setBalance('self', bank);
-  }
-  function syncNpcWallet(npc) {
-    if (!npc?.portrait) return;
-    setBalance(npc.portrait, npc.chips);
-  }
   let selfInsuranceBet = 0;
   let selfInsuranceChips = [];
   let selfEvenMoney = false;
+  let selfDoubled = false;
   let round = 1;
   let roundSettled = false;
   let collectingCards = false;
@@ -211,6 +195,64 @@ export function startBlackjack({ table, audio, panel }) {
     bankrollPiles: [],
     betChips: [],
   };
+
+  const logState = { tableLog: [] };
+  const modelChat = createModelChat({
+    request: (text, isCurrent, signal) => requestBlackjackChat({ names: names(), view: describeTable(), text, isCurrent, signal }),
+    publish: showReply,
+  });
+  let phaseLabel = '下注', order = [2, 0, 1, 3, 4], currentOptions, actionToken = 0;
+  const names = () => [0, 1, 2, 3, 4, 5].map((seat) => seat === 2 ? '玩家' :
+    getBlackjackAgent(seat)?.name || npcPlayers.find((npc) => npc.seatIndex === seat)?.name || '庄家');
+  function describeTable() {
+    return {
+      phase: phaseLabel, order,
+      dealerCards: dealerCards.filter((card) => card.faceUp).map((card) => card.id),
+      dealerHidden: dealerCards.some((card) => !card.faceUp), events: logState.tableLog,
+      players: allBankrollOwners().map((owner) => ({
+        seat: owner.seatIndex, bet: owner.self ? bet : owner.bet, chips: bankrollBalance(owner),
+        cards: (owner.self ? playerCards : owner.cards).filter((card) => card.faceUp).map((card) => card.id),
+        status: owner.bustSettled ? '爆牌' : owner.seatIndex === order[0] ? '行动中' : order.includes(owner.seatIndex) ? '等待' : '已行动',
+      })),
+    };
+  }
+  function updateInfo(phase, seats, options) {
+    phaseLabel = phase; order = seats; currentOptions = options;
+    window.dispatchEvent(new Event('casino2d-table-info-changed'));
+  }
+  function record(seat, ...items) { recordTableEvent(logState, { type: 'action', seat, items }); }
+  window.addEventListener('casino2d-public-table-speech', ({ detail }) => {
+    if (detail?.game === 'blackjack' && typeof detail.text === 'string' && detail.text.trim()) {
+      recordTableEvent(logState, { type: 'speech', seat: 2, text: detail.text.trim() });
+    }
+  });
+  setBlackjackInfoReader((kind) => formatBlackjackInfo(kind, describeTable(), 2, names(), order[0] === 2 ? currentOptions : null));
+  function betOptions(balance) {
+    const range = { min: MIN_BET, max: Math.floor(balance / BET_STEP) * BET_STEP, step: BET_STEP };
+    return { actions: range.max >= range.min ? ['bet'] : [], bet: range };
+  }
+  function insuranceOptions(natural, balance, stake) {
+    return { actions: natural ? ['even_money', 'decline_insurance'] :
+      stake > 0 && balance >= stake ? ['insure', 'decline_insurance'] : ['decline_insurance'], insurance: stake };
+  }
+  function playOptions(ids, balance, stake) {
+    return { actions: canDouble(ids, balance, stake) ? ['hit', 'stand', 'double'] : ['hit', 'stand'] };
+  }
+  async function askAction(owner, options, phase, remaining) {
+    const seat = owner.seatIndex, token = ++actionToken;
+    updateInfo(phase, remaining, options);
+    try {
+      return await requestBlackjackAction({ seat, names: names(), view: describeTable(), options,
+        isCurrent: () => actionToken === token && phaseLabel === phase && order[0] === seat });
+    } catch (error) { console.warn('21 点模型动作失败：', error.message); return null; }
+  }
+  function showReply(reply) {
+    const labels = names();
+    for (const { seat, text } of publishModelMessages(logState, reply)) {
+      const avatar = getBlackjackAgent(seat)?.avatar || npcPlayers.find((npc) => npc.seatIndex === seat)?.portrait;
+      panel.say({ name: labels[seat], text, avatar });
+    }
+  }
 
   const dealerPiles = new Map();
   const dealerStartX = -(DEALER_CHIP_VALUES.length - 1) * DEALER_CHIP_SPACING / 2;
@@ -268,10 +310,15 @@ export function startBlackjack({ table, audio, panel }) {
     playerActions.clear();
     playerActionBusy = false;
     roundSettled = betweenRounds;
+    if (betweenRounds) {
+      modelChat.cancel();
+      logState.tableLog = [];
+    }
     bet = 0;
     selfInsuranceBet = 0;
     selfInsuranceChips = [];
     selfEvenMoney = false;
+    selfDoubled = false;
     playerIds = [];
     dealerIds = [];
     dealerCards = [];
@@ -284,7 +331,7 @@ export function startBlackjack({ table, audio, panel }) {
         npc.bankrollPiles = [];
         npc.chips = START_CHIPS;
         npc.profileUi.setChips(npc.chips);
-        syncNpcWallet(npc);
+
         if (chipInventoriesReady) {
           // eslint-disable-next-line no-await-in-loop -- 只重建获得救济的该席资产
           await renderBankroll(npc);
@@ -292,6 +339,7 @@ export function startBlackjack({ table, audio, panel }) {
       }
       npc.bet = 0;
       npc.insuranceBet = 0;
+      npc.evenMoney = false;
       npc.insuranceChips = [];
       npc.doubled = false;
       npc.bustSettled = false;
@@ -318,6 +366,9 @@ export function startBlackjack({ table, audio, panel }) {
         if (owner.bankrollChips.length === 0 && bankrollBalance(owner) > 0) {
           // eslint-disable-next-line no-await-in-loop -- 按席补充，避免并发创建尖峰
           await renderBankroll(owner);
+        } else if (betweenRounds) {
+          // eslint-disable-next-line no-await-in-loop -- 换码完成后才开放下一局下注
+          await upgradeBankrollChips(owner);
         }
       }
     }
@@ -333,6 +384,8 @@ export function startBlackjack({ table, audio, panel }) {
     ]));
     betHud.show(true);
     topStatus.show('BET', { english: true });
+    updateInfo('下注', [2, 0, 1, 3, 4], betOptions(bank));
+    saveRound('betting');
     // 玩家选择下注金额期间分批上传下一轮最可能用到的牌面。
     prepareUpcomingCardFaces();
   }
@@ -344,7 +397,8 @@ export function startBlackjack({ table, audio, panel }) {
     if (nextBet > bank) return;
     bet = nextBet;
     bank -= bet;
-    syncSelfWallet();
+    record(2, 'bet', bet);
+
     overview.setBet('self', { balance: bank, amount: bet, animating: true });
 
     betHud.show(false);
@@ -354,16 +408,18 @@ export function startBlackjack({ table, audio, panel }) {
       const owner = seatIndex === 2
         ? selfBankroll : npcPlayers.find((item) => item.seatIndex === seatIndex);
       let amount = bet;
+      let reply = null;
       clearProfileSpeech();
       if (!owner.self) {
         profileThinking(owner.profileUi, true);
         // eslint-disable-next-line no-await-in-loop -- 模拟每位玩家独立思考，避免同时下注
         await sleep(NPC_BET_THINK_MIN + Math.random() * (NPC_BET_THINK_MAX - NPC_BET_THINK_MIN));
         owner.profileUi.thinking(false);
-        owner.bet = chooseNpcBet(owner);
+        reply = await askAction(owner, betOptions(owner.chips), '下注', npcPlayers.filter((npc) => npc.seatIndex >= seatIndex).map((npc) => npc.seatIndex));
+        owner.bet = reply?.action.amount ?? chooseNpcBet(owner);
         amount = owner.bet;
         owner.chips -= amount;
-        syncNpcWallet(owner);
+
         overview.setBet(overviewId(owner), { balance: owner.chips, amount, animating: true });
         owner.profileUi.setChips(owner.chips);
         profileSay(owner.profileUi, `下注 ${amount}`, 0);
@@ -374,7 +430,11 @@ export function startBlackjack({ table, audio, panel }) {
       overview.setBet(overviewId(owner), {
         balance: owner.self ? bank : owner.chips, amount, animating: false,
       });
-      if (!owner.self) owner.profileUi.say('');
+      if (!owner.self) {
+        record(owner.seatIndex, 'bet', amount);
+        showReply(reply);
+        owner.profileUi.say('');
+      }
     }
     clearProfileSpeech();
     toDealing();
@@ -763,6 +823,26 @@ export function startBlackjack({ table, audio, panel }) {
     audio.play('chip.stack', { volume: .62 });
   }
 
+  /** 局间将成对的 500 收成 1000，保留零头及其他面额原位。 */
+  async function upgradeBankrollChips(owner) {
+    const pairs = Math.floor(owner.bankrollChips.filter((chip) => chip.value === 500).length / 2);
+    for (let i = 0; i < pairs; i += 1) {
+      const pile = nextBankrollPile(owner, 1000);
+      // eslint-disable-next-line no-await-in-loop -- 用实际落位后的数量计算下一枚的堆高
+      const replacement = await chips.place({
+        value: 1000, x: 600, y: 350, world: pile.world, level: pile.chips.length,
+      });
+      if (!replacement) {
+        if (!pile.chips.length) owner.bankrollPiles = owner.bankrollPiles.filter((item) => item !== pile);
+        break;
+      }
+      pile.chips.push(replacement);
+      owner.bankrollChips.push(replacement);
+      const exchanged = takePhysicalChips(owner, new Map([[500, 2]]));
+      for (const chip of exchanged) chips.remove(chip);
+    }
+  }
+
   function bankrollChipCounts(owner) {
     const counts = new Map(DEALER_CHIP_VALUES.map((value) => [value, 0]));
     for (const chip of owner.bankrollChips) {
@@ -929,7 +1009,9 @@ export function startBlackjack({ table, audio, panel }) {
     const column = Math.floor(slot / BANKROLL_ROW_INSETS.length);
     // 奇数行错开半格形成紧凑蜂窝簇；槽位间距始终大于筹码直径。
     const stagger = row ? BANKROLL_COLUMN_SPACING * .5 : 0;
+    // 只沿席位切线往我方中线收，不改变离桌沿的内收量。
     const left = BANKROLL_LEFT_OFFSET
+      - (seatIndex === selfBankroll.seatIndex ? SELF_BANKROLL_SHIFT_TOWARD_SEAT_CENTER : 0)
       + column * BANKROLL_COLUMN_SPACING + stagger
       + (stableNoise(seatIndex, slot, value, 1) - .5) * BANKROLL_JITTER * 2;
     const inset = BANKROLL_ROW_INSETS[row]
@@ -941,27 +1023,20 @@ export function startBlackjack({ table, audio, panel }) {
   }
 
   /**
-   * 约束筹码留在酒馆跑道形长木桌平坦顶面内，避免切线偏移后悬出桌边。
+   * 21 点玩家侧是半椭圆。沿某席固定切线横移后会逐渐切入木沿，
+   * 因此把过近的筹码沿“候选点 → 椭圆中心”方向推回安全内圈。
    */
   function keepBankrollInsideFelt(point) {
-    const safeHalfDepth = BLACKJACK_TABLE_HALF_DEPTH - BANKROLL_EDGE_CLEARANCE;
-    const safeEndRx = BLACKJACK_TABLE_END_RX - BANKROLL_EDGE_CLEARANCE;
-    const absX = Math.abs(point.x);
-    if (absX <= BLACKJACK_TABLE_STRAIGHT_HALF) {
-      if (Math.abs(point.z) <= safeHalfDepth) return point;
-      return {
-        x: point.x,
-        z: Math.sign(point.z) * safeHalfDepth,
-      };
-    }
-    const dx = absX - BLACKJACK_TABLE_STRAIGHT_HALF;
-    const nx = dx / safeEndRx;
-    const nz = point.z / safeHalfDepth;
+    const centerZ = -BLACKJACK_FELT_HALF_DEPTH;
+    const safeHalfWidth = BLACKJACK_FELT_HALF_WIDTH - BANKROLL_EDGE_CLEARANCE;
+    const safeDepth = BLACKJACK_FELT_HALF_DEPTH * 2 - BANKROLL_EDGE_CLEARANCE;
+    const nx = point.x / safeHalfWidth;
+    const nz = (point.z - centerZ) / safeDepth;
     const radius = Math.hypot(nx, nz);
     if (radius <= 1) return point;
     return {
-      x: Math.sign(point.x) * (BLACKJACK_TABLE_STRAIGHT_HALF + dx / radius),
-      z: point.z / radius,
+      x: point.x / radius,
+      z: centerZ + (point.z - centerZ) / radius,
     };
   }
 
@@ -979,9 +1054,6 @@ export function startBlackjack({ table, audio, panel }) {
 
     // 至少保留一组可找零的 500：4×100 + 3×25 + 5×5。
     if (rest >= 500) {
-      const highCount = Math.floor((rest - 500) / 500);
-      counts.set(500, highCount);
-      rest -= highCount * 500;
       counts.set(100, 4);
       counts.set(25, 3);
       counts.set(5, 5);
@@ -1010,6 +1082,7 @@ export function startBlackjack({ table, audio, panel }) {
   /* ═════ 发牌 ═════ */
 
   async function toDealing() {
+    updateInfo('发牌', []);
     betHud.show(false);
     topStatus.hide();
     overview.beginDealing();
@@ -1048,6 +1121,11 @@ export function startBlackjack({ table, audio, panel }) {
     audio.play('card.shove', { volume: .46 });
     await visualDeck.moveTo(DEALER_DECK_WORLD, { duration: 460 });
 
+    saveRound('dealt');
+    await afterInitialDeal();
+  }
+
+  async function afterInitialDeal() {
     const p = handValue(playerIds);
     for (const npc of npcPlayers) {
       overview.setWaiting(npc.seatIndex, handValue(npc.ids).total);
@@ -1073,8 +1151,9 @@ export function startBlackjack({ table, audio, panel }) {
     await playTableHands();
   }
 
-  async function playTableHands() {
-    for (let seatIndex = 0; seatIndex < 5; seatIndex += 1) {
+  async function playTableHands(startSeat = 0) {
+    for (let seatIndex = startSeat; seatIndex < 5; seatIndex += 1) {
+      saveRound('turns', seatIndex);
       if (seatIndex === 2) {
         // eslint-disable-next-line no-await-in-loop -- 真人必须在真实座次轮到时完成交互
         await playSelfHand();
@@ -1084,6 +1163,7 @@ export function startBlackjack({ table, audio, panel }) {
         await playNpcHand(npc);
       }
     }
+    saveRound('turns', 5);
     const everyHandBusted = allBankrollOwners().every((owner) => owner.bustSettled);
     if (everyHandBusted) {
       return finish({ revealHole: false });
@@ -1099,32 +1179,45 @@ export function startBlackjack({ table, audio, panel }) {
 
     for (const npc of npcPlayers) {
       const stake = insuranceStake(npc.bet);
-      const buy = npc.chips >= stake && chooseNpcInsurance(npc);
-      if (!buy) continue;
+      const natural = handValue(npc.ids).blackjack;
+      const reply = await askAction(npc, insuranceOptions(natural, npc.chips, stake), '保险',
+        [...npcPlayers.filter((item) => item.seatIndex >= npc.seatIndex).map((item) => item.seatIndex), 2]);
+      const action = reply?.action.type ?? (stake > 0 && npc.chips >= stake && chooseNpcInsurance(npc) ? 'insure' : 'decline_insurance');
+      if (action !== 'insure') {
+        npc.evenMoney = action === 'even_money';
+        record(npc.seatIndex, action);
+        showReply(reply);
+        continue;
+      }
       npc.insuranceBet = stake;
       npc.chips -= stake;
       npc.profileUi.setChips(npc.chips);
-      syncNpcWallet(npc);
+
       overview.setActionAnimating(npc.seatIndex, `押保险注 ${formatBlackjackMoney(stake)}`);
       // eslint-disable-next-line no-await-in-loop -- 每席保险筹码独立推出并单独记账
       npc.insuranceChips = await moveSeparateBet(npc, stake);
       overview.setWaiting(npc.seatIndex, handValue(npc.ids).total);
       panel.log(`${npc.name} 押保险注 <b>${stake}</b>`);
+      record(npc.seatIndex, 'insure', stake);
+      showReply(reply);
     }
 
+    updateInfo('保险', [2], insuranceOptions(selfNatural, bank, selfStake));
     const decision = await requestInsuranceDecision(selfNatural, selfStake);
     if (decision === 'even-money') {
       selfEvenMoney = true;
+      record(2, 'even_money');
       overview.setActionAnimating('self', '等额赔付');
       panel.log('你选择了 <b>等额赔付</b>');
     } else if (decision === 'insurance' && bank >= selfStake) {
       selfInsuranceBet = selfStake;
       bank -= selfStake;
-      syncSelfWallet();
+
       overview.setActionAnimating('self', `押保险注 ${formatBlackjackMoney(selfStake)}`);
       selfInsuranceChips = await moveSeparateBet(selfBankroll, selfStake);
       panel.log(`你押保险注 <b>${selfStake}</b>`);
-    }
+      record(2, 'insure', selfStake);
+    } else record(2, 'decline_insurance');
 
     playerActions.clear();
     topStatus.hide();
@@ -1177,11 +1270,11 @@ export function startBlackjack({ table, audio, panel }) {
         const back = insurancePayout(item.stake, true);
         if (item.owner.self) {
           bank += back;
-          syncSelfWallet();
+
         } else {
           item.owner.chips += back;
           item.owner.profileUi.setChips(item.owner.chips);
-          syncNpcWallet(item.owner);
+
         }
         panel.log(`${item.owner.self ? '你' : item.owner.name} 保险赢得 <b>${item.stake * 2}</b>`);
       } else {
@@ -1197,7 +1290,10 @@ export function startBlackjack({ table, audio, panel }) {
   }
 
   async function revealDealerHole() {
-    if (!dealerCards[1]?.faceUp) await cards.flip(dealerCards[1], true);
+    if (dealerCards[1] && !dealerCards[1].faceUp) {
+      await cards.flip(dealerCards[1], true);
+      record(5, 'reveal', dealerIds[1]);
+    }
     overview.revealDealerHole(dealerIds[1]);
   }
 
@@ -1211,6 +1307,7 @@ export function startBlackjack({ table, audio, panel }) {
   }
 
   function showPlayerActions() {
+    updateInfo('玩家行动', [2, ...npcPlayers.filter((npc) => npc.seatIndex > 2 && !handValue(npc.ids).blackjack).map((npc) => npc.seatIndex), 5], playOptions(playerIds, bank, bet));
     playerActionBusy = false;
     topStatus.show('您的回合');
     overview.setTurn('self', handValue(playerIds).total, '您');
@@ -1230,6 +1327,7 @@ export function startBlackjack({ table, audio, panel }) {
 
     try {
       if (action === 'stand') {
+        record(2, 'stand');
         const total = handValue(playerIds).total;
         overview.setStopped('self', total);
         playerActions.clear();
@@ -1241,11 +1339,13 @@ export function startBlackjack({ table, audio, panel }) {
         if (!canDouble(playerIds, bank, bet)) return;
         const originalBet = bet;
         bank -= originalBet;
-        syncSelfWallet();
+
         overview.setActionAnimating('self', `在 ${handValue(playerIds).total} 点双倍下注`);
         await moveBetFromBankroll(selfBankroll, originalBet);
         bet += originalBet;
         await dealToPlayer({ doubled: true });
+        selfDoubled = true;
+        record(2, 'double', originalBet, playerIds.at(-1));
         await sleep(260);
         const value = handValue(playerIds);
         panel.log(`你双倍下注至 <b>${bet}</b>，当前 <b>${value.total}</b> 点`);
@@ -1261,6 +1361,7 @@ export function startBlackjack({ table, audio, panel }) {
       const before = handValue(playerIds).total;
       overview.setActionAnimating('self', `${before} 点。轮到您了……`);
       await dealToPlayer();
+      record(2, 'hit', playerIds.at(-1));
       await sleep(260);
       const value = handValue(playerIds);
       panel.log(`你要牌，当前 <b>${value.total}</b> 点`);
@@ -1275,6 +1376,8 @@ export function startBlackjack({ table, audio, panel }) {
         return;
       }
       // 普通要牌后双倍不再合法，但保留第三个按钮槽位，避免其余按钮位移。
+      updateInfo('玩家行动', order, playOptions(playerIds, bank, bet));
+      saveRound('turns', 2);
       playerActions.setSlotVisible('double', false);
       overview.setTurn('self', value.total, '您');
     } catch (error) {
@@ -1301,8 +1404,7 @@ export function startBlackjack({ table, audio, panel }) {
     const index = playerIds.length - 1;
     const seat = physicalSeats[2];
     // 双倍牌不占第三个普通槽：以第二张牌为锚点，向桌心覆盖其上半部并横放。
-    // 普通手牌同样使用中央席的物理牌位，使玩家手牌紧贴近端下注圈前方而非飘在桌心。
-    const world = doubled ? doubledCardWorld(seat) : npcCardWorld({ seat }, index);
+    const world = doubled ? doubledCardWorld(seat) : null;
     const at = doubled
       ? npcCardScreenPoint({ seatIndex: 2 }, index)
       : { x: L.player.x + index * L.player.step, y: L.player.y };
@@ -1405,6 +1507,7 @@ export function startBlackjack({ table, audio, panel }) {
   /* ═════ 庄家回合 ═════ */
 
   async function toDealerTurn() {
+    updateInfo('庄家行动', [5]);
     playerActions.clear();
     playerActionBusy = false;
     topStatus.hide();
@@ -1421,6 +1524,7 @@ export function startBlackjack({ table, audio, panel }) {
       profileSay(dealerProfile, '要牌', 0);
       // eslint-disable-next-line no-await-in-loop
       await dealToDealer(true);
+      record(5, 'hit', dealerIds.at(-1));
       // eslint-disable-next-line no-await-in-loop
       await sleep(520);
       if (dealerShouldHit(dealerIds)) profileThinking(dealerProfile, true);
@@ -1428,6 +1532,8 @@ export function startBlackjack({ table, audio, panel }) {
     dealerProfile.thinking(false);
 
     const d = handValue(dealerIds);
+    if (d.bust) record(5, 'bust', d.total);
+    else record(5, 'stand');
     if (d.bust) {
       profileSay(dealerProfile, '爆牌了……', 0);
       panel.log(`庄家爆牌（<span class="win">${d.total}</span>）`);
@@ -1444,32 +1550,45 @@ export function startBlackjack({ table, audio, panel }) {
     topStatus.show(`${npc.name}的回合`);
     overview.setTurn(npc.seatIndex, handValue(npc.ids).total, npc.name);
 
-    if (canDouble(npc.ids, npc.chips, npc.bet) && shouldDouble(npc.ids, dealerIds[0])) {
-      const originalBet = npc.bet;
+    const remaining = allBankrollOwners().filter((owner) => owner.seatIndex >= npc.seatIndex &&
+      !handValue(owner.self ? playerIds : owner.ids).blackjack).map((owner) => owner.seatIndex).sort((a, b) => a - b);
+    remaining.push(5);
+    while (handValue(npc.ids).total < 21) {
+      const options = playOptions(npc.ids, npc.chips, npc.bet);
+      const reply = await askAction(npc, options, '玩家行动', remaining);
+      const action = reply?.action.type ?? (options.actions.includes('double') && shouldDouble(npc.ids, dealerIds[0])
+        ? 'double' : handValue(npc.ids).total < 17 ? 'hit' : 'stand');
       npc.profileUi.thinking(false);
-      profileSay(npc.profileUi, '双倍下注', 0);
-      overview.setActionAnimating(npc.seatIndex, `在 ${handValue(npc.ids).total} 点双倍下注`);
-      npc.chips -= originalBet;
-      npc.profileUi.setChips(npc.chips);
-      syncNpcWallet(npc);
-      await moveBetFromBankroll(npc, originalBet);
-      npc.bet += originalBet;
-      npc.doubled = true;
-      await dealToNpc(npc, { doubled: true });
-      const doubledValue = handValue(npc.ids);
-      if (doubledValue.bust) overview.setBusted(npc.seatIndex, doubledValue.total);
-      else overview.setDoubled(npc.seatIndex, doubledValue.total);
-    } else {
-      while (handValue(npc.ids).total < 17) {
-        npc.profileUi.thinking(false);
-        profileSay(npc.profileUi, '要牌', 0);
-        overview.setActionAnimating(npc.seatIndex, `${handValue(npc.ids).total} 点。轮到${npc.name}了……`);
-        await dealToNpc(npc);
-        await sleep(260);
-        if (handValue(npc.ids).total < 17) {
-          profileThinking(npc.profileUi, true);
-          overview.setTurn(npc.seatIndex, handValue(npc.ids).total, npc.name);
-        }
+      if (action === 'stand') {
+        record(npc.seatIndex, 'stand');
+        showReply(reply);
+        break;
+      }
+      if (action === 'double') {
+        const originalBet = npc.bet;
+        profileSay(npc.profileUi, '双倍下注', 0);
+        overview.setActionAnimating(npc.seatIndex, '双倍下注');
+        npc.chips -= originalBet;
+        npc.profileUi.setChips(npc.chips);
+        await moveBetFromBankroll(npc, originalBet);
+        npc.bet += originalBet;
+        npc.doubled = true;
+        await dealToNpc(npc, { doubled: true });
+        record(npc.seatIndex, 'double', originalBet, npc.ids.at(-1));
+        showReply(reply);
+        if (!handValue(npc.ids).bust) overview.setDoubled(npc.seatIndex, handValue(npc.ids).total);
+        break;
+      }
+      profileSay(npc.profileUi, '要牌', 0);
+      overview.setActionAnimating(npc.seatIndex, '要牌');
+      await dealToNpc(npc);
+      record(npc.seatIndex, 'hit', npc.ids.at(-1));
+      showReply(reply);
+      await sleep(260);
+      if (handValue(npc.ids).total < 21) {
+        saveRound('turns', npc.seatIndex);
+        profileThinking(npc.profileUi, true);
+        overview.setTurn(npc.seatIndex, handValue(npc.ids).total, npc.name);
       }
     }
     const value = handValue(npc.ids);
@@ -1498,6 +1617,7 @@ export function startBlackjack({ table, audio, panel }) {
   async function settleBustImmediately(owner, handCards, ids) {
     if (owner.bustSettled) return;
     owner.bustSettled = true;
+    record(owner.seatIndex, 'bust', handValue(ids).total);
     if (owner.self) audio.play('game.bust');
     const id = overviewId(owner);
     overview.setAnimating(id, true);
@@ -1565,6 +1685,7 @@ export function startBlackjack({ table, audio, panel }) {
   }
 
   async function finish({ revealHole = true } = {}) {
+    updateInfo('结算', []);
     playerActions.clear();
     betHud.show(false);
     dealerProfile.setTurn(false);
@@ -1578,7 +1699,7 @@ export function startBlackjack({ table, audio, panel }) {
     const settlements = allBankrollOwners().map((owner) => {
       const ids = owner.self ? playerIds : owner.ids;
       const stake = owner.self ? bet : owner.bet;
-      const result = owner.self && selfEvenMoney
+      const result = (owner.self ? selfEvenMoney : owner.evenMoney)
         ? evenMoneySettlement(ids, stake) : settle(ids, dealerIds);
       return { owner, stake, result };
     });
@@ -1623,13 +1744,13 @@ export function startBlackjack({ table, audio, panel }) {
 
     if (r.payout > 0) {
       bank += back;
-      syncSelfWallet();
+
     }
     for (const { owner, stake, result } of settlements) {
       if (owner.self) continue;
       owner.chips += Math.round(stake * result.payout);
       owner.profileUi.setChips(owner.chips);
-      syncNpcWallet(owner);
+
       updateNpcResultState(owner, result);
     }
 
@@ -1651,11 +1772,14 @@ export function startBlackjack({ table, audio, panel }) {
     if (bank < MIN_BET) {
       audio.play('game.bankrupt');
       bank = 200;
-      syncSelfWallet();
+
       panel.log('你输光了。老板送了你 <b>200</b> 筹码');
     }
 
+    for (const { owner, stake, result } of settlements) record(owner.seatIndex, 'settle', result.result, Math.round(stake * result.payout));
+
     // 结果短暂停留后收牌；收牌及可能的视觉洗牌完成后，直接回到押注入口。
+    saveRound('betting', 0, round + 1);
     await sleep(900);
     await collectRoundCards();
     round += 1;
@@ -1682,11 +1806,107 @@ export function startBlackjack({ table, audio, panel }) {
     profileSay(dealerProfile, text, 2200);
   }
 
+  const savedRound = readWalletTableSave('blackjack');
+  const seatBalances = () => Object.fromEntries(allBankrollOwners().map((owner) => [owner.self ? 'self' : owner.portrait, bankrollBalance(owner)]));
+  let checkpointBalances = seatBalances();
+  function saveRound(phase, nextSeat = 0, number = round) {
+    const balances = seatBalances();
+    const deltas = Object.fromEntries(Object.entries(balances).map(([id, value]) => [id, value - checkpointBalances[id]]));
+    const snapshot = { version: 1, phase, round: number, shoe, nextSeat, events: logState.tableLog,
+      tendencies: npcPlayers.map(({ lastResult, streak }) => ({ lastResult, streak })) };
+    if (phase !== 'betting') Object.assign(snapshot, {
+      bank, bet, playerIds, dealerIds, selfEvenMoney, selfDoubled,
+      dealerUp: dealerCards[1]?.faceUp === true,
+      selfBust: selfBankroll.bustSettled === true,
+      selfBetValues: selfBankroll.betChips.map((chip) => chip.value),
+      npcs: npcPlayers.map(({ chips, bet, ids, doubled, bustSettled, betChips, evenMoney }) =>
+        ({ chips, bet, ids, doubled, bustSettled, evenMoney, betValues: betChips.map((chip) => chip.value) })),
+    });
+    if (checkpointWalletTable('blackjack', snapshot, deltas)) checkpointBalances = balances;
+  }
+  function validSnapshot(save) {
+    const amount = (n) => Number.isSafeInteger(n) && n >= 0;
+    const cardIds = (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string' && /^[SHDC](?:[2-9]|10|[JQKA])$/.test(id));
+    const validStake = (values, bet, bust) => Array.isArray(values) && values.every((value) => CHIP_VALUES.includes(value))
+      && values.reduce((sum, value) => sum + value, 0) === (bust ? 0 : bet);
+    return save?.version === 1 && amount(save.round) && save.round > 0 && cardIds(save.shoe)
+      && (save.phase === 'betting' || (['dealt', 'turns'].includes(save.phase)
+        && amount(save.nextSeat) && save.nextSeat <= 5 && amount(save.bank) && amount(save.bet)
+        && cardIds(save.playerIds) && save.playerIds.length >= 2 && cardIds(save.dealerIds) && save.dealerIds.length === 2
+        && validStake(save.selfBetValues, save.bet, save.selfBust)
+        && Array.isArray(save.npcs) && save.npcs.length === npcPlayers.length
+        && save.npcs.every((npc) => npc && amount(npc.chips) && amount(npc.bet) && cardIds(npc.ids) && npc.ids.length >= 2
+          && validStake(npc.betValues, npc.bet, npc.bustSettled))));
+  }
+  async function redrawBet(owner, values) {
+    const centers = betPileCenters(owner, values.map((value) => ({ value })));
+    for (const [value, world] of centers) {
+      const count = values.filter((item) => item === value).length;
+      owner.betChips.push(...await chips.stack({ value, count, world, animate: false }));
+    }
+  }
+  async function resumeGame() {
+    if (!validSnapshot(savedRound)) return toBetting();
+    ({ round, shoe } = savedRound);
+    logState.tableLog = Array.isArray(savedRound.events) ? savedRound.events : [];
+    for (const [i, npc] of npcPlayers.entries()) {
+      const tendency = savedRound.tendencies?.[i];
+      if (['win', 'lose', 'push'].includes(tendency?.lastResult)) npc.lastResult = tendency.lastResult;
+      if (Number.isSafeInteger(tendency?.streak) && tendency.streak >= 0) npc.streak = tendency.streak;
+    }
+    if (savedRound.phase === 'betting') return toBetting();
+    ({ bank, bet, playerIds, dealerIds, selfEvenMoney, selfDoubled } = savedRound);
+    selfBankroll.bustSettled = savedRound.selfBust;
+    for (const [i, npc] of npcPlayers.entries()) {
+      const { chips: balance, bet, ids, doubled, bustSettled, evenMoney } = savedRound.npcs[i];
+      Object.assign(npc, { chips: balance, bet, ids, doubled, bustSettled, evenMoney });
+      npc.profileUi.setChips(balance);
+    }
+    checkpointBalances = seatBalances();
+    await initializeChipInventories();
+    overview.resetForBetting(Object.fromEntries(allBankrollOwners().map((owner) => [overviewId(owner), bankrollBalance(owner)])));
+    for (const owner of allBankrollOwners()) {
+      const data = owner.self ? null : savedRound.npcs[npcPlayers.indexOf(owner)];
+      await redrawBet(owner, owner.self ? savedRound.selfBetValues : data.betValues);
+      overview.setBet(overviewId(owner), { balance: bankrollBalance(owner), amount: owner.self ? bet : owner.bet });
+    }
+    overview.beginDealing();
+    for (const owner of allBankrollOwners()) {
+      const ids = owner.self ? playerIds : owner.ids;
+      if (owner.bustSettled) { overview.setBusted(overviewId(owner), handValue(ids).total); continue; }
+      for (const [i, id] of ids.entries()) {
+        const seat = owner.self ? physicalSeats[2] : owner.seat;
+        const doubled = (owner.self ? selfDoubled : owner.doubled) && i === ids.length - 1;
+        const at = owner.self && !doubled ? { x: L.player.x + i * L.player.step, y: L.player.y } : npcCardScreenPoint(owner, i);
+        const world = doubled ? doubledCardWorld(seat) : owner.self ? null : npcCardWorld(owner, i);
+        const rot = doubled ? doubleCardRotation(seat) : owner.self ? 0 : -seat.yaw * 180 / Math.PI;
+        (owner.self ? playerCards : owner.cards).push(await cards.create({ id, ...at, world, rot, stackIndex: doubled ? 3 : i * 2 }));
+        overview.dealPlayerCard(overviewId(owner), id);
+        takeVisualDeckSource();
+      }
+      const total = handValue(ids).total;
+      if (savedRound.phase === 'turns' && owner.seatIndex < savedRound.nextSeat) overview.setStopped(overviewId(owner), total);
+      else overview.setWaiting(overviewId(owner), total);
+    }
+    for (const [i, id] of dealerIds.entries()) {
+      const faceUp = i !== 1 || savedRound.dealerUp;
+      dealerCards.push(await cards.create({ id, ...slotAt(L.dealer, i, dealerIds.length), faceUp, concealed: false }));
+      overview.dealDealerCard(id, { hidden: !faceUp });
+      takeVisualDeckSource();
+    }
+    if (savedRound.phase === 'dealt') return afterInitialDeal();
+    return playTableHands(savedRound.nextSeat);
+  }
+
   /* ═════ 启动 ═════ */
 
   panel.log('欢迎来到 <b>21 点</b> 牌桌');
   panel.log('规则：庄家软 17 要牌，黑杰克赔 3:2');
-  toBetting();
+  void resumeGame().catch((error) => {
+    console.error('21 点续局失败', error);
+    topStatus.show('牌局异常 · 请重新载入', { error: true });
+  });
+  return { askChat: modelChat.ask };
 }
 
 function sleep(ms) {

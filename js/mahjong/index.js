@@ -5,6 +5,9 @@ import { createController } from './controller.js';
 import { createMahjongEffectRuntime } from './effects/runtime.js';
 import { createSettingsModal } from '../settings/settings-modal.js';
 import { createGameNav } from '../ui/game-nav.js';
+import { mountSeatPreview } from '../ui/seat-preview.js';
+import { createGameChat } from '../ui/panel.js';
+import { PARTICIPANTS } from './config.js';
 
 /* 重开：环形箭头（Material refresh 路径），和音效/设置图标同一套视觉重量。 */
 const RESTART_SVG =
@@ -23,7 +26,12 @@ export async function startMahjong(host) {
   const returnParam = params.get('return');
   const returnGame = returnParam === 'blackjack' ? 'blackjack' : 'holdem';
   const returnUrl = returnParam === 'uno' ? 'uno.html' : returnParam === 'doudizhu' ? 'doudizhu.html' : '';
-  const controller = createController({ host, stage, effects, returnGame, returnUrl });
+  let chatPanel;
+  const controller = createController({ host, stage, effects, returnGame, returnUrl, onModelSpeech: (message) => chatPanel?.say(message) });
+  chatPanel = createGameChat(host, 'mahjong', { play: () => controller.playSfx('ui-appear') }, controller.askChat, {
+    getSelfAvatar: () => PARTICIPANTS[0]?.face ?? PARTICIPANTS[0]?.avatar,
+  });
+  chatPanel.el.classList.add('table-chat--mahjong');
 
   /**
    * 设置弹窗需要顶栏齿轮当触发器，而齿轮由 createGameNav 现场创建，
@@ -41,7 +49,10 @@ export async function startMahjong(host) {
         label: '重开',
         svg: RESTART_SVG,
         onClick: () => {
-          if (window.confirm('结束当前对局并重新开始？')) controller.restart();
+          if (window.confirm('结束当前对局并重新开始？')) {
+            chatPanel.clear();
+            controller.restart();
+          }
         },
       },
     ],
@@ -49,6 +60,11 @@ export async function startMahjong(host) {
       settingsModal = createSettingsModal({ trigger });
     },
   });
+
+  mountSeatPreview(nav.el.querySelector('.game-nav__sound'), [
+    { id: 0, label: '默认（自己）' }, { id: 1, label: '下家' },
+    { id: 2, label: '对家' }, { id: 3, label: '上家' },
+  ], stage.setSeatPreview);
 
   const hudTest = hudTestEnabled
     ? await import('./hud-test/index.js').then(({ createHudTest }) => createHudTest(host, effects, controller, stage))
@@ -64,6 +80,7 @@ export async function startMahjong(host) {
       return settingsModal;
     },
     dispose() {
+      chatPanel.el.remove();
       controller.dispose();
       hudTest?.dispose();
       effects.dispose();

@@ -1,3 +1,26 @@
+/* Agent 原始输出 */
+.cs-agent-output-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 32px));
+  max-height: 78vh;
+  padding: 20px;
+  overflow: auto;
+  border: 2px solid #4a4740;
+  border-radius: 8px;
+  color: #f7f4e9;
+  background: #141618;
+}
+.cs-agent-output-dialog::backdrop { background: rgb(0 0 0 / 62%); }
+.cs-agent-output-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.cs-agent-output-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.cs-agent-output-actions [hidden] { display: none; }
+.cs-agent-output-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-agent-output-dialog [data-output-status] { color: #d4c7a6; }
+.cs-agent-output-dialog [data-output-error] { color: #ffaaa2; }
+
 /* ═══════════════════════════════════════════════════════════════════════════
    settings-modal.css —— 赌博达人（Casino2d）设置系统完整样式模块
 
@@ -1340,6 +1363,8 @@
   display: flex;
   flex-direction: column;
 }
+
+.cs-api-provider-panels > [hidden] { display: none; }
 
 .cs-api-deepseek-panel {
   min-width: 0;
@@ -3428,7 +3453,9 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 0;
   margin: 0;
@@ -3630,6 +3657,15 @@
 
 .cs-info-block-card__body::-webkit-scrollbar-thumb:hover {
   background: #6b675e;
+}
+
+.cs-info-block-rounds details + details { margin-top: 10px; }
+.cs-info-block-rounds summary { cursor: pointer; color: #e0d4b5; }
+.cs-info-block-rounds pre {
+  margin: 6px 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .cs-info-block-card__placeholder {

@@ -1,3 +1,5 @@
+import { recordTableEvent } from '../core/table-log.mjs';
+
 export const COLORS = ['red', 'yellow', 'green', 'blue'];
 export const MERCY_BURST_LIMIT = 25;
 
@@ -96,6 +98,7 @@ export function createGame(rng = Math.random, options = {}) {
 function emitCue(s, cue) {
   if (!s.cueQueue) s.cueQueue = [];
   s.cueQueue.push(cue);
+  if (['swap', 'pass-all', 'knockout', 'discard-all'].includes(cue.type)) recordTableEvent(s, cue);
 }
 
 export function playable(state, card, player = state.turn) {
@@ -119,6 +122,7 @@ function note(s, text) {
 }
 
 function take(s, player, n) {
+  const before = s.hands[player].length;
   for (let i = 0; i < n; i++) {
     if (!s.pile.length && s.discard.length > 1) {
       const top = s.discard.pop();
@@ -128,6 +132,11 @@ function take(s, player, n) {
     if (!s.pile.length) break;
     s.hands[player].push(s.pile.pop());
   }
+  return s.hands[player].length - before;
+}
+
+function takePenalty(s, seat, total) {
+  recordTableEvent(s, { type: 'penalty', seat, count: take(s, seat, total) });
 }
 
 export function checkMercyBurst(s) {
@@ -186,7 +195,7 @@ function settleAutoPenaltyIfNoStack(s) {
     const total = s.pendingPenalty;
     s.pendingPenalty = 0;
     s.pendingMinPenalty = 0;
-    take(s, victim, total);
+    takePenalty(s, victim, total);
     emitCue(s, { type: 'settle-penalty', seat: victim, total });
     note(s, `${victim === 0 ? '你' : `电脑${victim}`}无可叠加+牌，自动罚抽${total}张并跳过`);
     checkMercyBurst(s);
@@ -210,6 +219,7 @@ export function resolveRoulette(s, color) {
     if (s.hands[victim].length >= MERCY_BURST_LIMIT || last.color === color) break;
   }
   note(s, `${victim === 0 ? '你' : `电脑${victim}`}选了${color}，轮盘翻抽${drawnCount}张`);
+  recordTableEvent(s, { type: 'roulette', seat: victim, color, count: drawnCount });
   emitCue(s, { type: 'roulette', seat: victim, color, count: drawnCount });
   checkMercyBurst(s);
   if (s.winner === null) next(s, 1);
@@ -232,6 +242,7 @@ export function play(s, id, color, swapTarget = null) {
   }
   hand.splice(i, 1);
   s.discard.push(card);
+  recordTableEvent(s, { type: 'play', seat: player, card: { color: card.color, value: card.value }, chosenColor: needsWildColor ? color : null });
   if (card.value !== 'wild-roulette') {
     s.color = card.color ?? color;
   }
@@ -319,7 +330,7 @@ export function play(s, id, color, swapTarget = null) {
   if (card.value === 'draw2' || card.value === 'wild4') {
     const victim = (player + s.direction + 4) % 4;
     const n = card.value === 'draw2' ? 2 : 4;
-    take(s, victim, n);
+    takePenalty(s, victim, n);
     emitCue(s, { type: 'settle-penalty', seat: victim, total: n, color: s.color });
     note(s, `电脑/玩家${victim}抽${n}张并跳过`);
   } else if (card.value === 'skip') {
@@ -344,7 +355,7 @@ export function draw(s) {
     const total = s.pendingPenalty;
     s.pendingPenalty = 0;
     s.pendingMinPenalty = 0;
-    take(s, victim, total);
+    takePenalty(s, victim, total);
     emitCue(s, { type: 'settle-penalty', seat: victim, total });
     checkMercyBurst(s);
     if (s.winner === null) next(s, 1);
@@ -358,6 +369,7 @@ export function draw(s) {
     next(s);
     return true;
   }
+  recordTableEvent(s, { type: 'draw', seat: s.turn, count: hand.length - before });
   if (s.mode === 'nomercy' && hand.length >= MERCY_BURST_LIMIT) {
     checkMercyBurst(s);
     if (s.winner === null) next(s, 1);
@@ -373,6 +385,7 @@ export function draw(s) {
 
 export function pass(s) {
   if (s.winner !== null || s.drawn === null) return false;
+  recordTableEvent(s, { type: 'pass', seat: s.turn });
   next(s);
   return true;
 }

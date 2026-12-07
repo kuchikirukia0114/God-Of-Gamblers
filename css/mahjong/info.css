@@ -1,8 +1,4 @@
-/* 左上局况面板：宝牌指示 + 供托/本场点棒
- *
- * 位置、缩放、尺寸保持旧 HUD 不变（left/top 8px，scale .75），
- * 只把铜色渐变边框换成纯色 2px 包边（见 hud-base.css 的双层切角做法）。
- */
+/* 左上局况面板：铜色八角框 + 宝牌指示 + 供托/本场点棒。设计源：html示例/麻将HUD设计.html */
 .mj-live-hud .mj-info {
   position: absolute;
   left: 8px;
@@ -13,10 +9,8 @@
   transform-origin: top left;
   --mj-cut: 12px;
   clip-path: var(--mj-oct);
-  /* 外层纯色 = 2px 边框 */
-  background: var(--mj-line);
-  /* 硬投影，不用半透明模糊影 */
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  background: #b47c46;
+  filter: drop-shadow(0 4px 8px #05101f99);
 }
 .mj-live-hud .mj-info::before {
   content: '';
@@ -24,8 +18,8 @@
   inset: 2px;
   --mj-cut: 10px;
   clip-path: var(--mj-oct);
-  background: var(--mj-panel);
-  box-shadow: inset 0 2px 0 var(--mj-slot);
+  background: #1f2f44;
+  box-shadow: 0 0 0 1px #0b1522 inset;
 }
 
 /* 宝牌指示行：5 张牌排满 */
@@ -47,14 +41,20 @@
   width: 100%;
   object-fit: contain;
 }
-/* 翻开的宝牌指示牌：2px 朱砂红内描边（原来是一层彩虹渐变） */
+/* 翻开的宝牌指示牌：静态全息彩虹叠层 */
 .mj-info .slot.is-dora::after {
   content: '';
   position: absolute;
-  inset: 1px;
-  border: 2px solid var(--mj-red);
-  border-radius: 6%;
+  inset: 4% 3%;
+  border-radius: 12%;
   pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    #ff3c3c 0%, #ffb13c 15%, #fff53c 30%, #4cff5e 45%,
+    #3cd9ff 60%, #5c6bff 75%, #d04cff 90%, #ff3c9e 100%
+  );
+  opacity: 0.28;
+  mix-blend-mode: overlay;
 }
 
 /* 点棒行：千点棒（红点）与百点棒（黑点） */
@@ -76,8 +76,10 @@
   width: 12px;
   height: 30px;
   border-radius: 2px;
-  background: var(--mj-chalk);
-  box-shadow: inset 0 0 0 2px #bdb9ac;
+  background: #f4f0e6;
+  box-shadow:
+    0 0 0 1px #0a1220 inset,
+    0 1px 2px #00000080;
 }
 /* 千点棒：中间一个红点 */
 .mj-info .stick.k1::before {
@@ -89,7 +91,7 @@
   height: 5px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--mj-red);
+  background: #a81c22;
 }
 .mj-info .stick.h1 svg {
   position: absolute;
@@ -101,7 +103,7 @@
   display: flex;
   align-items: baseline;
   gap: 2px;
-  color: var(--mj-chalk);
+  color: #f1ece0;
   line-height: 1;
 }
 .mj-info .stick-label .x {

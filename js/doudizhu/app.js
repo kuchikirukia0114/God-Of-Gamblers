@@ -19,8 +19,8 @@ import { createUnoAudio } from '../uno/audio.js';
 import { createAudio } from '../core/audio.js';
 import { createAmountChip3D } from '../ui/hud/amount-chip-3d/amount-chip-3d.js';
 import {
-  getUnoSeatAgent, getUnoSeatAvatar, getUnoSeatFallbackAvatar, getUnoSeatName,
-} from '../uno/players.js';
+  getDoudizhuSeatAgent, getDoudizhuSeatAvatar, getDoudizhuSeatFallbackAvatar, getDoudizhuSeatName,
+} from './players.js';
 import { createDoudizhuTable } from './table3d.js';
 import { createHandUI } from './hand-ui.js';
 import { createDoudizhuAudio } from './audio.js';
@@ -28,6 +28,13 @@ import {
   createGame, detectCombo, canBeat, findPlays, bidCall, playCards, passTurn, shouldCallLandlord,
 } from './rules.mjs';
 import { chooseAiPlay } from './ai.mjs';
+import { formatDoudizhuInfo, formatDoudizhuLog, setDoudizhuInfoReader } from './info-blocks.js';
+import { readGameSave, writeGameSave } from '../core/game-save.js';
+import { beginTableRound, bindPublicTableSpeech, closeTableRound, loadTableRoundHistory } from '../core/table-log.mjs';
+import { createGameChat } from '../ui/panel.js';
+import { mountRoomSeatPreview } from '../ui/seat-preview.js';
+import { createModelChat, publishModelMessages } from '../core/model-turn.js';
+import { requestDoudizhuChat, requestDoudizhuMove } from './model-actions.js';
 
 const $ = (selector) => document.querySelector(selector);
 const SOUND_ON_D = 'M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7l1.4 1.4a7 7 0 000-9.8l-1.4 1.4zm2.8-2.8a9 9 0 010 12.6l1.4 1.4a11 11 0 000-15.4l-1.4 1.4z';
@@ -81,11 +88,11 @@ const COUNTER_COLUMNS = [
 
 function getSeatDisplayName(seat) {
   const idx = Number(seat) || 0;
-  if (idx === 0) return getUnoSeatName(0) || '玩家';
-  const agent = getUnoSeatAgent(idx);
+  if (idx === 0) return getDoudizhuSeatName(0) || '玩家';
+  const agent = getDoudizhuSeatAgent(idx);
   const custom = agent?.name?.trim();
   if (custom && !/^玩家\s*\d+$/.test(custom)) return custom;
-  const avatar = String(getUnoSeatAvatar(idx) || '').toLowerCase();
+  const avatar = String(getDoudizhuSeatAvatar(idx) || '').toLowerCase();
   for (const [token, label] of Object.entries(AVATAR_NAME_MAP)) {
     if (avatar.includes(token)) return label;
   }
@@ -95,7 +102,7 @@ function getSeatDisplayName(seat) {
 function getSeatWalletKey(seat) {
   const idx = Number(seat) || 0;
   if (idx === 0) return 'self';
-  const agent = getUnoSeatAgent(idx);
+  const agent = getDoudizhuSeatAgent(idx);
   const rawId = String(agent?.id || agent?.avatar || '').toLowerCase();
   for (const key of Object.keys(AVATAR_NAME_MAP)) {
     if (rawId.includes(key)) return key;
@@ -229,8 +236,74 @@ let selected = new Set();
 let hintCursor = 0;
 let busy = true;
 let openingStage = 'idle';
+let infoBottomRevealed = false;
+let chatPanel = null;
+bindPublicTableSpeech('doudizhu', () => state);
+
+function enableChatClickThrough(panel) {
+  panel.el.classList.add('table-chat--card-passthrough');
+  const input = panel.el.querySelector('.table-chat__input');
+  input.setAttribute('aria-keyshortcuts', 'Enter');
+  input.placeholder = '输入台词，Shift+Enter 换行…';
+
+  const blurChat = () => {
+    if (panel.el.contains(document.activeElement)) document.activeElement.blur();
+  };
+  panel.el.addEventListener('submit', blurChat);
+  panel.el.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault();
+      blurChat();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented
+      || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.target !== document.body && !event.target.closest?.('.dz-hand-card')) return;
+    if ((settings?.element && !settings.element.hidden) || document.querySelector('dialog[open]') || isPotPanelOpen()) return;
+    event.preventDefault();
+    panel.focusInput();
+  });
+}
+
+const modelChat = createModelChat({
+  request: (text, isCurrent, signal) => requestDoudizhuChat(
+    state, [0, 1, 2].map(getSeatDisplayName), text, isCurrent, signal,
+    { bottomRevealed: infoBottomRevealed, showCards: openingStage === 'ready' },
+  ),
+  publish: showModelChat,
+});
+
+function showModelChat(reply) {
+  for (const { seat, text } of publishModelMessages(state, reply)) {
+    chatPanel?.say({ name: getSeatDisplayName(seat), avatar: getDoudizhuSeatAvatar(seat), text });
+  }
+}
+
+setDoudizhuInfoReader((kind, { agentId, preview = false } = {}) => {
+  if (openingStage !== 'ready' || (state.phase !== 'bid' && !infoBottomRevealed)) return;
+  const viewer = preview ? 0 : (agentId ? [1, 2].find((seat) => getDoudizhuSeatAgent(seat)?.id === agentId) : undefined);
+  if (viewer === undefined) return;
+  return formatDoudizhuInfo(kind, state, viewer, [0, 1, 2].map(getSeatDisplayName), {
+    bottomRevealed: infoBottomRevealed,
+  });
+});
 let muted = false;
 let aiTimer = 0;
+let modelRequest = null;
+
+async function askDoudizhuModel(seat, isCurrent) {
+  const controller = new AbortController();
+  modelRequest = controller;
+  try {
+    return await requestDoudizhuMove(state, seat, [0, 1, 2].map(getSeatDisplayName), isCurrent, controller.signal);
+  } catch (error) {
+    console.warn('[doudizhu] 无法请求模型动作：', error.message);
+    return null;
+  } finally {
+    if (modelRequest === controller) modelRequest = null;
+  }
+}
 let epoch = 0;
 const calloutTimers = [0, 0, 0];
 
@@ -302,6 +375,9 @@ async function boot() {
   });
 
   table = await createDoudizhuTable(room, { photoPlayers: true, cardSkin: initialSkin });
+  chatPanel = createGameChat(document.body, 'doudizhu', cardAudio, modelChat.ask);
+  enableChatClickThrough(chatPanel);
+  mountRoomSeatPreview($('#sound-toggle'), room, 'doudizhu');
   hand = createHandUI(toggleSelect, initialSkin);
   initToolbar();
   settings = createSettingsModal({ trigger: $('#settings-toggle'), triggerSound: false });
@@ -313,7 +389,8 @@ async function boot() {
     syncTableHands();
   });
 
-  await startRound();
+  loadTableRoundHistory('doudizhu', formatDoudizhuLog);
+  if (!await restoreDoudizhuRound()) await startRound({ keepChat: true });
   window.__doudizhuReady = true;
   window.__doudizhu = createDebugApi();
 }
@@ -723,8 +800,8 @@ function buildSettlementPayloadFromState() {
       name: getSeatDisplayName(seat),
       self: seat === 0,
       landlord: isLandlord,
-      avatar: getUnoSeatAvatar(seat),
-      fallbackAvatar: getUnoSeatFallbackAvatar(seat),
+      avatar: getDoudizhuSeatAvatar(seat),
+      fallbackAvatar: getDoudizhuSeatFallbackAvatar(seat),
       baseMult,
       finalMult,
       amount,
@@ -757,11 +834,15 @@ function openSettlementModal(customData = null, { applyWallet = true, withSound 
   if (!backdropEl || !settleEl || !rowsEl) return data;
 
   if (applyWallet && Array.isArray(data.rows)) {
+    // 先撤下可继续行动的存档，结算后的快照恢复时只重绘弹窗。
+    const genuineRound = !customData && state.phase === 'over';
+    if (genuineRound) writeGameSave('doudizhu', 'round', null);
     for (const r of data.rows) {
       if (typeof r.seat === 'number' && Number.isFinite(r.amount)) {
         addBalance(getSeatWalletKey(r.seat), r.amount / USD_TO_RMB_RATE);
       }
     }
+    if (genuineRound) saveDoudizhuRound({ settled: true });
   }
 
   if (backdropEl) {
@@ -792,17 +873,20 @@ function openSettlementModal(customData = null, { applyWallet = true, withSound 
     row.className = `dz-settle__row${r.self ? ' is-self' : ''}${r.landlord ? ' is-landlord' : ''}`;
     const roleLabel = r.landlord ? '地主' : '农民';
     row.innerHTML = `
-      <img class="dz-settle__avatar" src="${r.avatar}" alt="${r.name}">
-      <span class="dz-settle__name">${r.name}（${roleLabel}）</span>
+      <img class="dz-settle__avatar">
+      <span class="dz-settle__name"></span>
       <span class="dz-settle__mult">×${r.baseMult}</span>
       <span class="dz-settle__delta ${r.amount >= 0 ? 'is-win' : 'is-lose'}">${formatRmb(r.amount >= 0 ? 0 : -0)}</span>
     `;
+    row.querySelector('.dz-settle__name').textContent = `${r.name}（${roleLabel}）`;
     const imgEl = row.querySelector('.dz-settle__avatar');
-    if (imgEl && r.fallbackAvatar) {
+    imgEl.alt = r.name;
+    if (r.fallbackAvatar) {
       imgEl.addEventListener('error', () => {
         if (imgEl.src !== r.fallbackAvatar) imgEl.src = r.fallbackAvatar;
       }, { once: true });
     }
+    imgEl.src = r.avatar;
     return {
       row,
       data: r,
@@ -902,20 +986,91 @@ function openSettlementModal(customData = null, { applyWallet = true, withSound 
 
 /* ═══════════════════════ 一局流程 ═══════════════════════ */
 
-async function startRound() {
+let dzRoundNumber = 0;
+let dzSaveQueued = false;
+function saveDoudizhuRound({ settled = false } = {}) {
+  if (!dzRoundNumber || openingStage !== 'ready' || (state.phase === 'over' && !settled)) return;
+  writeGameSave('doudizhu', 'round', { state, number: dzRoundNumber, stake: currentStakeRmb, settled });
+}
+window.addEventListener('casino2d-table-info-changed', () => {
+  if (!dzRoundNumber || dzSaveQueued) return;
+  dzSaveQueued = true;
+  queueMicrotask(() => { dzSaveQueued = false; saveDoudizhuRound(); });
+});
+function beginDoudizhuRound(number) {
+  dzRoundNumber = beginTableRound('doudizhu', state, {
+    getNames: () => [0, 1, 2].map(getSeatDisplayName),
+    isFinished: (round) => round.phase === 'over',
+    format: formatDoudizhuLog,
+    number,
+  });
+}
+async function restoreDoudizhuRound() {
+  const saved = readGameSave('doudizhu', 'round');
+  const data = saved?.state;
+  const cardList = (list) => Array.isArray(list) && list.every((card) => typeof card?.id === 'string' && Number.isInteger(card.rank));
+  const seat = (value) => [0, 1, 2].includes(value);
+  if (!data || !['bid', 'play', 'over'].includes(data.phase) || !Number.isFinite(saved.stake)
+    || !Array.isArray(data.hands) || data.hands.length !== 3 || !data.hands.every(cardList)
+    || !cardList(data.bottom) || data.bottom.length !== 3 || !Array.isArray(data.bids) || data.bids.length !== 3
+    || !Array.isArray(data.history) || !seat(data.turn) || !seat(data.bidTurn)
+    || (data.phase === 'bid' && data.bids.every((bid) => bid === false))
+    || (data.phase !== 'bid' && !seat(data.landlord))
+    || (data.phase === 'over' && (!saved.settled || !seat(data.winner)))
+    || (data.lastPlay && (!seat(data.lastPlay.player) || !cardList(data.lastPlay.cards)))) return false;
+  state = data;
+  currentStakeRmb = saved.stake;
+  openingStage = 'ready';
+  infoBottomRevealed = data.phase !== 'bid';
+  $('#dz-start').hidden = true;
+  $('#hand-panel').hidden = false;
+  table.reset();
+  table.setBottom(infoBottomRevealed ? [] : state.bottom, false);
+  beginDoudizhuRound(saved.number);
+  syncTableHands();
+  await hand.sync(state.hands[0], { interactive: false, animateAdded: false });
+  if (state.lastPlay) await table.setPlay(state.lastPlay.player, state.lastPlay.cards, { animate: false });
+  if (state.phase === 'over') {
+    busy = true;
+    renderControls();
+    openSettlementModal(null, { applyWallet: false, withSound: false });
+  } else if (state.phase === 'play') {
+    afterAction();
+  } else {
+    const token = epoch;
+    busy = state.bidTurn !== 0;
+    renderControls();
+    if (busy) void (async () => {
+      while (token === epoch && state.phase === 'bid' && state.bidTurn !== 0) {
+        if (!await runNpcBid(state.bidTurn, token)) return;
+      }
+    })();
+  }
+  return true;
+}
+
+async function startRound({ keepChat = false } = {}) {
   const token = ++epoch;
+  closeTableRound('doudizhu');
+  dzRoundNumber = 0;
+  writeGameSave('doudizhu', 'round', null);
+  modelRequest?.abort();
+  modelChat.cancel();
   clearTimeout(aiTimer);
   calloutTimers.forEach(clearTimeout);
   hideSettlementImmediate();
   closePotPanel({ playSound: false });
   dzAudio.stopAll();
   openingStage = 'idle';
+  infoBottomRevealed = false;
+  window.dispatchEvent(new Event('casino2d-table-info-changed'));
   busy = true;
   [0, 1, 2].forEach((seat) => showCallout(seat, '', { silent: true }));
   $('#dz-actions').hidden = true;
   $('#dz-start').hidden = true;
   $('#hand-panel').hidden = true;
   state = createGame();
+  if (!keepChat) chatPanel?.clear();
   selected = new Set();
   hintCursor = 0;
   syncTopRightSummary({ revealed: false });
@@ -978,11 +1133,13 @@ async function startGame(stakeRmb = currentStakeRmb) {
   // 发完并理好手牌，才让身份照片牌入场和叫地主按钮出现。
   table.setPhotoPlayers({
     landlord: -1,
-    avatars: [0, 1, 2].map((s) => getUnoSeatAvatar(s)),
+    avatars: [0, 1, 2].map((s) => getDoudizhuSeatAvatar(s)),
     revealed: false,
     drop: true,
   });
   openingStage = 'ready';
+  beginDoudizhuRound();
+  saveDoudizhuRound();
   syncCardCounter();
   busy = false;
   renderControls();
@@ -996,13 +1153,15 @@ async function finalizeLandlordAssigned(landlordSeat, token) {
   renderControls();
   const revealed = await table.revealBottom();
   if (!revealed || token !== epoch) return;
+  infoBottomRevealed = true;
+  window.dispatchEvent(new Event('casino2d-table-info-changed'));
   syncTopRightSummary({ revealed: true, animateFlip: true });
   syncCardCounter();
 
   // 三方身份照片牌与底牌飞入地主手牌同步衔接
   table.setPhotoPlayers({
     landlord: landlordSeat,
-    avatars: [0, 1, 2].map((s) => getUnoSeatAvatar(s)),
+    avatars: [0, 1, 2].map((s) => getDoudizhuSeatAvatar(s)),
     revealed: true,
     animate: true,
   });
@@ -1079,29 +1238,32 @@ async function handlePlayerBid(call) {
 
   const bidThink1 = 1050 + Math.round(Math.random() * 350);
   aiTimer = setTimeout(async () => {
-    if (token !== epoch || state.phase !== 'bid') return;
-    const seat1Call = shouldCallLandlord(state.hands[1]);
-    if (seat1Call) {
-      bidCall(state, 1, true);
-      showCallout(1, '叫地主', { autoHideMs: 950 });
-      await finalizeLandlordAssigned(1, token);
-      return;
-    }
-
-    bidCall(state, 1, false);
-    showCallout(1, '不叫', { autoHideMs: 900 });
-
+    const result = await runNpcBid(1, token);
+    if (!result || result.landlord === 1 || token !== epoch) return;
     const bidThink2 = 1050 + Math.round(Math.random() * 350);
-    aiTimer = setTimeout(async () => {
-      if (token !== epoch || state.phase !== 'bid') return;
-      // 2 号位兜底叫地主，避免玩家刚看完发牌又重复重发
-      bidCall(state, 2, true);
-      showCallout(2, '叫地主', { autoHideMs: 950 });
-      await finalizeLandlordAssigned(2, token);
-    }, bidThink2);
+    aiTimer = setTimeout(() => { void runNpcBid(2, token); }, bidThink2);
   }, bidThink1);
 
   return true;
+}
+
+async function runNpcBid(seat, token) {
+  const current = () => token === epoch && state.phase === 'bid' && state.bidTurn === seat;
+  if (!current()) return null;
+  const reply = await askDoudizhuModel(seat, current);
+  if (!current()) return null;
+  // 未接模型时，仍沿用2号位兜底叫地主的旧行为。
+  const call = reply ? reply.action.type === 'call_landlord' : seat === 2 || shouldCallLandlord(state.hands[seat]);
+  const result = bidCall(state, seat, call);
+  if (!result.ok) return null;
+  showModelChat(reply);
+  showCallout(seat, call ? '叫地主' : '不叫', { autoHideMs: 950 });
+  if (result.landlord === seat) await finalizeLandlordAssigned(seat, token);
+  if (result.redeal && token === epoch) {
+    await startRound();
+    if (epoch === token + 1) await startGame(currentStakeRmb);
+  }
+  return result;
 }
 
 /* ═══════════════════════ 出牌阶段与 AI 回合 ═══════════════════════ */
@@ -1134,12 +1296,17 @@ function scheduleAi() {
   const seat = state.turn;
   const thinkMs = 1150 + Math.round(Math.random() * 500);
   aiTimer = setTimeout(async () => {
-    if (token !== epoch || state.phase !== 'play' || state.turn !== seat) return;
+    const current = () => token === epoch && state.phase === 'play' && state.turn === seat;
+    if (!current()) return;
+    const reply = await askDoudizhuModel(seat, current);
+    if (!current()) return;
 
     showCallout(seat, '', { silent: true });
     const hadLastPlay = Boolean(state.lastPlay);
     const prevMult = state.multiplier || 1;
-    const choice = chooseAiPlay(state, seat);
+    const choice = reply
+      ? (reply.action.type === 'play' ? { cards: reply.action.cards.map((id) => state.hands[seat].find((card) => card.id === id)) } : null)
+      : chooseAiPlay(state, seat);
 
     if (choice) {
       const result = playCards(state, seat, choice.cards);
@@ -1147,6 +1314,7 @@ function scheduleAi() {
         if (!hadLastPlay) {
           [0, 1, 2].forEach((s) => showCallout(s, '', { silent: true }));
         }
+        showModelChat(reply);
         dzAudio.playCombo(seat, result.combo, {
           isFollow: hadLastPlay,
           remainingCards: state.hands[seat].length,
@@ -1157,8 +1325,10 @@ function scheduleAi() {
         if (token !== epoch) return;
       }
     } else if (state.lastPlay) {
-      passTurn(state, seat);
-      showCallout(seat, '不出', { autoHideMs: 1100 });
+      if (passTurn(state, seat).ok) {
+        showModelChat(reply);
+        showCallout(seat, '不出', { autoHideMs: 1100 });
+      }
     } else {
       const fallback = state.hands[seat].slice(-1);
       const result = playCards(state, seat, fallback);
@@ -1384,7 +1554,7 @@ function syncTableHands() {
   table?.setHands([0, counts[1], counts[2]]);
   table?.setPhotoPlayers({
     landlord: state.landlord ?? -1,
-    avatars: [0, 1, 2].map((s) => getUnoSeatAvatar(s)),
+    avatars: [0, 1, 2].map((s) => getDoudizhuSeatAvatar(s)),
     revealed: state.landlord !== null && state.landlord >= 0,
   });
 }

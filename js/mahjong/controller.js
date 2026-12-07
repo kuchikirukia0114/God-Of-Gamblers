@@ -1,3 +1,6 @@
+import { createModelChat } from '../core/model-turn.js';
+import { requestMahjongAction, requestMahjongChat, formatMahjongInfo, mahjongEventItems, mahjongNames, setMahjongInfoReader, setMahjongRoundsReader } from './model-actions.js';
+import { readGameSave, writeGameSave } from '../core/game-save.js';
 /** 只连接规则、AI、场景、HUD和音频。不写麻将判定或CSS。 */
 import { MahjongEngine } from './core/engine.js';
 import { chooseAction } from './ai.js';
@@ -9,9 +12,16 @@ import {
   addBalance, DEFAULT_CHIPS, getBalance, mahjongPointsToChips, setBalance,
 } from '../core/wallet.js';
 
-export function createController({ host, stage, effects = null, returnGame = 'holdem', returnUrl = '', seed }) {
+export function createController({ host, stage, effects = null, returnGame = 'holdem', returnUrl = '', seed, onModelSpeech }) {
   const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-  let engine = new MahjongEngine({ seed: seed ?? freshSeed() }),
+  const slot = 'round';
+  const saved = seed === undefined ? readGameSave('mahjong', slot) : null;
+  let matchSeed = seed ?? freshSeed();
+  let journal = [];
+  let publicLog = [], pendingReplies = [], previousRound = null;
+  let modelBatch = null;
+  let resumed = false;
+  let engine = new MahjongEngine({ seed: matchSeed }),
     disposed = false,
     timer = null,
     generation = 0;
@@ -24,6 +34,106 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
    * 将每局点棒涨跌与立直扣点实时折算到通用钱包（js/core/wallet.js）。
    */
   let lastSyncedScores = [25000, 25000, 25000, 25000];
+  // 用同一个种子与已经提交的动作重建规则引擎，不经过演出和钱包。
+  if (Number.isSafeInteger(saved?.seed) && Array.isArray(saved.journal)
+    && saved.scores?.length === 4 && saved.scores.every(Number.isFinite)) {
+    try {
+      const candidate = new MahjongEngine({ seed: saved.seed });
+      if (!candidate.start()) throw new Error('恢复开局失败');
+      for (const step of saved.journal) {
+        if (step === null ? !candidate.advance()
+          : (!Array.isArray(step) || !candidate.submit(step[0], step[1]))) throw new Error('恢复动作失败');
+      }
+      const restored = candidate.snapshot(0);
+      if (candidate.revision !== saved.revision || restored.players.some((p, i) => p.score !== saved.scores[i])) {
+        throw new Error('恢复结果与存档不一致');
+      }
+      engine = candidate;
+      matchSeed = saved.seed;
+      journal = saved.journal;
+      publicLog = Array.isArray(saved.publicLog) ? saved.publicLog : [];
+      if (Number.isSafeInteger(saved.previousRound?.number) && typeof saved.previousRound.content === 'string') previousRound = saved.previousRound;
+      pendingReplies = Array.isArray(saved.pendingReplies) ? saved.pendingReplies : [];
+      lastSyncedScores = saved.scores.slice();
+      seenEvent = restored.events.at(-1)?.id ?? 0;
+      if (engine.phase === 'jieju') jiejuSettledRevision = engine.revision;
+      if (engine.phase === 'hule') settlementReadyRevision = engine.revision;
+      resumed = true;
+    } catch (error) { console.warn('麻将续局存档不可用：', error.message); }
+  }
+  function saveMatch() {
+    if (seed === undefined && engine.phase !== 'ready') {
+      writeGameSave('mahjong', slot, { seed: matchSeed, journal, revision: engine.revision, scores: lastSyncedScores, publicLog, pendingReplies, previousRound });
+    }
+  }
+  function submitMove(player, action) {
+    if (!engine.submit(player, action)) return false;
+    journal.push([player, action]);
+    return true;
+  }
+  function showModelSpeech({ seat, text }, snapshot, names) {
+    publicLog.push({ type: 'speech', seat, text });
+    const player = snapshot.players[seat];
+    onModelSpeech?.({ name: names[seat], text, avatar: player?.face ?? player?.avatar });
+  }
+  const modelChat = createModelChat({
+    request: (text, isCurrent, signal) => requestMahjongChat({
+      getSnapshot: (seat) => engine.snapshot(seat), events: publicLog.slice(), text, isCurrent, signal,
+    }),
+    publish: (reply) => {
+      const state = engine.snapshot(0);
+      const names = mahjongNames(state);
+      for (const message of reply.messages) showModelSpeech(message, state, names);
+      saveMatch();
+      window.dispatchEvent(new Event('casino2d-table-info-changed'));
+    },
+  });
+  function advanceMatch() {
+    const before = engine.snapshot(0);
+    const last = before.events.at(-1)?.id ?? 0;
+    if (!engine.advance()) return false;
+    journal.push(null);
+    const snapshot = engine.snapshot(0);
+    for (const event of snapshot.events.filter((item) => item.id > last)) {
+      if (event.type === 'start') modelChat.cancel();
+      if (event.type === 'start' && before.handId > 0) {
+        previousRound = {
+          number: before.handId, label: `${before.round} · ${before.honba} 本场`, status: 'finished',
+          content: formatMahjongInfo('log', before, 0, publicLog),
+        };
+        publicLog = [];
+      }
+      const items = mahjongEventItems(event);
+      if (!items) continue;
+      publicLog.push({ type: 'action', seat: event.player, items });
+      const index = pendingReplies.findIndex((item) => item.seat === event.player && item.type === items[0]);
+      if (index >= 0) {
+        const [{ messages }] = pendingReplies.splice(index, 1);
+        const names = mahjongNames(snapshot);
+        for (const message of messages) showModelSpeech(message, snapshot, names);
+      }
+    }
+    pendingReplies = [];
+    return true;
+  }
+  const onSpeech = ({ detail }) => {
+    if (detail?.game !== 'mahjong' || typeof detail.text !== 'string' || !detail.text.trim()) return;
+    publicLog.push({ type: 'speech', seat: 0, text: detail.text.trim() });
+    saveMatch();
+    window.dispatchEvent(new Event('casino2d-table-info-changed'));
+  };
+  window.addEventListener('casino2d-public-table-speech', onSpeech);
+  setMahjongInfoReader((kind) => formatMahjongInfo(kind, engine.snapshot(0), 0, publicLog));
+  setMahjongRoundsReader(() => {
+    const state = engine.snapshot(0);
+    const history = previousRound ? [previousRound] : [];
+    if (state.handId > 0) history.push({
+      number: state.handId, label: `${state.round} · ${state.honba} 本场`, current: true,
+      status: ['hule', 'pingju', 'jieju'].includes(state.phase) ? 'finished' : 'playing',
+      content: formatMahjongInfo('log', state, 0, publicLog),
+    });
+    return history;
+  });
   const walletKeyForSeat = (seat) => (
     seat === 0 ? 'self' : (PARTICIPANTS[seat]?.character || `mahjong-seat-${seat}`)
   );
@@ -99,6 +209,8 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
     for (const id of delayedVoiceTimers) clearTimeout(id);
     delayedVoiceTimers.clear();
     timer = null;
+    modelBatch?.abort();
+    modelBatch = null;
     generation++;
   }
   function consumeAudioWithWinDelay(events) {
@@ -139,8 +251,8 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
       const actions = state.legalActions;
       const onlyDiscards = actions.length > 0 && actions.every((a) => a.type === 'discard');
       if (onlyDiscards) {
-        engine.submit(0, actions[0].id);
-        if (!engine.pendingSeats.length) engine.advance();
+        submitMove(0, actions[0].id);
+        if (!engine.pendingSeats.length) advanceMatch();
         schedule();
         return render();
       }
@@ -157,7 +269,10 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
       ui.riichi = false;
       lastRevision = state.revision;
       syncScoresToWallet(state);
+      saveMatch();
       stage.board.update(state);
+    } else {
+      saveMatch();
     }
     // 立直选牌、吃/碰后的强制出牌阶段，以及已经副露后的后续每一巡，
     // 都可预览“打出这张后听什么”。否则吃/碰那一次能看到待张，下一巡
@@ -201,6 +316,7 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
     consumeAudioWithWinDelay(freshEvents);
     stage.requestRender();
     stage.container.dataset.phase = state.phase;
+    window.dispatchEvent(new Event('casino2d-table-info-changed'));
   }
   function safely(callback) {
     if (disposed) return;
@@ -212,7 +328,7 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
     }
   }
   function schedule() {
-    if (disposed || timer !== null) return;
+    if (disposed || timer !== null || modelBatch) return;
     /*
      * 流局没有结算面板，演出结束后自动进入下一局。
      * 和牌会弹结算演出，由面板按钮调用 next()。
@@ -253,26 +369,49 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
       return;
     }
     if (['ready', 'jieju'].includes(engine.phase)) return;
-    const ai = engine.pendingSeats.find((id) => id !== 0);
-    if (ai === undefined && engine.pendingSeats.includes(0)) return;
-    const token = generation,
-      revision = engine.revision;
-    timer = setTimeout(
-      () => {
-        timer = null;
-        if (disposed || token !== generation || revision !== engine.revision) return;
-        safely(() => {
-          if (ai !== undefined) {
-            const action = chooseAction(engine.snapshot(ai), ai);
-            if (!engine.submit(ai, action)) throw new Error('AI行动已失效');
-          } else engine.advance();
-          render();
-          schedule();
-        });
-      },
-      ['kaiju', 'qipai'].includes(engine.phase) ? 250 : AI_DELAY,
-    );
+    const seats = engine.pendingSeats.filter((id) => id !== 0);
+    if (!seats.length && engine.pendingSeats.includes(0)) return;
+    const token = generation, revision = engine.revision;
+    timer = setTimeout(() => {
+      timer = null;
+      if (disposed || token !== generation || revision !== engine.revision) return;
+      if (!seats.length) {
+        safely(() => { advanceMatch(); render(); schedule(); });
+        return;
+      }
+      void collectModelReplies(seats, token, revision);
+    }, ['kaiju', 'qipai'].includes(engine.phase) ? 250 : AI_DELAY);
   }
+  async function collectModelReplies(seats, token, revision) {
+    const controller = new AbortController();
+    modelBatch = controller;
+    const active = () => !disposed && token === generation && revision === engine.revision && !controller.signal.aborted;
+    const events = publicLog.slice();
+    try {
+      const decisions = await Promise.all(seats.map(async (seat) => {
+        const snapshot = engine.snapshot(seat);
+        try { return await requestMahjongAction(snapshot, seat, events, active, controller.signal); }
+        catch (error) { console.warn('麻将模型动作失败：', error.message); return null; }
+      }));
+      if (!active()) return;
+      safely(() => {
+        for (const [i, seat] of seats.entries()) {
+          const reply = decisions[i];
+          const id = reply?.id ?? chooseAction(engine.snapshot(seat), seat);
+          if (!submitMove(seat, id)) throw new Error('AI 行动已失效');
+          if (reply?.type !== 'pass' && reply?.messages?.length) pendingReplies.push({ seat, type: reply.type, messages: reply.messages });
+        }
+        if (!engine.pendingSeats.length) advanceMatch();
+        render();
+      });
+    } finally {
+      if (modelBatch === controller) {
+        modelBatch = null;
+        if (!disposed && token === generation) schedule();
+      }
+    }
+  }
+
   function start() {
     audio.unlock();
     safely(() => {
@@ -288,9 +427,9 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
   function act(actionId) {
     audio.unlock();
     safely(() => {
-      if (engine.submit(0, actionId)) {
+      if (submitMove(0, actionId)) {
         ui.riichi = false;
-        if (!engine.pendingSeats.length) engine.advance();
+        if (!engine.pendingSeats.length) advanceMatch();
         render();
         schedule();
       }
@@ -309,16 +448,23 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
     effects?.stop();
     cancel();
     safely(() => {
-      engine.advance();
+      advanceMatch();
       render();
       schedule();
     });
   }
   function restart() {
+    modelChat.cancel();
     effects?.stop();
     cancel();
     audio.reset();
-    engine = new MahjongEngine({ seed: freshSeed() });
+    matchSeed = freshSeed();
+    journal = [];
+    publicLog = [];
+    previousRound = null;
+    pendingReplies = [];
+    if (seed === undefined) writeGameSave('mahjong', slot, null);
+    engine = new MahjongEngine({ seed: matchSeed });
     // 新引擎的 handId 从头计数，显式重置照片牌，避免首局编号重复跳过动画。
     stage.board.resetSeatPlates?.();
     seenEvent = 0;
@@ -338,6 +484,10 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
   function dispose() {
     if (disposed) return;
     disposed = true;
+    modelChat.cancel();
+    window.removeEventListener('casino2d-public-table-speech', onSpeech);
+    setMahjongInfoReader(null);
+    setMahjongRoundsReader(null);
     effects?.stop();
     cancel();
     resize.disconnect();
@@ -346,7 +496,9 @@ export function createController({ host, stage, effects = null, returnGame = 'ho
   }
 
   render();
+  if (resumed) schedule();
   return {
+    askChat: modelChat.ask,
     start,
     restart,
     next,

@@ -13,16 +13,30 @@
  * 回调抛给上层。接聊天后端时只需在 main.js 传入 onSubmit。
  */
 
+import { readGameSave, writeGameSave } from '../core/game-save.js';
+
 const PORTRAIT_DIR = './assets/portraits/hud/';
 const MAX_ITEMS = 100;
 const MIN_INPUT_H = 38;
 const MAX_INPUT_H = 78; // 3 行高度：9px*2 + 20px*3 = 78px
 
+export function createGameChat(host, game, audio, onAsk, { getSelfAvatar } = {}) {
+  const panel = createSidePanel(host, {
+    audio,
+    game,
+    onSubmit: (text) => window.dispatchEvent(new CustomEvent('casino2d-public-table-speech', { detail: { game, seat: 0, text } })),
+    onAsk,
+    getSelfAvatar,
+    sideGame: true,
+  });
+  return panel;
+}
+
 const SEND_ICON_SVG = `<svg class="table-chat__send-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7h-2z"/></svg>`;
 
-export function createSidePanel(host, { audio, onSubmit } = {}) {
+export function createSidePanel(host, { audio, onSubmit, onAsk, game, getSelfAvatar, sideGame = false } = {}) {
   const el = document.createElement('aside');
-  el.className = 'table-chat';
+  el.className = sideGame ? 'table-chat table-chat--side-game' : 'table-chat';
   el.setAttribute('aria-label', '牌桌角色对话');
 
   el.innerHTML = `
@@ -40,11 +54,15 @@ export function createSidePanel(host, { audio, onSubmit } = {}) {
   const $stream = el.querySelector('.table-chat__stream');
   const $form = el.querySelector('.table-chat__composer');
   const $input = el.querySelector('.table-chat__input');
+  const $send = el.querySelector('.table-chat__send');
+  if (onAsk) $send.title = '点击发送并与 AI 聊天；回车仅发送';
 
   /** 已上屏的聊天条数（战报不计） */
   let count = 0;
   /** 静默日志缓冲，供排查用，不上屏 */
   const logs = [];
+  const messages = [];
+  let restoring = false;
 
   /* ═════ 滚动与裁剪 ═════ */
 
@@ -62,10 +80,11 @@ export function createSidePanel(host, { audio, onSubmit } = {}) {
   /* ═════ 输入框高度 ═════ */
 
   function syncInputHeight() {
+    const maxHeight = Number.parseFloat(getComputedStyle($input).maxHeight) || MAX_INPUT_H;
     $input.style.height = `${MIN_INPUT_H}px`;
-    const nextH = Math.min(Math.max($input.scrollHeight, MIN_INPUT_H), MAX_INPUT_H);
+    const nextH = Math.min(Math.max($input.scrollHeight, MIN_INPUT_H), maxHeight);
     $input.style.height = `${nextH}px`;
-    $input.style.overflowY = $input.scrollHeight > MAX_INPUT_H ? 'auto' : 'hidden';
+    $input.style.overflowY = $input.scrollHeight > maxHeight ? 'auto' : 'hidden';
   }
 
   /* ═════ 聊天 ═════ */
@@ -126,8 +145,13 @@ export function createSidePanel(host, { audio, onSubmit } = {}) {
     $stream.appendChild(item);
 
     count += 1;
+    if (game) {
+      messages.push({ name, text: clean, avatar, self: isSelf });
+      if (messages.length > MAX_ITEMS) messages.shift();
+      if (!restoring) writeGameSave(game, 'chat', messages);
+    }
     trim();
-    scrollDown();
+    if (!restoring) scrollDown();
     return item;
   }
 
@@ -147,19 +171,33 @@ export function createSidePanel(host, { audio, onSubmit } = {}) {
     $stream.replaceChildren();
     count = 0;
     logs.length = 0;
+    messages.length = 0;
+    if (game) writeGameSave(game, 'chat', null);
   }
 
   /* ═════ 发送 ═════ */
 
-  function submit() {
+  function submit(viaButton = false) {
     const text = $input.value.trim();
-    if (!text) return;
+    if (!text || (viaButton && $send.disabled)) return;
     audio?.play('chat.send');
     const selfName = String(window.Casino2dSettings?.store?.get?.()?.userProfile?.name || '').trim() || '您';
-    say({ name: selfName, text, self: true });
+    say({ name: selfName, text, self: true, avatar: getSelfAvatar?.() });
     $input.value = '';
     syncInputHeight();
     onSubmit?.(text);
+    if (viaButton && onAsk) void askModel(text);
+  }
+
+  async function askModel(text) {
+    $send.disabled = true;
+    $send.setAttribute('aria-busy', 'true');
+    try {
+      await onAsk(text);
+    } finally {
+      $send.disabled = false;
+      $send.removeAttribute('aria-busy');
+    }
   }
 
   $input.addEventListener('input', syncInputHeight);
@@ -167,16 +205,31 @@ export function createSidePanel(host, { audio, onSubmit } = {}) {
     // isComposing：中文输入法选词时按回车不能当成发送
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      $form.requestSubmit();
+      submit();
     }
   });
 
   $form.addEventListener('submit', (e) => {
     e.preventDefault();
-    submit();
+    submit(Boolean(e.submitter));
   });
 
+  const saved = game ? readGameSave(game, 'chat') : null;
+  if (Array.isArray(saved)) {
+    restoring = true;
+    for (const message of saved.slice(-MAX_ITEMS)) {
+      if (typeof message?.text === 'string') say({
+        text: message.text,
+        name: typeof message.name === 'string' ? message.name : undefined,
+        avatar: (message.self === true ? getSelfAvatar?.() : undefined) ?? (typeof message.avatar === 'string' ? message.avatar : undefined),
+        self: message.self === true,
+      });
+    }
+    restoring = false;
+  }
   syncInputHeight();
+  // 恢复完历史再直接定位到最新消息，不播放滚动动画。
+  if (count > 0) $stream.scrollTo({ top: $stream.scrollHeight, behavior: 'instant' });
 
   return {
     el,

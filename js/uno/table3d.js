@@ -178,7 +178,8 @@ export async function createUnoTable(room,{handPoint=()=>null}={}) {
     m=make(card,material);models.set(card.id,m);
     const startPose=prevSeat===0?fromUI(card.id,card.id===playedId?playedPoint:handPoint(card.id)):deckPose;
     pose(m,startPose);
-   }else if(discardIds.has(card.id)){
+   }else{
+    // 弃牌洗回牌堆再入手时也必须恢复牌背，不能沿用曾经公开的正面材质。
     const face=m.getObjectByName('card-face');if(face&&face.material!==material)face.material=material;
    }
    const target=targets.get(card.id),start={x:m.position.x,y:m.position.y,z:m.position.z,yaw:m.rotation.y,flip:m.rotation.z,tilt:m.rotation.x};

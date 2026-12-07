@@ -6,8 +6,9 @@
  * 但七名玩家的权重总和仍严格为 7。
  */
 
-import { CARD, TABLE } from './layout.mjs';
+import { CARD, TABLE, profileCardEdgeInsetFor } from './layout.mjs';
 
+const PROFILE_INSET = profileCardEdgeInsetFor('holdem');
 const L = TABLE.felt.halfLength;
 const R = TABLE.felt.radius;
 const PERIMETER = 4 * L + 2 * Math.PI * R;
@@ -31,8 +32,10 @@ const BANKROLL_ARC_DIRECTION = [1, 1, 1, 1, -1, -1, -1];
 const CARD_REGION = { width: .10, depth: CARD.height * 1.08 };
 const BET_REGION = { radius: .052 };
 const CARD_CENTER_INSET = .130;
-const BANKROLL_ARC_OFFSET = .18;
-const BANKROLL_CENTER_INSET = .082;
+const BANKROLL_ARC_OFFSET = .145;
+const SELF_BANKROLL_SHIFT_TOWARD_SEAT_CENTER = .05;
+const BANKROLL_CENTER_INSET = .042;
+const BANKROLL_HAND_CLEARANCE = .105;
 // 两张牌完全分开并额外留 12mm 缝，杜绝侧位牌面共面重叠造成的闪烁。
 const HOLE_CARD_STEP = CARD.width + .012;
 
@@ -98,13 +101,20 @@ const seats = PLAYER_WEIGHTS.map((weight, order) => {
   const handCenter = inset(edge, CARD_CENTER_INSET);
   const id = PLAYER_IDS_CLOCKWISE[order];
   // 使用明确座位映射选择牌区旁边的大块空白扇区。
-  // 七名玩家统一使用 18cm 沿桌边间距。
+  // 各席筹码沿桌边靠近本席中线；我方额外收 5cm。
   const bankrollArcDirection = BANKROLL_ARC_DIRECTION[id];
-  const bankrollDistance = centerDistance + bankrollArcDirection * BANKROLL_ARC_OFFSET;
+  const bankrollOffset = BANKROLL_ARC_OFFSET - (id === 0 ? SELF_BANKROLL_SHIFT_TOWARD_SEAT_CENTER : 0);
+  const bankrollDistance = centerDistance + bankrollArcDirection * bankrollOffset;
   const bankrollFrame = stadiumAt(
     bankrollDistance,
   );
   const bankroll = inset(bankrollFrame, BANKROLL_CENTER_INSET);
+  // 在筹码对侧沿跑道边取点，按该点的局部切线对齐，所有席位留边一致。
+  const profileFrame = stadiumAt(centerDistance - bankrollArcDirection * .15);
+  const profile = {
+    ...inset(profileFrame, PROFILE_INSET),
+    yaw: Math.atan2(-profileFrame.inward.x, -profileFrame.inward.z),
+  };
   const bet = inset(edge, .255);
   const yaw = Math.atan2(edge.tangent.z, edge.tangent.x);
 
@@ -125,6 +135,7 @@ const seats = PLAYER_WEIGHTS.map((weight, order) => {
     bankrollInward: bankrollFrame.inward,
     bankrollDistance,
     bankrollArcDirection,
+    profile,
     bet,
     yaw,
   };
@@ -152,8 +163,11 @@ export function holdemBankrollPileAt(seatId, slot) {
   const columnSpacing = .045;
   const rowSpacing = .045;
   const stagger = row === 1 ? columnSpacing / 2 : 0;
+  const bankrollOffset = BANKROLL_ARC_OFFSET - (seatId === 0 ? SELF_BANKROLL_SHIFT_TOWARD_SEAT_CENTER : 0);
+  // 外排靠桌沿，可以更接近座位中线；内两排要给底牌留空。
+  const rowOffset = row === 0 ? stagger : Math.max(stagger, BANKROLL_HAND_CLEARANCE - bankrollOffset);
   const distance = seat.bankrollDistance
-    + seat.bankrollArcDirection * (column * columnSpacing + stagger);
+    + seat.bankrollArcDirection * (column * columnSpacing + rowOffset);
   return inset(stadiumAt(distance), BANKROLL_CENTER_INSET + row * rowSpacing);
 }
 

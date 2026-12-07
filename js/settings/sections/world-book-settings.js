@@ -12,6 +12,7 @@
  */
 
 import { settingsStore } from '../settings-store.js';
+import { showSaveFeedback } from '../save-feedback.mjs';
 import { worldBookStore } from '../worldbook-store.js';
 import { playSettingsSfx as playSfx } from '../sound-helper.js';
 
@@ -724,7 +725,8 @@ function openPreview(page, scope = 'book') {
   return true;
 }
 
-function saveEntry(page) {
+async function saveEntry(page, button) {
+  if (button.disabled) return false;
   const book = getSelectedBook(page);
   const entry = getSelectedEntry(page);
   if (!book || !entry || !state.entryDraft || state.entryDraft.editable !== true) return false;
@@ -740,9 +742,16 @@ function saveEntry(page) {
     entry.raw.keysecondary = [...entry.keysecondary];
     entry.raw.content = entry.content;
   }
-  void persistBook(book);
-  renderEntryDetail(page);
-  return true;
+  button.disabled = true;
+  try {
+    const saved = (await persistBook(book)) !== false;
+    if (getSelectedBook(page) === book && getSelectedEntry(page) === entry) {
+      showSaveFeedback(button, saved);
+    }
+    return saved;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function toggleEntry(page, id) {
@@ -1091,7 +1100,7 @@ function handleClick(page, event) {
   if (action === 'open-entry') { playSfx('nav.switch'); return openEntry(page); }
   if (action === 'preview-book') { playSfx('nav.switch'); return openPreview(page, 'book'); }
   if (action === 'preview-entry') { playSfx('nav.switch'); return openPreview(page, 'entry'); }
-  if (action === 'save-entry') { playSfx('chat.send'); return saveEntry(page); }
+  if (action === 'save-entry') { playSfx('chat.send'); return saveEntry(page, actionButton); }
   if (action === 'back-preview') {
     playSfx('nav.switch');
     const mode = state.previewReturnMode === 'entry' ? 'entry' : 'entries';

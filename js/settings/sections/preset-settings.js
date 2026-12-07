@@ -12,6 +12,7 @@
  */
 
 import { settingsStore } from '../settings-store.js';
+import { showSaveFeedback } from '../save-feedback.mjs';
 import { worldBookStore } from '../worldbook-store.js';
 import { mainChatContext } from '../../sillytavern/main-chat-context.js';
 import { playSettingsSfx as playSfx } from '../sound-helper.js';
@@ -236,7 +237,7 @@ function resolveInfoSourceText(sourceId) {
   const compact = exports.infoBlockCatalog?.compactJson || ((v) => JSON.stringify(v, null, 2));
   const xml = (tag, value) => value ? `<${tag}>\n${typeof value === 'string' ? value : compact(value)}\n</${tag}>` : '';
   const dynamic = exports.infoBlockCatalog?.findDynamicBlock?.(id);
-  if (dynamic) return xml(dynamic.tag, exports.infoBlockCatalog.readDynamicValue(id, { presetId: state.selectedId }));
+  if (dynamic) return xml(dynamic.tag, exports.infoBlockCatalog.readDynamicValue(id, { presetId: state.selectedId, preview: true }));
   const block = (exports.store.get().infoBlocks || []).find((item) => item.id === id || item.name === id);
   return String(block?.content || '').trim();
 }
@@ -420,6 +421,11 @@ function normalizeWorldBookPreviewEntries(raw, contextText) {
     }));
 }
 
+export async function resolvePresetWorldBook(block, contextText) {
+  const raw = await readWorldBookRawForBlock(block);
+  return normalizeWorldBookPreviewEntries(raw, contextText);
+}
+
 function _contextTextOrFallback(text) {
   return String(text || '');
 }
@@ -529,21 +535,6 @@ function paint(host) {
   if (state.view === 'preview') refreshPresetPreview(host, selected);
 }
 
-function markActionButton(host, action, text = '已保存', ms = 2000) {
-  const button = host.querySelector(`[data-preset-action="${action}"]`);
-  if (!button) return;
-  const oldText = button.textContent;
-  button.textContent = text;
-  button.classList.add('is-saved');
-  clearTimeout(button._mapT);
-  button._mapT = setTimeout(() => {
-    if (button.isConnected) {
-      button.textContent = oldText;
-      button.classList.remove('is-saved');
-    }
-  }, ms);
-}
-
 function getBlockAt(index) {
   const preset = getSelected(exports.store.get());
   return preset?.blocks?.[index] || null;
@@ -551,8 +542,8 @@ function getBlockAt(index) {
 
 function savePresetName(host) {
   const name = host.querySelector('[data-preset-name]')?.value.trim();
-  if (!name) return;
-  exports.store.update((data) => {
+  if (!name || !getSelected(exports.store.get())) return false;
+  return exports.store.update((data) => {
     const preset = data.presets.find((item) => item.id === state.selectedId);
     if (preset) preset.name = name;
   });
@@ -560,22 +551,22 @@ function savePresetName(host) {
 
 function saveBlock(host) {
   const currentBlock = getBlockAt(state.blockIndex);
+  if (!currentBlock) return false;
   if (['_context', '_info', '_worldinfo'].includes(String(currentBlock?.role || '').trim())) {
     const messageRole = isForcedUserBlock(currentBlock)
       ? 'user'
       : host.querySelector('[data-preset-special-role-toggle]')?.dataset.role || 'system';
-    exports.store.update((data) => {
+    return exports.store.update((data) => {
       const preset = data.presets.find((item) => item.id === state.selectedId);
       if (preset?.blocks?.[state.blockIndex]) {
         preset.blocks[state.blockIndex].messageRole = roleCycleSpecial.includes(messageRole) ? messageRole : 'system';
       }
     });
-    return;
   }
   const name = host.querySelector('[data-preset-block-name]')?.value.trim() || `消息块 ${state.blockIndex + 1}`;
   const content = host.querySelector('[data-preset-block-content]')?.value || '';
   const role = host.querySelector('[data-preset-role-toggle]')?.dataset.role || host.querySelector('[data-preset-role-toggle]')?.textContent || 'system';
-  exports.store.update((data) => {
+  return exports.store.update((data) => {
     const preset = data.presets.find((item) => item.id === state.selectedId);
     if (preset?.blocks?.[state.blockIndex]) Object.assign(preset.blocks[state.blockIndex], { name, content, role });
   });
@@ -1070,20 +1061,11 @@ exports.presetSection = {
         addSelectedWorldBook(host);
         return;
       }
-      if (action === 'save-preset') {
+      if (action === 'save-preset' || action === 'save-block') {
         playSfx('chat.send');
-        savePresetName(host);
-        state.view = 'edit';
-        state.addMenuOpen = false;
-        paint(host);
-        markActionButton(host, 'save-preset');
-        return;
-      }
-      if (action === 'save-block') {
-        playSfx('chat.send');
-        saveBlock(host);
-        state.view = 'edit';
-        paint(host);
+        if (action === 'save-preset') state.addMenuOpen = false;
+        const saved = action === 'save-preset' ? savePresetName(host) : saveBlock(host);
+        showSaveFeedback(host.querySelector(`[data-preset-action="${action}"]`), saved);
         return;
       }
       if (action === 'export') {
@@ -1143,7 +1125,20 @@ exports.presetSection = {
       });
     });
 
+    let liveFrame = 0;
+    window.addEventListener('casino2d-table-info-changed', () => {
+      if (liveFrame || modal.hidden || state.view !== 'preview' || !host.getClientRects().length) return;
+      liveFrame = requestAnimationFrame(() => {
+        liveFrame = 0;
+        const preset = getSelected(exports.store.get());
+        if (state.view === 'preview' && preset) refreshPresetPreview(host, preset);
+      });
+    });
     window.addEventListener('casino2d-settings-changed', () => paint(host));
+  },
+  refresh(modal) {
+    const host = modal?.querySelector('[data-preset-host]');
+    if (host && state.view === 'preview') paint(host);
   },
 };
 

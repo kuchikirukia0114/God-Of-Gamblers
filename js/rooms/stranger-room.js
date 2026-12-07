@@ -153,9 +153,19 @@ export async function createStrangerRoom({ gameplay = false, mount, qualityInput
     });
     const stop=()=>{drag=null;};
     canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
-    viewButtons.find(button => button.dataset.view === 'seat').addEventListener('click', () => {
-      yaw = homeYaw; pitch = -0.54; look(true);
-    });
+    api.setPreviewView = (position, target) => {
+      stop();
+      if (!position) {
+        eye.set(-1.93, 1.05, .06); yaw = homeYaw; pitch = -.54;
+      } else {
+        eye.set(...position);
+        const direction = new THREE.Vector3(...target).sub(eye).normalize();
+        yaw = Math.atan2(-direction.x, -direction.z);
+        pitch = Math.asin(direction.y);
+      }
+      look(true);
+    };
+    viewButtons.find(button => button.dataset.view === 'seat')?.addEventListener('click', () => api.setPreviewView());
     look(true);
   }
   return api;

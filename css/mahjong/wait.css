@@ -1,6 +1,4 @@
-/* 待张面板：立直选牌或吃/碰后的强制出牌阶段，悬停合法手牌时显示
- * 位置（底部居中 + zoom 0.6）保持旧 HUD 不变，只换纯色 2px 包边。
- */
+/* 待张面板（源：html示例/麻将HUD设计.html 的 .mj-pick） */
 .mj-pick {
   position: absolute;
   left: 50%;
@@ -13,9 +11,8 @@
   position: relative;
   --mj-cut: 14px;
   clip-path: var(--mj-oct);
-  /* 外层纯色 = 2px 边框 */
-  background: var(--mj-line);
-  filter: drop-shadow(2px 3px 0 var(--mj-slot));
+  background: linear-gradient(90deg, #6d4a20 0%, #b98f4e 22%, #e2bd7c 50%, #b98f4e 78%, #6d4a20 100%);
+  filter: drop-shadow(0 5px 10px #05101f99);
 }
 .mj-pick-box::before {
   content: '';
@@ -23,8 +20,8 @@
   inset: 2px;
   --mj-cut: 12px;
   clip-path: var(--mj-oct);
-  background: var(--mj-panel);
-  box-shadow: inset 0 2px 0 var(--mj-slot);
+  background: linear-gradient(90deg, #0c1526 0%, #16233a 24%, #22344f 50%, #16233a 76%, #0c1526 100%);
+  box-shadow: 0 0 0 1px #08101c inset;
 }
 .mj-pick-items {
   position: relative;
@@ -45,30 +42,30 @@
   width: 62px;
   height: 88px;
   object-fit: contain;
+  filter: drop-shadow(0 2px 4px #00000070);
 }
-/* 剩余张数：纯色凹槽片，振听朱砂红、无役赌桌绿 */
+/* 蓝色渐变张数标签 */
 .mj-pick-item .count {
   min-width: 46px;
   padding: 4px 8px 5px;
-  border: 2px solid var(--mj-line);
+  border: 2px solid transparent;
   border-radius: 0;
-  background: var(--mj-slot);
-  color: var(--mj-chalk);
+  background: linear-gradient(#264a78, #1c3a5e);
+  color: #b8c8dc;
   text-align: center;
   font-family: 'HY ShangWei ShouShu HUD', 'SimSun', serif;
   font-size: 15px;
   line-height: 1;
   letter-spacing: 0.1em;
+  box-shadow: 0 2px 3px #00000040;
+  text-shadow: 0 1px 2px #00000080;
 }
-/* 振听：打出去会听，但已经振听，不能和 */
+/* 振听红色变体 */
 .mj-pick-item .count.is-furiten {
-  border-color: var(--mj-red);
-  background: var(--mj-red);
-  color: var(--mj-chalk);
+  background: linear-gradient(#78263a, #5e1c2e);
+  color: #dcb8b8;
 }
-/* 无役：牌型成立但无役，用赌桌绿与振听区分 */
+/* 无役：牌型成立但不能和，用普通黄色与振听区分 */
 .mj-pick-item .count.is-no-yaku {
-  border-color: var(--mj-green);
-  background: var(--mj-green);
-  color: var(--mj-chalk);
+  background: linear-gradient(#786426, #5e4f1c);
 }

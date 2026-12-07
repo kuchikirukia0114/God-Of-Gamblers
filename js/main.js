@@ -28,6 +28,7 @@ import { startHoldem } from './games/holdem/index.js';
 import { startMahjong } from './mahjong/index.js';
 import { createSettingsModal } from './settings/settings-modal.js';
 import { createGameNav } from './ui/game-nav.js';
+import { mountSeatPreview } from './ui/seat-preview.js';
 
 const app = document.getElementById('app');
 
@@ -52,13 +53,23 @@ async function boot() {
 
   const audio = createAudio();
   const table = await createTable(app, audio, gameId);
-  const panel = createSidePanel(app, { audio });
+  let gameSession;
+  const panel = createSidePanel(app, {
+    audio, game: gameId,
+    onAsk: (text) => gameSession?.askChat(text),
+    onSubmit: ['blackjack', 'holdem'].includes(gameId) ? (text) => window.dispatchEvent(new CustomEvent('casino2d-public-table-speech', {
+      detail: { game: gameId, seat: gameId === 'blackjack' ? 2 : 0, text },
+    })) : undefined,
+  });
 
-  mountGameNav(app, gameId, audio);
+  const nav = mountGameNav(app, gameId, audio);
+  const seats = [{ id: 0, label: '默认（自己）' }, ...(gameId === 'holdem'
+    ? [1, 2, 3, 4, 5, 6].map((id) => ({ id, label: `${id} 号位` }))
+    : [1, 2, 4, 5].map((id) => ({ id, label: `座 ${id}`, badge: String(id) })).concat({ id: 6, label: '庄家', badge: '庄' }))];
+  mountSeatPreview(nav.el.querySelector('.game-nav__sound'), seats, table.stage.setSeatPreview, table.stage.viewSeat ?? 0);
 
   const deps = { table, audio, panel };
-  if (gameId === 'holdem') startHoldem(deps);
-  else startBlackjack(deps);
+  gameSession = gameId === 'holdem' ? startHoldem(deps) : startBlackjack(deps);
 
   document.title = gameId === 'holdem' ? '赌博达人 · 德州扑克' : '赌博达人 · 21点';
 }

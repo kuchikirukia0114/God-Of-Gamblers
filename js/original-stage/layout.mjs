@@ -148,9 +148,9 @@ export function tableShapeFor(gameId) {
   return gameId === 'blackjack' ? 'semicircle' : 'stadium';
 }
 
-/** 玩法专用桌面抬升量（酒馆木桌统一使用标准桌面高度）。 */
-export function tableLiftFor() {
-  return 0;
+/** 玩法专用桌面抬升量。 */
+export function tableLiftFor(gameId) {
+  return gameId === 'blackjack' ? TABLE.blackjackLift : 0;
 }
 
 /** 玩法对应的实际桌面高度。 */
@@ -236,44 +236,59 @@ export const ORBIT = {
 /* ═════ 座位 ═════ */
 
 /** 手牌位从下注圈沿席位法线向桌心缩进，五席使用完全相同的几何关系。 */
-const BLACKJACK_CARD_INSET_FROM_BET = 0.075;
+const BLACKJACK_CARD_INSET_FROM_BET = 0.12;
 /** 手牌从固定锚点沿各席切线叠放，4cm 间距可保留点数并形成适度覆盖。 */
 const BLACKJACK_CARD_SPACING = 0.04;
 
 /**
- * 21 点五个玩家区域（贴合西部酒馆跑道形长木桌外缘）。
+ * 21 点半圆桌的五个玩家区域。
  *
- * 玩家占用玩家侧有效弧长，两肩留出 5.5% 边距；再在这段有效弧内按真实弧长
- * 均分五席。通过指数 0.62 将曲线向木桌前直边与左右圆端外推，使五席筹码、
- * 下注圈与手牌均贴近各自桌沿，不再挤在牌桌中央。
+ * 不能直接等分 X 或椭圆参数角：半椭圆各处曲率不同，那样看起来仍像横排。
+ * 玩家占用半圆弧中央 88% 的弧长，两肩各留 6% 空白；再在这段有效弧
+ * 内按真实弧长均分五席。这样 1、5 号不会贴住桌肩，五个人也更像围坐在
+ * 同一张桌前。下注圈从各自区域中心沿椭圆内法线向桌心缩进 17cm。
  */
 const BLACKJACK_PLAYER_COUNT = 5;
-const BLACKJACK_PLAYER_ARC_MARGIN = 0.055;
-const BLACKJACK_BET_INSET = 0.10;
+const BLACKJACK_PLAYER_ARC_MARGIN = 0.06;
+const BLACKJACK_BET_INSET = 0.17;
 
-/** 玩家侧桌边在参数 angle（0=左端，π/2=玩家中央，π=右端）处的点和内法线。 */
+// 牌底留白从绒布边线量起，内收量另加半张牌的高度。
+const PROFILE_CARD_LAYOUT = {
+  blackjack: { width: .05, height: .075, edgeGap: .025 },
+  holdem: { width: .055, height: .082, edgeGap: .04 },
+};
+
+export function profileCardLayoutFor(gameId) {
+  return gameId === 'blackjack' ? PROFILE_CARD_LAYOUT.blackjack : PROFILE_CARD_LAYOUT.holdem;
+}
+
+export function profileCardEdgeInsetFor(gameId) {
+  const { height, edgeGap } = profileCardLayoutFor(gameId);
+  return height / 2 + edgeGap;
+}
+
+const BLACKJACK_PROFILE_INSET = profileCardEdgeInsetFor('blackjack');
+
+/** 玩家侧半椭圆在参数 angle（0=左角，π/2=玩家中央，π=右角）处的点和内法线。 */
 function blackjackEdgeAt(angle) {
-  const halfWidth = 0.88;
-  const minZ = -0.49;
-  const spanZ = 0.995; // 中央席 z = +0.505，贴近酒馆木桌前缘
-  const s = Math.sin(angle);
-  const c = Math.cos(angle);
-  const exp = 0.62;
-  const sp = Math.pow(Math.max(0, s), exp);
-  const x = -halfWidth * c;
-  const z = minZ + spanZ * sp;
-  const dx = halfWidth * Math.max(0.04, s);
-  const dz = spanZ * exp * Math.pow(Math.max(0.04, s), exp - 1) * c;
-  const length = Math.hypot(dx, dz);
-  return { x, z, inward: { x: dz / length, z: -dx / length } };
+  const halfWidth = FELT_BOUNDS.halfWidth;
+  const halfDepth = FELT_BOUNDS.halfDepth;
+  const x = -halfWidth * Math.cos(angle);
+  const z = -halfDepth + halfDepth * 2 * Math.sin(angle);
+  // 椭圆梯度是外法线；取反并归一化就是指向桌内的法线。
+  const nx0 = -x / (halfWidth * halfWidth);
+  const nz0 = -(z + halfDepth) / (4 * halfDepth * halfDepth);
+  const length = Math.hypot(nx0, nz0);
+  return { x, z, inward: { x: nx0 / length, z: nz0 / length } };
 }
 
 /**
  * 用高密度采样表把“弧长比例”反查为椭圆参数角。
  * 该表只在模块初始化时计算一次，误差远低于 0.1mm。
  */
-function blackjackAngleAtArcFraction(fraction) {
-  const steps = 2048;
+const BLACKJACK_ARC_STEPS = 2048;
+const blackjackArcLengths = (() => {
+  const steps = BLACKJACK_ARC_STEPS;
   const lengths = new Float64Array(steps + 1);
   let previous = blackjackEdgeAt(0);
   for (let i = 1; i <= steps; i += 1) {
@@ -281,7 +296,14 @@ function blackjackAngleAtArcFraction(fraction) {
     lengths[i] = lengths[i - 1] + Math.hypot(point.x - previous.x, point.z - previous.z);
     previous = point;
   }
-  const target = lengths[steps] * Math.max(0, Math.min(1, fraction));
+  return lengths;
+})();
+
+function blackjackAngleAtArcFraction(fraction, offset = 0) {
+  const steps = BLACKJACK_ARC_STEPS;
+  const lengths = blackjackArcLengths;
+  const total = lengths[steps];
+  const target = Math.max(0, Math.min(total, total * fraction + offset));
   let low = 0;
   let high = steps;
   while (low + 1 < high) {
@@ -300,8 +322,16 @@ export const BLACKJACK_PLAYER_REGIONS = Array.from({ length: BLACKJACK_PLAYER_CO
   const fraction = BLACKJACK_PLAYER_ARC_MARGIN
     + usableArc * (index + 0.5) / BLACKJACK_PLAYER_COUNT;
   const edge = blackjackEdgeAt(blackjackAngleAtArcFraction(fraction));
+  // 右侧沿半椭圆走 15cm，再沿身份牌所在点的法线内收，不沿原座位切线硬推。
+  const profileEdge = blackjackEdgeAt(blackjackAngleAtArcFraction(fraction, .15));
+  const { x: nx, z: nz } = profileEdge.inward;
   return {
     index,
+    profile: {
+      x: profileEdge.x + nx * BLACKJACK_PROFILE_INSET,
+      z: profileEdge.z + nz * BLACKJACK_PROFILE_INSET,
+      yaw: Math.atan2(-nx, -nz),
+    },
     edge: [edge.x, edge.z],
     inward: [edge.inward.x, edge.inward.z],
     bet: [
@@ -356,8 +386,8 @@ export function buildSeats() {
     index: seats.length,
     kind: 'dealer',
     label: '庄家',
-    // 庄家的牌放在牌桌中央区域
-    card: [-0.055, -0.035],
+    // 庄家的牌在自己身前偏内，与筹码盘保持一张牌的间距
+    card: [-0.055, -0.200],
     cardStep: [0.0185, 0.0],
     bet: [0, -0.085],
     // 荷官的牌对着自己，所以相对玩家是倒的

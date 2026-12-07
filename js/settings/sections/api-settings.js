@@ -11,10 +11,14 @@
  */
 
 import { settingsStore } from '../settings-store.js';
+import { showSaveFeedback } from '../save-feedback.mjs';
 import { playSettingsSfx as playSfx } from '../sound-helper.js';
 
 const exports = window.Casino2dSettings = window.Casino2dSettings || {};
 exports.store = settingsStore;
+
+import { fetchModelApi } from '../../core/api-transport.mjs';
+import { API_CHANNELS, normalizeChannel, apiUrl, apiHeaders, parseModelList } from '../../core/api-adapters.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const state = { view: 'list', activeId: '', keyVisible: false, scrollTop: 0, connectingId: '' };
@@ -76,7 +80,7 @@ function field(label, key, value, options = {}) {
     <label class="cs-api-field">
       <span class="cs-api-field__title" ${titleAttr}>${label}</span>
       <span class="cs-api-input-card${pickerAttr ? ' cs-api-input-card--picker' : ''}" ${pickerAttr}>
-        <input class="cs-api-input-card__input" type="${type}" value="${esc(value)}" data-cs-api-field="${key}" autocomplete="off" spellcheck="false" ${readonly}>
+        <input class="cs-api-input-card__input" type="${type}" value="${esc(value)}" data-cs-api-field="${key}" placeholder="${esc(options.placeholder || '')}" autocomplete="off" spellcheck="false" ${readonly}>
       </span>
     </label>
   `;
@@ -85,15 +89,23 @@ function field(label, key, value, options = {}) {
 function renderDetail(api) {
   if (!api) return renderList(exports.store.get());
   const isConnecting = state.connectingId === api.id;
+  const type = normalizeChannel(api.sourceType);
   return `
     <div class="cs-api-blank-page" data-api-detail>
       <div class="cs-api-fields">
         ${field('名称', 'name', api.name)}
-        ${field('URL端点', 'url', api.url, { titleAttr: 'data-api-url-complete title="当前 URL 以 /v1 结尾时，点击补全 /chat/completions"' })}
+        <label class="cs-api-field"><span class="cs-api-field__title">API 渠道</span>
+          <select class="cs-api-input-card__input cs-api-input-card" data-cs-api-field="sourceType">
+            ${Object.entries(API_CHANNELS).map(([key, item]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}
+          </select>
+        </label>
+        ${field('URL端点', 'url', api.url, { placeholder: API_CHANNELS[type].url || '兼容端点或基址' })}
         ${field('API_Key', 'key', api.key, { type: state.keyVisible ? 'text' : 'password', titleAttr: 'data-api-key-visibility title="点击切换密钥明文/密文"' })}
-        ${field('模型', 'model', isConnecting ? '连接中...' : api.model, { readonly: true, pickerAttr: isConnecting ? '' : 'data-api-model-picker' })}
+        ${field('模型 ID', 'model', api.model)}
+        ${type === 'claude-messages' ? field('最大输出 Token', 'maxOutputTokens', api.maxOutputTokens, { type: 'number' }) : ''}
       </div>
       <div class="cs-api-actions" aria-label="API配置操作区">
+        <button class="cs-btn" type="button" data-api-model-picker>模型列表</button>
         <button class="cs-btn cs-api-btn--config" type="button" data-api-action="config">配置</button>
         <button class="cs-btn" type="button" data-api-action="connect" ${isConnecting ? 'disabled' : ''}>${isConnecting ? '连接中' : '连接'}</button>
         <button class="cs-btn cs-btn--primary" type="button" data-api-action="save">保存</button>
@@ -154,6 +166,13 @@ function renderConfig(api) {
               <span class="cs-switch__track" aria-hidden="true"><span class="cs-switch__thumb"></span></span>
             </label>
           </div>
+          <div class="cs-api-runtime-row">
+            <span class="cs-api-runtime-title">工具调用</span>
+            <label class="cs-switch" aria-label="工具调用" title="仅在模型支持函数调用时开启">
+              <input class="cs-switch__input" type="checkbox" data-api-config-check="toolCallingEnabled" ${api.toolCallingEnabled === true ? 'checked' : ''}>
+              <span class="cs-switch__track" aria-hidden="true"><span class="cs-switch__thumb"></span></span>
+            </label>
+          </div>
           <div class="cs-api-request-mode">
             <span class="cs-api-runtime-title">请求模式</span>
             <span class="cs-api-request-options" aria-label="请求模式选项">
@@ -163,7 +182,7 @@ function renderConfig(api) {
           </div>
         </div>
         <div class="cs-api-provider-panels">
-          <div class="cs-api-deepseek-panel${api.deepseekEnabled ? ' is-enabled' : ''}">
+          <div class="cs-api-deepseek-panel${api.deepseekEnabled ? ' is-enabled' : ''}" ${normalizeChannel(api.sourceType) === 'openai' ? '' : 'hidden'}>
             <label class="cs-api-field__title cs-api-param-title cs-api-deepseek-title${api.deepseekEnabled ? ' is-enabled' : ''}">
               <span>DeepSeek</span>
               <input class="cs-api-param-toggle" type="checkbox" data-api-config-check="deepseekEnabled" ${api.deepseekEnabled ? 'checked' : ''}>
@@ -184,7 +203,7 @@ function renderConfig(api) {
               </span>
             </div>
           </div>
-          <div class="cs-api-gemini-panel${api.geminiSafetyEnabled ? ' is-enabled' : ''}">
+          <div class="cs-api-gemini-panel${api.geminiSafetyEnabled ? ' is-enabled' : ''}" hidden>
             <label class="cs-api-field__title cs-api-param-title cs-api-gemini-title${api.geminiSafetyEnabled ? ' is-enabled' : ''}">
               <span>Gemini</span>
               <input class="cs-api-param-toggle" type="checkbox" data-api-config-check="geminiSafetyEnabled" ${api.geminiSafetyEnabled ? 'checked' : ''}>
@@ -203,9 +222,9 @@ function renderConfig(api) {
               `).join('')}
             </div>
           </div>
-          <div class="cs-api-gemini-panel${api.antiTruncationEnabled ? ' is-enabled' : ''}">
+          <div class="cs-api-gemini-panel${api.antiTruncationEnabled ? ' is-enabled' : ''}" ${normalizeChannel(api.sourceType) === 'gemini' ? '' : 'hidden'}>
             <label class="cs-api-field__title cs-api-param-title cs-api-gemini-title${api.antiTruncationEnabled ? ' is-enabled' : ''}">
-              <span>防截断传输</span>
+              <span title="只接收牌桌工具调用；发现截断时按通用设置重试，不回放签名">防截断（Only Tool）</span>
               <input class="cs-api-param-toggle" type="checkbox" data-api-config-check="antiTruncationEnabled" ${api.antiTruncationEnabled ? 'checked' : ''}>
               <span class="cs-api-param-toggle-box" aria-hidden="true"></span>
             </label>
@@ -225,12 +244,19 @@ function readDetail(root) {
   root.querySelectorAll('[data-cs-api-field]').forEach((input) => {
     values[input.dataset.csApiField] = input.value.trim();
   });
+  const limit = root.querySelector('[data-cs-api-field="maxOutputTokens"]');
+  if (limit) {
+    const value = Number(limit.value);
+    if (Number.isSafeInteger(value) && value > 0) values.maxOutputTokens = value;
+    else delete values.maxOutputTokens;
+  }
   return values;
 }
 
 function saveDetail(root) {
   const values = readDetail(root);
-  exports.store.update((data) => {
+  if (!getActive(exports.store.get())) return false;
+  return exports.store.update((data) => {
     const api = data.apiConfigs.find((item) => item.id === state.activeId);
     if (api) Object.assign(api, values);
   });
@@ -256,7 +282,8 @@ function saveConfig(root) {
     geminiSafety[btn.dataset.geminiSafetyKey] = btn.dataset.geminiSafetyValue || 'BLOCK_NONE';
   });
   if (Object.keys(geminiSafety).length) values.geminiSafety = geminiSafety;
-  exports.store.update((data) => {
+  if (!getActive(exports.store.get())) return false;
+  return exports.store.update((data) => {
     const api = data.apiConfigs.find((item) => item.id === state.activeId);
     if (api) Object.assign(api, values);
   });
@@ -327,81 +354,33 @@ function openGeminiSafetyDropdown(root, button) {
   };
 }
 
-function normalizeChatEndpoint(url) {
-  const text = String(url || '').trim().replace(/\/+$/, '');
-  if (!text) return '';
-  if (/\/chat\/completions$/i.test(text)) return text;
-  if (/\/v1$/i.test(text)) return `${text}/chat/completions`;
-  return `${text}/v1/chat/completions`;
-}
-
-function getModelsEndpoint(url) {
-  const chatEndpoint = normalizeChatEndpoint(url);
-  return chatEndpoint ? chatEndpoint.replace(/\/chat\/completions$/i, '/models') : '';
-}
-
-function markActionButton(root, action, text, ms = 1200) {
-  const button = root.querySelector(`[data-api-action="${action}"]`);
-  if (!button) return;
-  const oldText = button.textContent;
-  button.textContent = text;
-  button.classList.add('is-saved');
-  clearTimeout(button._mapT);
-  button._mapT = setTimeout(() => {
-    if (button.isConnected) {
-      button.textContent = oldText;
-      button.classList.remove('is-saved');
-    }
-  }, ms);
-}
-
 async function connectActive(root) {
-  const values = readDetail(root);
-  const endpoint = getModelsEndpoint(values.url);
-  const apiKey = String(values.key || '').trim();
-  if (!endpoint || !apiKey) {
-    alert('连接失败：请先填写 URL端点 和 API_Key');
-    return;
-  }
+  const id = state.activeId;
+  const config = { ...getActive(exports.store.get()), ...readDetail(root) };
+  let endpoint;
+  try { endpoint = apiUrl(config, true); }
+  catch (error) { alert(`连接失败：${error.message}`); return; }
   saveDetail(root);
-  state.connectingId = state.activeId;
+  state.connectingId = id;
   paint(root);
   try {
-    let response = null;
-    let data = null;
-    try {
-      response = await fetch(endpoint, {
-        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-      });
-    } catch (fetchError) {
-      const proxied = await window.SillyAgentSillyTavern?.stProxy?.fetchModelsViaProxy?.(endpoint, apiKey);
-      if (!proxied) throw fetchError;
-      response = proxied.response;
-      data = proxied.payload?.data ?? proxied.payload ?? {};
-    }
-    if (data === null) data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data?.error?.message || `拉取模型失败 (${response.status})`);
-    }
-    const models = Array.isArray(data?.data)
-      ? data.data.map((item) => String(item?.id || '').trim()).filter(Boolean)
-      : [];
-    if (!models.length) throw new Error('未获取到模型列表');
+    const response = await fetchModelApi(endpoint, { headers: apiHeaders(config, endpoint, true) });
+    if (!response.ok) throw new Error(`拉取模型失败（HTTP ${response.status}）`);
+    const models = parseModelList(await response.json(), config);
+    if (!models.length) throw new Error('未获取到模型列表，可手动填写模型 ID。');
     exports.store.update((settings) => {
-      const api = settings.apiConfigs.find((item) => item.id === state.activeId);
-      if (api) {
-        api.model = models[0];
+      const api = settings.apiConfigs.find((item) => item.id === id);
+      if (api && api.url === config.url && api.sourceType === config.sourceType && api.key === config.key) {
+        if (!api.model) api.model = models[0];
         api.modelCache = models;
       }
     });
-    state.connectingId = '';
-    paint(root);
     playSfx('chat.send');
-    markActionButton(root, 'connect', '已连接');
   } catch (error) {
-    state.connectingId = '';
+    alert(`连接失败：${error.message}。若接口不开放模型列表，可以手动填写模型 ID。`);
+  } finally {
+    if (state.connectingId === id) state.connectingId = '';
     paint(root);
-    alert(`连接失败：${error?.message || 'API_CONFIG_MODELS_FETCH_FAILED'}`);
   }
 }
 
@@ -474,8 +453,12 @@ exports.apiSection = {
         if (action === 'detail') { playSfx('nav.switch'); state.view = 'detail'; paint(root); return; }
         if (action === 'model-back') { playSfx('nav.switch'); state.view = 'detail'; paint(root); return; }
         if (action === 'config') { playSfx('nav.switch'); saveDetail(root); state.view = 'config'; paint(root); return; }
-        if (action === 'config-save') { playSfx('chat.send'); saveConfig(root); paint(root); markActionButton(root, 'config-save', '已保存', 2000); return; }
-        if (action === 'save') { playSfx('chat.send'); saveDetail(root); paint(root); markActionButton(root, 'save', '已保存', 2000); return; }
+        if (action === 'config-save' || action === 'save') {
+          playSfx('chat.send');
+          const saved = action === 'config-save' ? saveConfig(root) : saveDetail(root);
+          showSaveFeedback(root.querySelector(`[data-api-action="${action}"]`), saved);
+          return;
+        }
         if (action === 'connect') { playSfx('nav.sound'); void connectActive(root); return; }
         return;
       }
@@ -512,15 +495,6 @@ exports.apiSection = {
         return;
       }
 
-      if (event.target.closest('[data-api-url-complete]')) {
-        const input = root.querySelector('[data-cs-api-field="url"]');
-        if (input && /\/v1\/?$/.test(input.value.trim())) {
-          playSfx('nav.sound');
-          input.value = input.value.trim().replace(/\/?$/, '/chat/completions');
-        }
-        return;
-      }
-
       const mode = event.target.closest('[data-api-request-mode]');
       if (mode) {
         playSfx('nav.sound');
@@ -547,6 +521,11 @@ exports.apiSection = {
     });
 
     root.addEventListener('change', (event) => {
+      if (event.target.matches('[data-cs-api-field="sourceType"]')) {
+        saveDetail(root);
+        paint(root);
+        return;
+      }
       if (event.target.matches('[data-api-param-toggle]')) {
         playSfx('nav.sound');
         const input = event.target.closest('.cs-api-field')?.querySelector('[data-api-config-field]');

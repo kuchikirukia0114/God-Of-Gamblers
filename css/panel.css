@@ -9,7 +9,7 @@
 
    【尺寸策略】
      width:  min(320px, calc(50vw - 310px), calc(100vw - 48px))
-     height: min(472px, calc(100vh - 118px))
+     height: min(720px, calc(100vh - 118px))
      · 320px 是刻意压窄的：只占右侧一条，尽量少压牌面。
      · 100vh - 118px = 底部 22 + 顶部留 96
        （躲顶部状态与右上牌区，最高到 ~79px）
@@ -40,7 +40,7 @@
   bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   z-index: 15;
   width: min(320px, calc(50vw - 310px), calc(100vw - 48px));
-  height: min(472px, calc(100vh - 118px));
+  height: min(720px, calc(100vh - 118px));
   display: flex;
   flex-direction: column;
   /* 外壳不吃鼠标，避免整块矩形盖住牌面背景；
@@ -224,7 +224,8 @@
   min-width: 0;
   height: 38px;
   min-height: 38px;
-  max-height: 78px;
+  max-height: var(--chat-input-max-height, 78px);
+  box-sizing: border-box;
   padding: 9px 13px;
   /* 浏览器给 textarea 的默认边框是 1px solid #858585，
      深色底上就是一条刺眼的白边，必须显式清掉。
@@ -355,7 +356,72 @@
 }
 
 
+/* 独立牌桌与德州共用右下角落点，固定在视口而非 3D 场景容器。 */
+.table-chat.table-chat--side-game {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 24px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  width: clamp(180px, 22vw, 320px);
+  height: min(600px, 68vh);
+}
+
+@media (max-width: 720px) {
+  .table-chat.table-chat--side-game {
+    display: flex;
+    right: calc(env(safe-area-inset-right, 0px) + 8px);
+    width: min(200px, 42vw);
+    height: min(340px, 50vh);
+  }
+
+  .table-chat--side-game .table-chat__send-text { display: none; }
+  .table-chat--side-game .table-chat__send-icon { display: block; }
+}
+
+/* 结算时只提升聊天层；输入区沿用右下角布局。 */
+body:has(.holdem-showdown-results:not(.is-hidden)) .table-chat { z-index: 36; }
+body:has(.dz-settle-backdrop:not([hidden])) .table-chat--card-passthrough { z-index: 46; }
+
+/* 斗地主可直接点输入框；只有聊天记录区和输入栏的空隙透传点牌。 */
+.table-chat--card-passthrough {
+  --chat-input-max-height: 118px; /* 5 行 × 20px + 上下各 9px */
+}
+
+.table-chat--card-passthrough .table-chat__composer,
+body:has(#hand-panel:not([hidden]) .dz-hand-card) .table-chat--card-passthrough:not(:focus-within) .table-chat__stream {
+  pointer-events: none;
+}
+
+.table-chat--card-passthrough :is(.table-chat__input, .table-chat__send) {
+  pointer-events: auto;
+}
+
+.table-chat__send[aria-busy="true"] {
+  background: #55575b;
+  color: #eee;
+  cursor: wait;
+  transform: none;
+}
+
+.table-chat__send[aria-busy="true"] .table-chat__send-icon { display: none; }
+
+.table-chat__send[aria-busy="true"]::after {
+  content: '';
+  flex: 0 0 14px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(255 255 255 / 28%);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: table-chat-send-spin .75s linear infinite;
+}
+
+@keyframes table-chat-send-spin {
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .table-chat__send[aria-busy="true"]::after { animation: none; }
   .chat-item { animation: none; }
   .table-chat__stream { scroll-behavior: auto; }
 }

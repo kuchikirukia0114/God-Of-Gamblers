@@ -29,7 +29,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import {
-  VIEWS, TABLE, SKY, LIGHT_MODES, DEFAULT_LIGHT_MODE, tableCamera,
+  VIEWS, TABLE, SKY, LIGHT_MODES, DEFAULT_LIGHT_MODE, tableCamera, SEAT_ANGLES,
 } from './layout.js';
 import { createSkinLibrary } from './skin.js';
 import { createRoom } from './room.js';
@@ -601,14 +601,17 @@ export async function createMahjongStage(host, look = {}, { live = false } = {})
    * `table` 是对局机位，位置由画幅算出来（窄屏要后退，否则左右两家被裁），
    * 所以它不能像调试机位那样写死一组坐标——每次 resize 都要重算。
    */
+  let previewSeat = 0;
   function applyView(name) {
     const free = name !== 'table';
     const v = free
       ? (VIEWS[name] ?? VIEWS.overhead)
       : tableCamera(camera.aspect);
 
-    camera.position.set(...v.position);
-    controls.target.set(...v.target);
+    const angle = name === 'table' ? SEAT_ANGLES[previewSeat] : 0;
+    const rotate = ([x, y, z]) => angle ? [x * Math.cos(angle) + z * Math.sin(angle), y, z * Math.cos(angle) - x * Math.sin(angle)] : [x, y, z];
+    camera.position.set(...rotate(v.position));
+    controls.target.set(...rotate(v.target));
     camera.fov = v.fov;
     camera.updateProjectionMatrix();
 
@@ -678,6 +681,10 @@ export async function createMahjongStage(host, look = {}, { live = false } = {})
 
     requestRender,
     applyView,
+    setSeatPreview(seat) {
+      previewSeat = SEAT_ANGLES[seat] == null ? 0 : seat;
+      applyView('table');
+    },
 
     /** 挂载一个临时屏幕空间3D演出层；未挂载时没有额外绘制。 */
     setEffectLayer(layer) {

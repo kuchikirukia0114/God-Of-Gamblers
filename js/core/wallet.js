@@ -63,12 +63,34 @@ function readStore() {
   }
 }
 
-function writeStore(accounts, changedKey = 'self') {
+function readTableSaves() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(WALLET_STORAGE_KEY));
+    return saved?.version === WALLET_STORAGE_VERSION ? saved.tables ?? {} : {};
+  } catch { return {}; }
+}
+
+export function readWalletTableSave(game) {
+  return readTableSaves()[game] ?? null;
+}
+
+// 余额变化和可恢复断点用同一个 localStorage 写入，不在动画期间分开落盘。
+export function checkpointWalletTable(game, snapshot, deltas) {
+  const accounts = readStore();
+  for (const [id, delta] of Object.entries(deltas)) {
+    accounts[id] = normalizeAmount(normalizeAmount(accounts[id]) + delta);
+  }
+  return writeStore(accounts, 'self', { ...readTableSaves(), [game]: snapshot });
+}
+
+function writeStore(accounts, changedKey = 'self', tables = readTableSaves()) {
+  let saved = false;
   try {
     globalThis.localStorage?.setItem(
       WALLET_STORAGE_KEY,
-      JSON.stringify({ version: WALLET_STORAGE_VERSION, accounts }),
+      JSON.stringify({ version: WALLET_STORAGE_VERSION, accounts, tables }),
     );
+    saved = Boolean(globalThis.localStorage);
   } catch {}
   try {
     globalThis.window?.dispatchEvent?.(
@@ -81,6 +103,7 @@ function writeStore(accounts, changedKey = 'self') {
       }),
     );
   } catch {}
+  return saved;
 }
 
 /** 读取指定账户余额（默认读取玩家本人 'self'） */

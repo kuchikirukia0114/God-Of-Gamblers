@@ -12,6 +12,7 @@
  */
 
 import { settingsStore } from '../settings-store.js';
+import { showSaveFeedback } from '../save-feedback.mjs';
 import { getUnoPreferences, saveUnoPreferences, UNO_DEFAULTS } from '../../uno/preferences.js';
 import { createUnoAudio } from '../../uno/audio.js';
 import { playSettingsSfx as playSfx } from '../sound-helper.js';
@@ -466,7 +467,7 @@ function collectAndSave(host) {
   const userName = String(host.querySelector('[data-general-user-name]')?.value ?? '').trim();
   const userBio = String(host.querySelector('[data-general-user-bio]')?.value ?? '');
 
-  exports.store.update((draft) => {
+  const saved = exports.store.update((draft) => {
     draft.generalSettings.retryEnabled = retryEnabled;
     draft.generalSettings.retryCount = retryCount;
     draft.generalSettings.retryIntervalMs = retryIntervalMs;
@@ -474,6 +475,7 @@ function collectAndSave(host) {
     draft.userProfile.bio = userBio;
   });
   applyLiveAppearanceAndAudio(exports.store.get());
+  return saved;
 }
 
 function ensureUnoJellyFilters() {
@@ -662,19 +664,14 @@ exports.generalSection = {
       if (saveBtn) {
         playSfx('chat.send');
         rememberScroll(host);
-        collectAndSave(host);
+        const saved = collectAndSave(host);
         const targetMode = state.pendingUnoMode ?? getUnoPreferences().mode;
         const savedUno = saveUnoPreferences({ mode: targetMode, scene: state.pendingUnoScene ?? getUnoPreferences().scene });
         state.pendingUnoMode = savedUno.mode;
         syncUnoModeButton(host, savedUno.mode);
-        saveBtn.classList.add('is-saved');
-        saveBtn.textContent = '已保存';
-        setTimeout(() => {
-          if (saveBtn.isConnected) {
-            saveBtn.classList.remove('is-saved');
-            saveBtn.textContent = '保存';
-          }
-        }, 1200);
+        const persistedUno = getUnoPreferences();
+        showSaveFeedback(host.querySelector('[data-general-save]'),
+          saved && persistedUno.mode === savedUno.mode && persistedUno.scene === savedUno.scene);
         return;
       }
 

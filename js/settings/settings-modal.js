@@ -144,6 +144,7 @@ export function createSettingsModal({ trigger = null, toolbarTrigger = null, aud
     if (id === 'infoBlock') {
       infoBlockSection?.refresh?.(host);
     }
+    if (id === 'preset') presetSection?.refresh?.(host);
   }
 
   function open() {
@@ -158,6 +159,7 @@ export function createSettingsModal({ trigger = null, toolbarTrigger = null, aud
     generalSection?.refresh?.(host);
     agentSection?.refresh?.(host);
     infoBlockSection?.refresh?.(host);
+    if (!host.querySelector('[data-settings-panel="preset"]')?.hidden) presetSection?.refresh?.(host);
   }
 
   function close() {

@@ -200,7 +200,9 @@ export async function createPrivateRoom({ gameplay = false, mount, qualityInput,
     button.addEventListener('click', () => setView(button.dataset.view));
   });
   resize(); setView('seat');
+  let setPreviewView;
   if (gameplay) {
+    const activeEye = homeEye.clone();
     const homeDirection = homeTarget.clone().sub(homeEye).normalize();
     const homeYaw = Math.atan2(-homeDirection.x, -homeDirection.z);
     const homePitch = Math.asin(homeDirection.y);
@@ -212,16 +214,30 @@ export async function createPrivateRoom({ gameplay = false, mount, qualityInput,
       lookYaw -= (e.clientX-drag[0])*.004;
       pitch = THREE.MathUtils.clamp(pitch-(e.clientY-drag[1])*.004,-.85,.85);
       drag=[e.clientX,e.clientY];
-      camera.position.copy(homeEye);
-      camera.lookAt(homeEye.x-Math.sin(lookYaw)*Math.cos(pitch),homeEye.y+Math.sin(pitch),homeEye.z-Math.cos(lookYaw)*Math.cos(pitch));
+      camera.position.copy(activeEye);
+      camera.lookAt(activeEye.x-Math.sin(lookYaw)*Math.cos(pitch),activeEye.y+Math.sin(pitch),activeEye.z-Math.cos(lookYaw)*Math.cos(pitch));
       render();
     });
     const stop=()=>{drag=null;};
     canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
-    viewButtons.find(button=>button.dataset.view==='seat')?.addEventListener('click',()=>{lookYaw=homeYaw;pitch=homePitch;setView('seat');});
+    setPreviewView = (position, target) => {
+      stop();
+      if (!position) {
+        activeEye.copy(homeEye); lookYaw = homeYaw; pitch = homePitch;
+        return setView('seat');
+      }
+      activeEye.set(...position);
+      camera.position.copy(activeEye);
+      const direction = new THREE.Vector3(...target).sub(activeEye).normalize();
+      lookYaw = Math.atan2(-direction.x, -direction.z);
+      pitch = Math.asin(direction.y);
+      camera.lookAt(...target);
+      render();
+    };
+    viewButtons.find(button=>button.dataset.view==='seat')?.addEventListener('click',()=>setPreviewView());
   }
   return {
-    sceneId: 'private', gameplayConnected: gameplay, scene, camera, renderer, requestRender, setView,
+    sceneId: 'private', gameplayConnected: gameplay, scene, camera, renderer, requestRender, setView, setPreviewView,
     renderScheduling: () => ({ coalesced: cardQuality, requests: renderRequests, merged: coalescedRequests }),
     renderCount: () => renderCount,
     playerSeat: gameplay ? 'east' : null,

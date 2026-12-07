@@ -13,6 +13,7 @@
  *    预设、信息块与世界书，仅补齐用户尚未修改的默认项。
  */
 
+import { normalizeChannel, DEFAULT_CLAUDE_TOKENS } from '../core/api-adapters.mjs';
 import { worldBookStore } from './worldbook-store.js';
 import { resolveDoudizhuCardSkin } from '../core/atlas.js';
 
@@ -33,11 +34,13 @@ export const defaultApi = (overrides = {}) => ({
   key: '',
   model: '',
   modelCache: [],
+  maxOutputTokens: DEFAULT_CLAUDE_TOKENS,
   sendTemperature: false,
   temperature: '1',
   sendTopP: false,
   topP: '1',
   streamModeEnabled: true,
+  toolCallingEnabled: false,
   requestQueueMode: 'serial',
   antiTruncationEnabled: false,
   deepseekEnabled: false,
@@ -51,6 +54,7 @@ export const defaultApi = (overrides = {}) => ({
     dangerousContent: 'BLOCK_NONE',
   },
   ...overrides,
+  sourceType: normalizeChannel(overrides?.sourceType),
 });
 
 /**
@@ -119,6 +123,11 @@ export const DEFAULT_UNO_AGENTS = [
   { id: 'uno-ron', name: '罗恩', defaultName: '罗恩', avatar: 'ron', seat: '2', bio: '', isDefault: false, apiId: '', presetId: '' },
   { id: 'uno-draco', name: '德拉科', defaultName: '德拉科', avatar: 'draco', seat: '3', bio: '', isDefault: false, apiId: '', presetId: '' },
 ];
+
+const DEFAULT_DOUDIZHU_AGENTS = DEFAULT_UNO_AGENTS.slice(0, 3).map((agent) => ({
+  ...agent,
+  id: agent.id.replace(/^uno-/, 'dz-'),
+}));
 
 function normalizePokerAgents(rawAgents, defaults, defaultId = 'agent-default') {
   const list = Array.isArray(rawAgents) && rawAgents.length ? rawAgents : defaults;
@@ -227,6 +236,7 @@ const defaultData = () => ({
   blackjackAgents: clone(DEFAULT_BLACKJACK_AGENTS),
   mahjongAgents: clone(DEFAULT_MAHJONG_AGENTS),
   unoAgents: clone(DEFAULT_UNO_AGENTS),
+  doudizhuAgents: clone(DEFAULT_DOUDIZHU_AGENTS),
   mahjongCustomSkins: [],
   userProfile: { name: '玩家', bio: '' },
   generalSettings: defaultGeneralSettings(),
@@ -248,6 +258,20 @@ function normalize(raw) {
   const dzBack = dzResolved.back;
 
   const normMahjongAgents = normalizeMahjongAgents(next.mahjongAgents);
+  const normUnoAgents = normalizePokerAgents(next.unoAgents, DEFAULT_UNO_AGENTS, 'uno-default');
+  // 老版本两席借用 UNO 的角色。仅在没有斗地主配置时复制当时可见的名字和头像。
+  const legacyDoudizhuAgents = DEFAULT_DOUDIZHU_AGENTS.map((fallback) => {
+    if (fallback.isDefault) return fallback;
+    const old = normUnoAgents.find((agent) => !agent.isDefault && agent.seat === fallback.seat);
+    if (!old) return fallback;
+    return {
+      ...fallback,
+      id: `dz-${old.id.replace(/^uno-/, '')}`,
+      name: old.name,
+      defaultName: old.defaultName,
+      avatar: old.avatar,
+    };
+  });
   const normCustomSkins = Array.isArray(next.mahjongCustomSkins)
     ? next.mahjongCustomSkins
         .filter((s) => s && typeof s === 'object' && s.id && s.name)
@@ -287,7 +311,8 @@ function normalize(raw) {
     agents: normalizePokerAgents(next.agents, DEFAULT_AGENTS, 'agent-default'),
     blackjackAgents: normalizePokerAgents(next.blackjackAgents, DEFAULT_BLACKJACK_AGENTS, 'bj-default'),
     mahjongAgents: normMahjongAgents,
-    unoAgents: normalizePokerAgents(next.unoAgents, DEFAULT_UNO_AGENTS, 'uno-default'),
+    unoAgents: normUnoAgents,
+    doudizhuAgents: normalizePokerAgents(next.doudizhuAgents ?? legacyDoudizhuAgents, DEFAULT_DOUDIZHU_AGENTS, 'dz-default'),
     mahjongCustomSkins: normCustomSkins,
     userProfile: {
       name: String(next.userProfile?.name ?? base.userProfile.name).trim().slice(0, 24),
@@ -400,11 +425,14 @@ let data = load();
 syncExternalStores(data);
 
 function save() {
+  let persisted = false;
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    persisted = true;
   } catch {}
   syncExternalStores(data);
   window.dispatchEvent(new CustomEvent('casino2d-settings-changed', { detail: clone(data) }));
+  return persisted;
 }
 
 window.addEventListener('storage', (e) => {
@@ -471,7 +499,8 @@ export async function bootstrapFromDataFolder() {
         : entry;
       if (rawPreset && typeof rawPreset === 'object') {
         const norm = normalizePreset(rawPreset);
-        if (!data.presets.some((p) => p.id === norm.id || p.name === norm.name)) {
+        const existing = data.presets.find((p) => p.id === norm.id) ?? data.presets.find((p) => p.name === norm.name);
+        if (!existing) {
           data.presets.push(norm);
           changed = true;
         }
@@ -530,7 +559,7 @@ export const settingsStore = {
   update(mutator) {
     mutator(data);
     data = normalize(data);
-    save();
+    return save();
   },
 };
 
